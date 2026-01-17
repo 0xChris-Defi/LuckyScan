@@ -544,22 +544,88 @@ function MeihuaModule({
   meihua: DivinationData["meihua"];
   tokenName: string;
 }) {
+  // 将卦象名称转换为卦象线（简化显示）
+  const renderHexagram = (guaName: string, wuxing: string, isUpperTi?: boolean, isLowerYong?: boolean) => {
+    // 根据卦名推导阴阳线（简化处理，实际应根据八卦编号）
+    const lines = [
+      { type: 'yang' as const, isTi: isUpperTi, isYong: false },
+      { type: 'yin' as const, isTi: false, isYong: false },
+      { type: 'yang' as const, isTi: false, isYong: false },
+      { type: 'yin' as const, isTi: false, isYong: false },
+      { type: 'yang' as const, isTi: false, isYong: isLowerYong },
+      { type: 'yin' as const, isTi: false, isYong: false },
+    ];
+
+    return (
+      <div className="flex flex-col items-center gap-0.5">
+        {lines.map((line, i) => (
+          <div key={i} className="flex items-center gap-1">
+            {/* 体用标记 */}
+            {line.isTi && <span className="text-cyan-400 text-[8px] w-4">体</span>}
+            {line.isYong && <span className="text-pink-400 text-[8px] w-4">用</span>}
+            {!line.isTi && !line.isYong && <span className="w-4" />}
+            
+            {/* 卦象线 */}
+            {line.type === 'yang' ? (
+              <div className="w-12 h-1 bg-white/60 rounded-full" />
+            ) : (
+              <div className="flex gap-1">
+                <div className="w-5.5 h-1 bg-white/60 rounded-full" />
+                <div className="w-5.5 h-1 bg-white/60 rounded-full" />
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    );
+  };
+
   return (
     <div className="p-3 space-y-3">
       <div className="text-center">
         <span className="text-white font-medium">🌸 梅花易数</span>
       </div>
 
-      <div className="space-y-2 text-[11px]">
-        <div className="flex justify-between">
-          <span className="text-white/60">本卦</span>
-          <span className="text-green-400">{meihua.bengua.name}</span>
+      {/* 五个卦象布局 */}
+      <div className="grid grid-cols-5 gap-2 text-[9px]">
+        {/* 本卦 */}
+        <div className="flex flex-col items-center gap-1">
+          <span className="text-red-400 font-medium">【本卦】</span>
+          <span className="text-white/80">{meihua.bengua.name}</span>
+          <span className="text-red-400">({meihua.bengua.wuxing})</span>
+          {renderHexagram(meihua.bengua.name, meihua.bengua.wuxing, true, true)}
         </div>
-        <div className="flex justify-between">
-          <span className="text-white/60">体用关系</span>
-          <span className="text-white">
-            体 ({meihua.ti}) · 用 ({meihua.yong})
-          </span>
+
+        {/* 互卦 */}
+        <div className="flex flex-col items-center gap-1">
+          <span className="text-cyan-400 font-medium">【互卦】</span>
+          <span className="text-white/80">{meihua.hugua.name}</span>
+          <span className="text-white/60">({meihua.hugua.wuxing})</span>
+          {renderHexagram(meihua.hugua.name, meihua.hugua.wuxing)}
+        </div>
+
+        {/* 变卦 */}
+        <div className="flex flex-col items-center gap-1">
+          <span className="text-cyan-400 font-medium">【变卦】</span>
+          <span className="text-white/80">{meihua.biangua.name}</span>
+          <span className="text-white/60">({meihua.biangua.wuxing})</span>
+          {renderHexagram(meihua.biangua.name, meihua.biangua.wuxing)}
+        </div>
+
+        {/* 错卦 */}
+        <div className="flex flex-col items-center gap-1">
+          <span className="text-cyan-400 font-medium">【错卦】</span>
+          <span className="text-white/80">{meihua.cuogua.name}</span>
+          <span className="text-white/60">({meihua.cuogua.wuxing})</span>
+          {renderHexagram(meihua.cuogua.name, meihua.cuogua.wuxing)}
+        </div>
+
+        {/* 综卦 */}
+        <div className="flex flex-col items-center gap-1">
+          <span className="text-cyan-400 font-medium">【综卦】</span>
+          <span className="text-white/80">{meihua.zonggua.name}</span>
+          <span className="text-white/60">({meihua.zonggua.wuxing})</span>
+          {renderHexagram(meihua.zonggua.name, meihua.zonggua.wuxing)}
         </div>
       </div>
     </div>

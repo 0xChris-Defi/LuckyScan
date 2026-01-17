@@ -86,6 +86,14 @@ export const divinationRouter = router({
             name: meihuaResult.biangua.name,
             wuxing: meihuaResult.biangua.wuxing,
           },
+          cuogua: {
+            name: meihuaResult.cuogua.name,
+            wuxing: meihuaResult.cuogua.wuxing,
+          },
+          zonggua: {
+            name: meihuaResult.zonggua.name,
+            wuxing: meihuaResult.zonggua.wuxing,
+          },
           ti: meihuaResult.ti,
           yong: meihuaResult.yong,
           relationship: meihuaResult.relationship,

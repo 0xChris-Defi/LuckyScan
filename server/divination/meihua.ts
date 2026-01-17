@@ -55,6 +55,8 @@ interface MeihuaResult {
   bengua: MeihuaGua;
   hugua: MeihuaGua;
   biangua: MeihuaGua;
+  cuogua: MeihuaGua;  // 错卦（阴阳互换）
+  zonggua: MeihuaGua; // 综卦（上下颠倒）
   dongyao: number;
   ti: string;
   yong: string;
@@ -91,8 +93,14 @@ export function generateMeihua(timestamp?: number): MeihuaResult {
   // 生成互卦（由本卦2、3、4爻组成下卦，3、4、5爻组成上卦）
   const hugua = createHugua(upperNum, lowerNum);
   
-  // 生成变卦（动爻变化）
+  // 生成变卦（动爱变化）
   const biangua = createBiangua(upperNum, lowerNum, dongyao);
+  
+  // 生成错卦（阴阳互换）
+  const cuogua = createCuogua(upperNum, lowerNum);
+  
+  // 生成综卦（上下颠倒）
+  const zonggua = createZonggua(upperNum, lowerNum);
   
   // 确定体用关系
   const tiYong = determineTiYong(dongyao);
@@ -110,6 +118,8 @@ export function generateMeihua(timestamp?: number): MeihuaResult {
     bengua,
     hugua,
     biangua,
+    cuogua,
+    zonggua,
     dongyao,
     ti,
     yong,
@@ -166,6 +176,33 @@ function createBiangua(upper: number, lower: number, dongyao: number): MeihuaGua
   }
   
   return createGua(newUpper, newLower);
+}
+
+/**
+ * 创建错卦（阴阳互换）
+ * 错卦是将本卦的所有阴阳爱互换
+ * 八卦错对：乾1-坤8, 兌2-艮7, 离3-坎6, 震4-巽5
+ */
+function createCuogua(upper: number, lower: number): MeihuaGua {
+  // 八卦错对关系：1<->8, 2<->7, 3<->6, 4<->5
+  const cuoMap: Record<number, number> = {
+    1: 8, 2: 7, 3: 6, 4: 5,
+    5: 4, 6: 3, 7: 2, 8: 1,
+  };
+  
+  const cuoUpper = cuoMap[upper];
+  const cuoLower = cuoMap[lower];
+  
+  return createGua(cuoUpper, cuoLower);
+}
+
+/**
+ * 创建综卦（上下颠倒）
+ * 综卦是将本卦上下颠倒
+ */
+function createZonggua(upper: number, lower: number): MeihuaGua {
+  // 综卦就是上下卦互换
+  return createGua(lower, upper);
 }
 
 /**

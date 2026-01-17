@@ -72,6 +72,8 @@ export interface MeihuaResult {
   bengua: MeihuaGua;
   hugua: MeihuaGua;
   biangua: MeihuaGua;
+  cuogua: MeihuaGua;
+  zonggua: MeihuaGua;
   ti: string;
   yong: string;
   relationship: string;
