@@ -148,6 +148,36 @@ export const historyRouter = router({
     }),
 
   /**
+   * 批量删除历史记录
+   */
+  batchDeleteHistory: publicProcedure
+    .input(z.object({ ids: z.array(z.number()).min(1) }))
+    .mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) throw new Error("数据库不可用");
+
+      const userId = ctx.user?.id;
+
+      if (!userId) {
+        throw new Error("请先登录");
+      }
+
+      // 逐个删除每条记录，确保只删除当前用户的记录
+      for (const id of input.ids) {
+        await db
+          .delete(divinationHistory)
+          .where(
+            and(
+              eq(divinationHistory.id, id),
+              eq(divinationHistory.userId, userId)
+            )
+          );
+      }
+
+      return { success: true, deletedCount: input.ids.length };
+    }),
+
+  /**
    * 获取代币的历史记录（用于趋势对比）
    */
   getTokenHistory: publicProcedure

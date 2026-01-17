@@ -32,6 +32,10 @@ export default function History() {
   const [compareMode, setCompareMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   
+  // 批量操作状态
+  const [batchMode, setBatchMode] = useState(false);
+  const [batchSelectedIds, setBatchSelectedIds] = useState<Set<number>>(new Set());
+  
   // 搜索和筛选状态
   const [searchQuery, setSearchQuery] = useState("");
   const [levelFilter, setLevelFilter] = useState<string>("all");
@@ -47,6 +51,14 @@ export default function History() {
   const deleteMutation = trpc.history.deleteHistory.useMutation({
     onSuccess: () => {
       refetch();
+    },
+  });
+
+  // 批量删除 mutation
+  const batchDeleteMutation = trpc.history.batchDeleteHistory.useMutation({
+    onSuccess: () => {
+      refetch();
+      setBatchSelectedIds(new Set());
     },
   });
 
@@ -69,6 +81,17 @@ export default function History() {
     }
   };
 
+  const handleBatchDelete = () => {
+    if (batchSelectedIds.size === 0) {
+      alert("请先选择要删除的记录");
+      return;
+    }
+    
+    if (confirm(`确定要删除选中的 ${batchSelectedIds.size} 条记录吗？此操作不可恢复！`)) {
+      batchDeleteMutation.mutate({ ids: Array.from(batchSelectedIds) });
+    }
+  };
+
   const toggleSelect = (id: number) => {
     const newSelected = new Set(selectedIds);
     if (newSelected.has(id)) {
@@ -81,6 +104,25 @@ export default function History() {
       newSelected.add(id);
     }
     setSelectedIds(newSelected);
+  };
+
+  const toggleBatchSelect = (id: number) => {
+    const newSelected = new Set(batchSelectedIds);
+    if (newSelected.has(id)) {
+      newSelected.delete(id);
+    } else {
+      newSelected.add(id);
+    }
+    setBatchSelectedIds(newSelected);
+  };
+
+  const selectAll = () => {
+    const allIds = new Set(filteredRecords.map(r => r.id));
+    setBatchSelectedIds(allIds);
+  };
+
+  const deselectAll = () => {
+    setBatchSelectedIds(new Set());
   };
 
   const getLevelColor = (level: string) => {
@@ -231,25 +273,43 @@ export default function History() {
             <div className="text-2xl font-bold glow-text">📜 历史记录</div>
           </div>
           <div className="flex items-center gap-4">
-            {!compareMode && (
+            {!compareMode && !batchMode && (
               <div className="text-sm text-muted-foreground">
                 共 {filteredRecords.length} 条记录
               </div>
             )}
-            <Button
-              variant={compareMode ? "default" : "ghost"}
-              size="sm"
-              onClick={() => {
-                setCompareMode(!compareMode);
-                if (compareMode) {
-                  setSelectedIds(new Set());
-                }
-              }}
-              className={compareMode ? "bg-cyan-500 hover:bg-cyan-600" : ""}
-            >
-              {compareMode ? <List className="w-4 h-4 mr-2" /> : <BarChart3 className="w-4 h-4 mr-2" />}
-              {compareMode ? "列表模式" : "对比模式"}
-            </Button>
+            {!compareMode && (
+              <Button
+                variant={batchMode ? "default" : "ghost"}
+                size="sm"
+                onClick={() => {
+                  setBatchMode(!batchMode);
+                  if (batchMode) {
+                    setBatchSelectedIds(new Set());
+                  }
+                }}
+                className={batchMode ? "bg-purple-500 hover:bg-purple-600" : ""}
+              >
+                {batchMode ? <List className="w-4 h-4 mr-2" /> : <Check className="w-4 h-4 mr-2" />}
+                {batchMode ? "取消" : "批量管理"}
+              </Button>
+            )}
+            {!batchMode && (
+              <Button
+                variant={compareMode ? "default" : "ghost"}
+                size="sm"
+                onClick={() => {
+                  setCompareMode(!compareMode);
+                  if (compareMode) {
+                    setSelectedIds(new Set());
+                  }
+                }}
+                className={compareMode ? "bg-cyan-500 hover:bg-cyan-600" : ""}
+              >
+                {compareMode ? <List className="w-4 h-4 mr-2" /> : <BarChart3 className="w-4 h-4 mr-2" />}
+                {compareMode ? "列表模式" : "对比模式"}
+              </Button>
+            )}
             <div className="text-sm text-muted-foreground">
               {user?.name || "用户"}
             </div>
@@ -385,6 +445,52 @@ export default function History() {
                   <p className="text-sm text-cyan-400">
                     💡 已选择 {selectedIds.size} 个代币，最多可选择 5 个进行对比分析
                   </p>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* 批量管理模式提示和操作栏 */}
+            <AnimatePresence>
+              {batchMode && (
+                <motion.div
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  className="mb-6 p-4 bg-purple-500/10 border border-purple-500/30 rounded-lg"
+                >
+                  <div className="flex items-center justify-between flex-wrap gap-4">
+                    <div className="flex items-center gap-4">
+                      <p className="text-sm text-purple-400">
+                        📝 已选择 {batchSelectedIds.size} 条记录
+                      </p>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={selectAll}
+                        className="text-purple-400 hover:text-purple-300 hover:bg-purple-500/20"
+                      >
+                        全选
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={deselectAll}
+                        className="text-purple-400 hover:text-purple-300 hover:bg-purple-500/20"
+                      >
+                        取消全选
+                      </Button>
+                    </div>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={handleBatchDelete}
+                      disabled={batchSelectedIds.size === 0 || batchDeleteMutation.isPending}
+                      className="bg-red-500 hover:bg-red-600"
+                    >
+                      <Trash2 className="w-4 h-4 mr-2" />
+                      {batchDeleteMutation.isPending ? "删除中..." : `删除选中的 ${batchSelectedIds.size} 条`}
+                    </Button>
+                  </div>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -527,7 +633,8 @@ export default function History() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {filteredRecords.map((record, index) => {
-                const isSelected = selectedIds.has(record.id);
+                const isCompareSelected = selectedIds.has(record.id);
+                const isBatchSelected = batchSelectedIds.has(record.id);
                 return (
                   <motion.div
                     key={record.id}
@@ -535,20 +642,39 @@ export default function History() {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.3, delay: index * 0.05 }}
                     className={`card-glow rounded-lg p-4 backdrop-blur-sm border ${getLevelBgColor(record.level)} hover:shadow-lg hover:shadow-cyan-500/20 transition-all cursor-pointer relative ${
-                      isSelected ? "ring-2 ring-cyan-500" : ""
+                      isCompareSelected ? "ring-2 ring-cyan-500" : ""
+                    } ${
+                      isBatchSelected ? "ring-2 ring-purple-500" : ""
                     }`}
                     onClick={() => {
                       if (compareMode) {
                         toggleSelect(record.id);
+                      } else if (batchMode) {
+                        toggleBatchSelect(record.id);
                       } else {
                         handleViewReport(record.reportData);
                       }
                     }}
                   >
-                    {/* 选中标记 */}
-                    {compareMode && isSelected && (
+                    {/* 对比模式选中标记 */}
+                    {compareMode && isCompareSelected && (
                       <div className="absolute top-2 right-2 w-6 h-6 bg-cyan-500 rounded-full flex items-center justify-center">
                         <Check className="w-4 h-4 text-white" />
+                      </div>
+                    )}
+                    
+                    {/* 批量选择复选框 */}
+                    {batchMode && (
+                      <div className="absolute top-2 left-2">
+                        <input
+                          type="checkbox"
+                          checked={isBatchSelected}
+                          onChange={(e) => {
+                            e.stopPropagation();
+                            toggleBatchSelect(record.id);
+                          }}
+                          className="w-5 h-5 rounded border-2 border-purple-500 bg-transparent checked:bg-purple-500 cursor-pointer"
+                        />
                       </div>
                     )}
 
@@ -583,7 +709,7 @@ export default function History() {
                           minute: "2-digit",
                         })}
                       </div>
-                      {!compareMode && (
+                      {!compareMode && !batchMode && (
                         <Button
                           variant="ghost"
                           size="sm"
