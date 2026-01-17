@@ -751,6 +751,19 @@ function ScoreSummary({ scores }: { scores: DivinationData["scores"] }) {
     return "text-red-400";
   };
 
+  const getCircleColor = (level: string) => {
+    if (level === "大吉") return "#4ade80"; // green-400
+    if (level === "吉") return "#22d3ee"; // cyan-400
+    if (level === "中平") return "#facc15"; // yellow-400
+    if (level === "凶") return "#fb923c"; // orange-400
+    return "#f87171"; // red-400
+  };
+
+  const percentage = scores.total_score;
+  const radius = 70;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset = circumference - (percentage / 100) * circumference;
+
   return (
     <div className="space-y-3">
       <div className="text-center px-3 pt-3">
@@ -758,14 +771,46 @@ function ScoreSummary({ scores }: { scores: DivinationData["scores"] }) {
       </div>
 
       <div className="text-center px-3">
-        <div className="text-6xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-cyan-400 mb-2">
-          {scores.total_score}
-        </div>
-        <div className="text-sm text-white/40 mb-4">/100</div>
-        <div
-          className={`text-3xl font-bold ${getLevelColor(scores.level)} mb-6`}
-        >
-          {scores.level}
+        {/* 圆环进度条 */}
+        <div className="relative inline-flex items-center justify-center mb-4">
+          <svg width="180" height="180" className="transform -rotate-90">
+            {/* 背景圆环 */}
+            <circle
+              cx="90"
+              cy="90"
+              r={radius}
+              stroke="rgba(255, 255, 255, 0.1)"
+              strokeWidth="12"
+              fill="none"
+            />
+            {/* 进度圆环 */}
+            <circle
+              cx="90"
+              cy="90"
+              r={radius}
+              stroke={getCircleColor(scores.level)}
+              strokeWidth="12"
+              fill="none"
+              strokeDasharray={circumference}
+              strokeDashoffset={strokeDashoffset}
+              strokeLinecap="round"
+              className="transition-all duration-1000 ease-out"
+              style={{
+                filter: `drop-shadow(0 0 8px ${getCircleColor(scores.level)})`,
+              }}
+            />
+          </svg>
+          {/* 中心文字 */}
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <div className="text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-cyan-400">
+              {scores.total_score}
+            </div>
+            <div
+              className={`text-2xl font-bold mt-1 ${getLevelColor(scores.level)}`}
+            >
+              {scores.level}
+            </div>
+          </div>
         </div>
       </div>
 
