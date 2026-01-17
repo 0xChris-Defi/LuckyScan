@@ -125,10 +125,14 @@ export function generateLiuYao(timestamp?: number): LiuYaoResult {
   const lowerGua = (lowerSum % 8) + 1;
   const upperGua = (upperSum % 8) + 1;
 
-  // 生成本卦
-  const bengua = generateHexagram(upperGua, lowerGua, lines);
+  // 计算干支先，以便获取日干
+  const ganzhiDataTemp = calculateGanzhi(ts);
+  const dayGanTemp = ganzhiDataTemp.day.charAt(0);
   
-  // 生成变卦（如果有变爻）
+  // 生成本卦（传入日干）
+  const bengua = generateHexagram(upperGua, lowerGua, lines, dayGanTemp);
+  
+  // 生成变卦（如果有变爱）
   const hasMoving = lines.some(l => l === 0 || l === 3);
   let biangua: Hexagram | undefined;
   
@@ -145,11 +149,14 @@ export function generateLiuYao(timestamp?: number): LiuYaoResult {
     const changedLowerGua = (changedLowerSum % 8) + 1;
     const changedUpperGua = (changedUpperSum % 8) + 1;
     
-    biangua = generateHexagram(changedUpperGua, changedLowerGua, changedLines);
+    biangua = generateHexagram(changedUpperGua, changedLowerGua, changedLines, dayGanTemp);
   }
 
   // 计算干支、节气、空亡
   const ganzhiData = calculateGanzhi(ts);
+  
+  // 提取日干（用于计算六神）
+  const dayGan = ganzhiData.day.charAt(0); // 获取日干支的第一个字（天干）
 
   // 计算评分
   const score = calculateLiuYaoScore(bengua, biangua);
@@ -174,18 +181,51 @@ export function generateLiuYao(timestamp?: number): LiuYaoResult {
 }
 
 /**
+ * 计算六神
+ * @param dayGan 日干（甲、乙、丙、丁、戊、己、庚、辛、壬、癸）
+ * @returns 六神序列（从初爱到上爱）
+ */
+function calculateLiushen(dayGan: string): string[] {
+  // 六神序列：青龙、朱雀、勾陈、腾蛇、白虎、玄武
+  const LIUSHEN_SEQUENCE = ["龙", "雀", "勾", "蛇", "虎", "武"];
+  
+  // 根据日干确定初爱的六神
+  const LIUSHEN_START_MAP: Record<string, number> = {
+    "甲": 0, "乙": 0,  // 龙（青龙）
+    "丙": 1, "丁": 1,  // 雀（朱雀）
+    "戊": 2,           // 勾（勾陈）
+    "己": 3,           // 蛇（腾蛇）
+    "庚": 4, "辛": 4,  // 虎（白虎）
+    "壬": 5, "癸": 5,  // 武（玄武）
+  };
+  
+  const startIndex = LIUSHEN_START_MAP[dayGan] ?? 0;
+  const result: string[] = [];
+  
+  // 从初爱到上爱依次排列
+  for (let i = 0; i < 6; i++) {
+    result.push(LIUSHEN_SEQUENCE[(startIndex + i) % 6]);
+  }
+  
+  return result;
+}
+
+/**
  * 生成卦象详情
  */
-function generateHexagram(upper: number, lower: number, lines: number[]): Hexagram {
+function generateHexagram(upper: number, lower: number, lines: number[], dayGan?: string): Hexagram {
   const hexagramKey = `${upper}${lower}`;
   const name = HEXAGRAM_NAMES[hexagramKey] || "未知卦";
   
   // 获取卦的五行属性（以下卦为主）
   const guaWuxing = TRIGRAMS[lower]?.nature || "金";
   
-  // 生成六爻详情
+  // 生成六爱详情
   const yaoLines: YaoLine[] = [];
   const positions = ["初", "二", "三", "四", "五", "上"];
+  
+  // 计算六神（如果提供了日干）
+  const liushenSequence = dayGan ? calculateLiushen(dayGan) : undefined;
   
   // 确定世应位置（简化版本）
   const shiYingPos = getShiYingPosition(upper, lower);
@@ -216,6 +256,7 @@ function generateHexagram(upper: number, lower: number, lines: number[]): Hexagr
       wuxing,
       dizhi,
       marker,
+      liushen: liushenSequence?.[i],
     });
   }
   

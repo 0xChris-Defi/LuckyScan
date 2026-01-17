@@ -379,14 +379,24 @@ function DivinationMeta({
 
 function LiuyaoModule({ liuyao }: { liuyao: DivinationData["liuyao"] }) {
   const positionColors: Record<string, string> = {
-    龙: "text-cyan-400",
-    玄: "text-purple-400",
-    虎: "text-orange-400",
-    蛇: "text-green-400",
-    勾: "text-yellow-400",
-    雀: "text-red-400",
+    "初": "text-red-400",
+    "二": "text-red-400",
+    "三": "text-red-400",
+    "四": "text-blue-400",
+    "五": "text-blue-400",
+    "上": "text-blue-400",
   };
-
+  
+  // 六神颜色映射
+  const liushenColors: Record<string, string> = {
+    "龙": "text-cyan-400",    // 青龙
+    "雀": "text-red-400",     // 朱雀
+    "勾": "text-yellow-600",  // 勾陈
+    "蛇": "text-orange-400",  // 腾蛇
+    "虎": "text-gray-300",    // 白虎
+    "武": "text-purple-400",  // 玄武
+  };
+  
   return (
     <div className="p-3">
       {/* Headers */}
@@ -414,6 +424,11 @@ function LiuyaoModule({ liuyao }: { liuyao: DivinationData["liuyao"] }) {
               <span className={`w-4 ${positionColors[line.position]}`}>
                 {line.position}
               </span>
+              {line.liushen && (
+                <span className={`w-4 text-[10px] ${liushenColors[line.liushen] || 'text-white/60'}`}>
+                  {line.liushen}
+                </span>
+              )}
               <span className="text-white/60 w-4">{line.liuqin}</span>
               <span
                 className={`text-[10px] ${
