@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { Search, Sparkles, Zap, Eye, Dice6 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ReportDialog } from "@/components/ReportDialog";
+import ReportDialogV2 from "@/components/ReportDialogV2";
 import { useAuth } from "@/_core/hooks/useAuth";
 
 export default function Home() {
@@ -280,11 +280,13 @@ export default function Home() {
       </div>
 
       {/* 报告弹窗 */}
-      <ReportDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        data={reportData}
-      />
+      {reportData && (
+        <ReportDialogV2
+          open={dialogOpen}
+          onClose={() => setDialogOpen(false)}
+          data={reportData}
+        />
+      )}
     </div>
   );
 }

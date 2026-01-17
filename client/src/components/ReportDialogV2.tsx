@@ -1,0 +1,728 @@
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { useRef, useState } from "react";
+import { Camera, Loader2, X } from "lucide-react";
+import { toPng } from "html-to-image";
+import type { DivinationReport, YaoLine, TarotCard, TokenInfo } from "@shared/divination-types";
+
+type DivinationData = DivinationReport;
+
+interface ReportDialogV2Props {
+  open: boolean;
+  onClose: () => void;
+  data: DivinationData | null;
+}
+
+export default function ReportDialogV2({
+  open,
+  onClose,
+  data,
+}: ReportDialogV2Props) {
+  const reportRef = useRef<HTMLDivElement>(null);
+  const [isCapturing, setIsCapturing] = useState(false);
+
+  const handleScreenshot = async () => {
+    if (!reportRef.current || isCapturing) return;
+
+    setIsCapturing(true);
+    try {
+      const dataUrl = await toPng(reportRef.current, {
+        quality: 1,
+        pixelRatio: 2,
+        backgroundColor: "#0a0a0a",
+      });
+
+      const link = document.createElement("a");
+      link.download = `luckyscan-${data?.token_info.symbol}-${Date.now()}.png`;
+      link.href = dataUrl;
+      link.click();
+    } catch (error) {
+      console.error("Screenshot error:", error);
+    } finally {
+      setIsCapturing(false);
+    }
+  };
+
+  if (!data) return null;
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="max-w-[420px] h-[90vh] p-0 bg-transparent border-none overflow-hidden">
+        <div className="relative h-full flex flex-col">
+          {/* 顶部操作栏 */}
+          <div className="absolute top-2 right-2 z-50 flex gap-2">
+            <button
+              onClick={handleScreenshot}
+              disabled={isCapturing}
+              className="p-2 bg-cyan-500/20 hover:bg-cyan-500/30 rounded-lg transition-colors disabled:opacity-50"
+            >
+              {isCapturing ? (
+                <Loader2 className="w-4 h-4 text-cyan-400 animate-spin" />
+              ) : (
+                <Camera className="w-4 h-4 text-cyan-400" />
+              )}
+            </button>
+            <button
+              onClick={onClose}
+              className="p-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors"
+            >
+              <X className="w-4 h-4 text-white" />
+            </button>
+          </div>
+
+          {/* 可滚动内容区域 */}
+          <div className="flex-1 overflow-y-auto">
+            <div
+              ref={reportRef}
+              className="w-[400px] mx-auto bg-[#0a0a0a] text-white"
+            >
+              {/* Token Header */}
+              <TokenHeader token={data.token_info} />
+
+              {/* Divination Content */}
+              <div className="px-3 py-2 space-y-3">
+                {/* 日期时间信息 */}
+                <GlassCard>
+                  <DivinationMeta
+                    tokenName={data.token_info.symbol}
+                    timestamp={data.timestamp}
+                  />
+                </GlassCard>
+
+                {/* 六爻排盘 */}
+                <GlassCard>
+                  <LiuyaoModule liuyao={data.liuyao} />
+                </GlassCard>
+
+                {/* 梅花易数 */}
+                <GlassCard>
+                  <MeihuaModule
+                    meihua={data.meihua}
+                    tokenName={data.token_info.symbol}
+                  />
+                </GlassCard>
+
+                {/* 塔罗牌 */}
+                <TarotModule cards={data.tarot} />
+
+                {/* 占星骰子 */}
+                <GlassCard>
+                  <AstroDiceModule dice={data.dice} />
+                </GlassCard>
+
+                {/* 综合评分 */}
+                <ScoreSummary scores={data.scores} />
+
+                {/* 品牌标识 */}
+                <div className="text-center py-4">
+                  <span className="text-cyan-400 font-semibold text-lg tracking-wide">
+                    Luckyscan
+                  </span>
+                  <p className="text-[10px] text-white/30 mt-1">
+                    分数仅供参考，不构成投资
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ========== 子组件 ==========
+
+function GlassCard({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="bg-[#111111] border border-white/5 rounded-lg overflow-hidden">
+      {children}
+    </div>
+  );
+}
+
+function TokenHeader({ token }: { token: TokenInfo }) {
+  const isPositive = token.price_change_24h >= 0;
+  const candlesticks = generateCandlesticks();
+  const volumes = generateVolume();
+
+  return (
+    <div className="bg-[#0a0a0a] border-b border-white/5">
+      {/* Top Bar */}
+      <div className="flex items-center justify-between px-3 py-2">
+        <div className="flex items-center gap-2">
+          <div className="w-5 h-5 rounded bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center">
+            <span className="text-[8px] font-bold text-white">R</span>
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-white text-sm">
+                {token.symbol}
+              </span>
+              <span className="text-[10px] text-white/40">
+                {token.name.slice(0, 20)}...
+              </span>
+              <span className="text-[10px] text-white/40">
+                地址查询次数：1次
+              </span>
+            </div>
+          </div>
+        </div>
+        <div className="text-right">
+          <div className="text-sm font-mono text-white">{token.price}</div>
+          <div
+            className={`text-xs font-mono ${
+              isPositive ? "text-green-400" : "text-red-400"
+            }`}
+          >
+            {isPositive ? "+" : ""}
+            {token.price_change_24h.toFixed(2)}%
+          </div>
+        </div>
+      </div>
+
+      {/* Tab Bar */}
+      <div className="flex gap-4 px-3 border-b border-white/5">
+        <button className="text-xs text-white/40 py-2">图表</button>
+        <button className="text-xs text-white py-2 border-b-2 border-green-500">
+          概况
+        </button>
+        <button className="text-xs text-white/40 py-2">风险</button>
+        <button className="text-xs text-white/40 py-2">动态</button>
+      </div>
+
+      {/* Price Chart */}
+      <div className="p-3">
+        <div className="flex gap-1 mb-2">
+          {["1分", "5分", "15分", "30分", "1小时", "4小时", "1日"].map(
+            (t, i) => (
+              <button
+                key={t}
+                className={`text-[10px] px-2 py-0.5 rounded ${
+                  i === 0 ? "bg-white/10 text-white" : "text-white/40"
+                }`}
+              >
+                {t}
+              </button>
+            )
+          )}
+        </div>
+
+        {/* Candlestick Chart */}
+        <svg className="w-full h-24" viewBox="0 0 360 80">
+          {[0, 20, 40, 60, 80].map((y) => (
+            <line
+              key={y}
+              x1="0"
+              y1={y}
+              x2="360"
+              y2={y}
+              stroke="rgba(255,255,255,0.05)"
+            />
+          ))}
+          {candlesticks.map((c, i) => (
+            <g key={i}>
+              <line
+                x1={c.x}
+                y1={c.high}
+                x2={c.x}
+                y2={c.low}
+                stroke={c.bullish ? "#22c55e" : "#ef4444"}
+                strokeWidth="1"
+              />
+              <rect
+                x={c.x - 3}
+                y={Math.min(c.open, c.close)}
+                width="6"
+                height={Math.abs(c.close - c.open) || 1}
+                fill={c.bullish ? "#22c55e" : "#ef4444"}
+              />
+            </g>
+          ))}
+          <text
+            x="350"
+            y="15"
+            fill="rgba(255,255,255,0.3)"
+            fontSize="8"
+            textAnchor="end"
+          >
+            0.00004
+          </text>
+          <text
+            x="350"
+            y="75"
+            fill="rgba(255,255,255,0.3)"
+            fontSize="8"
+            textAnchor="end"
+          >
+            0.00002
+          </text>
+        </svg>
+
+        {/* Volume bars */}
+        <svg className="w-full h-8 mt-1" viewBox="0 0 360 30">
+          {volumes.map((v, i) => (
+            <rect
+              key={i}
+              x={v.x - 3}
+              y={30 - v.height}
+              width="6"
+              height={v.height}
+              fill={v.bullish ? "#22c55e" : "#ef4444"}
+              opacity="0.6"
+            />
+          ))}
+        </svg>
+
+        {/* Time labels */}
+        <div className="flex justify-between text-[8px] text-white/30 mt-1">
+          <span>14:57</span>
+          <span>13日</span>
+          <span>02:12</span>
+          <span>12:00</span>
+        </div>
+      </div>
+
+      {/* Stats Row */}
+      <div className="grid grid-cols-4 gap-2 px-3 py-2 border-t border-white/5 text-[10px]">
+        <div>
+          <div className="text-white/40">持币地址数</div>
+          <div className="text-white font-mono">789.00</div>
+        </div>
+        <div>
+          <div className="text-white/40">Top100</div>
+          <div className="text-white font-mono">0.00%</div>
+        </div>
+        <div>
+          <div className="text-white/40">当前市值</div>
+          <div className="text-white font-mono">{token.market_cap}</div>
+        </div>
+        <div>
+          <div className="text-white/40">平均持币金额</div>
+          <div className="text-white font-mono">$0.00</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DivinationMeta({
+  tokenName,
+  timestamp,
+}: {
+  tokenName: string;
+  timestamp: number;
+}) {
+  const date = new Date(timestamp);
+  const dateStr = date.toLocaleString("zh-CN", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  return (
+    <div className="p-3 space-y-2 text-[11px]">
+      <div className="flex justify-between">
+        <span className="text-white/60">事项</span>
+        <span className="text-white">{tokenName} (卦象)</span>
+      </div>
+      <div className="flex justify-between">
+        <span className="text-white/60">日期</span>
+        <span className="text-white">{dateStr} (十月廿日)</span>
+      </div>
+      <div className="flex justify-between">
+        <span className="text-white/60">节气</span>
+        <span className="text-white">大雪 2025-12-07 ~ 冬至 2025-12-21</span>
+      </div>
+      <div className="flex justify-between">
+        <span className="text-white/60">干支</span>
+        <div className="flex gap-1">
+          <span className="text-white">乙巳年</span>
+          <span className="px-1.5 py-0.5 bg-amber-500/20 text-amber-400 rounded text-[10px]">
+            戊子月
+          </span>
+          <span className="px-1.5 py-0.5 bg-red-500/20 text-red-400 rounded text-[10px]">
+            丙戌日
+          </span>
+          <span className="text-white">丁酉时</span>
+        </div>
+      </div>
+      <div className="flex justify-between">
+        <span className="text-white/60">空亡</span>
+        <span className="text-white">寅卯 午未 子丑 辰巳</span>
+      </div>
+    </div>
+  );
+}
+
+function LiuyaoModule({ liuyao }: { liuyao: DivinationData["liuyao"] }) {
+  const positionColors: Record<string, string> = {
+    龙: "text-cyan-400",
+    玄: "text-purple-400",
+    虎: "text-orange-400",
+    蛇: "text-green-400",
+    勾: "text-yellow-400",
+    雀: "text-red-400",
+  };
+
+  return (
+    <div className="p-3">
+      {/* Headers */}
+      <div className="flex justify-between mb-3">
+        <div className="text-center flex-1">
+          <span className="text-white font-medium">{liuyao.bengua.name}</span>
+          <span className="text-white/40 text-xs ml-1">(兑)</span>
+        </div>
+        {liuyao.biangua && (
+          <div className="text-center flex-1">
+            <span className="text-white font-medium">
+              {liuyao.biangua.name}
+            </span>
+            <span className="text-white/40 text-xs ml-1">(坎)</span>
+          </div>
+        )}
+      </div>
+
+      {/* Hexagram Lines */}
+      <div className="space-y-1.5">
+        {liuyao.bengua.lines.map((line, i) => (
+          <div key={i} className="flex items-center text-[11px]">
+            {/* Left side - Bengua */}
+            <div className="flex-1 flex items-center gap-1">
+              <span className={`w-4 ${positionColors[line.position]}`}>
+                {line.position}
+              </span>
+              <span className="text-white/60 w-4">{line.liuqin}</span>
+              <span
+                className={`w-8 ${
+                  line.wuxing.includes("金")
+                    ? "text-amber-300"
+                    : line.wuxing.includes("木")
+                      ? "text-green-400"
+                      : line.wuxing.includes("水")
+                        ? "text-blue-400"
+                        : line.wuxing.includes("火")
+                          ? "text-red-400"
+                          : "text-yellow-600"
+                }`}
+              >
+                {line.wuxing}
+              </span>
+              <YaoLine type={line.type === "阳" ? "yang" : "yin"} moving={line.moving} />
+              {line.marker && (
+                <span className="text-white/40 text-[10px] ml-1">
+                  {line.marker}
+                </span>
+              )}
+              {line.moving && <span className="text-amber-400 ml-1">○—</span>}
+            </div>
+
+            {/* Right side - Biangua */}
+            {liuyao.biangua && (
+              <div className="flex-1 flex items-center justify-end gap-1">
+                {liuyao.biangua.lines[i].marker && (
+                  <span className="text-white/40 text-[10px] mr-1">
+                    {liuyao.biangua.lines[i].marker}
+                  </span>
+                )}
+                <YaoLine type={liuyao.biangua.lines[i].type === "阳" ? "yang" : "yin"} />
+                <span
+                  className={`w-8 ${
+                    liuyao.biangua.lines[i].wuxing.includes("金")
+                      ? "text-amber-300"
+                      : liuyao.biangua.lines[i].wuxing.includes("木")
+                        ? "text-green-400"
+                        : liuyao.biangua.lines[i].wuxing.includes("水")
+                          ? "text-blue-400"
+                          : liuyao.biangua.lines[i].wuxing.includes("火")
+                            ? "text-red-400"
+                            : "text-yellow-600"
+                  }`}
+                >
+                  {liuyao.biangua.lines[i].wuxing}
+                </span>
+                <span className="text-white/60 w-4">
+                  {liuyao.biangua.lines[i].liuqin}
+                </span>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Labels */}
+      <div className="flex justify-between mt-3 text-[10px] text-white/40">
+        <span>本卦</span>
+        {liuyao.biangua && <span>变卦</span>}
+      </div>
+    </div>
+  );
+}
+
+function YaoLine({ type, moving }: { type: "yin" | "yang"; moving?: boolean }) {
+  if (type === "yang") {
+    return (
+      <div
+        className={`w-12 h-1.5 rounded-full ${
+          moving
+            ? "bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.5)]"
+            : "bg-white/60"
+        }`}
+      />
+    );
+  }
+  return (
+    <div className="w-12 flex justify-between">
+      <div
+        className={`w-5 h-1.5 rounded-full ${
+          moving
+            ? "bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.5)]"
+            : "bg-white/60"
+        }`}
+      />
+      <div
+        className={`w-5 h-1.5 rounded-full ${
+          moving
+            ? "bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.5)]"
+            : "bg-white/60"
+        }`}
+      />
+    </div>
+  );
+}
+
+function MeihuaModule({
+  meihua,
+  tokenName,
+}: {
+  meihua: DivinationData["meihua"];
+  tokenName: string;
+}) {
+  return (
+    <div className="p-3 space-y-3">
+      <div className="text-center">
+        <span className="text-white font-medium">🌸 梅花易数</span>
+      </div>
+
+      <div className="space-y-2 text-[11px]">
+        <div className="flex justify-between">
+          <span className="text-white/60">本卦</span>
+          <span className="text-green-400">{meihua.bengua.name}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-white/60">体用关系</span>
+          <span className="text-white">
+            体 ({meihua.ti}) · 用 ({meihua.yong})
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TarotModule({ cards }: { cards: TarotCard[] }) {
+  const tarotSymbols: Record<string, string> = {
+    愚者: "🤹",
+    魔术师: "🎩",
+    女祭司: "📖",
+    女皇: "👑",
+    皇帝: "⚔️",
+    教皇: "🙏",
+    恋人: "💕",
+    战车: "🛞",
+    力量: "💪",
+    隐者: "🏜️",
+    命运之轮: "🎡",
+    正义: "⚖️",
+    倒吊人: "🙃",
+    死神: "💀",
+    节制: "⚗️",
+    恶魔: "😈",
+    塔: "🏚️",
+    星星: "⭐",
+    月亮: "🌙",
+    太阳: "☀️",
+    审判: "📯",
+    世界: "🌍",
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="text-center px-3 pt-3">
+        <span className="text-white font-medium">🔮 塔罗牌解读</span>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2 px-3 pb-3">
+        {cards.map((card, i) => (
+          <div
+            key={i}
+            className="bg-gradient-to-br from-amber-900/20 to-amber-950/40 border border-amber-700/30 rounded-lg p-3 text-center"
+          >
+            <div className="text-4xl mb-2">
+              {tarotSymbols[card.name_cn] || "🃏"}
+            </div>
+            <div className="text-[10px] text-white/60 mb-1">
+              {card.name_en}
+            </div>
+            <div
+              className={`text-xs font-medium ${
+                card.orientation === "正位" ? "text-green-400" : "text-red-400"
+              }`}
+            >
+              {card.orientation}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex justify-center gap-8 px-3 pb-3 text-[10px]">
+        <div className="flex items-center gap-1">
+          <span className="text-pink-400">用</span>
+          <span className="w-3 h-3 rounded-full bg-pink-500/30 border border-pink-500" />
+        </div>
+        <div className="flex items-center gap-1">
+          <span className="text-white/40">...</span>
+          <span className="w-3 h-3 rounded-full bg-white/10 border border-white/30" />
+        </div>
+        <div className="flex items-center gap-1">
+          <span className="text-cyan-400">体</span>
+          <span className="w-3 h-3 rounded-full bg-cyan-500/30 border border-cyan-500" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AstroDiceModule({ dice }: { dice: DivinationData["dice"] }) {
+  return (
+    <div className="p-3 space-y-3">
+      <div className="text-center">
+        <span className="text-white font-medium">🎲 占星骰子</span>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
+        <div>
+          <div className="text-white/60 mb-1">行星</div>
+          <div className="text-cyan-400 font-medium">{dice.planet.name_cn}</div>
+        </div>
+        <div>
+          <div className="text-white/60 mb-1">星座</div>
+          <div className="text-green-400 font-medium">{dice.zodiac.name_cn}</div>
+        </div>
+        <div>
+          <div className="text-white/60 mb-1">宫位</div>
+          <div className="text-purple-400 font-medium">{dice.house.name_cn}</div>
+        </div>
+      </div>
+
+      <p className="text-[10px] text-white/60 leading-relaxed">
+        {dice.interpretation}
+      </p>
+    </div>
+  );
+}
+
+function ScoreSummary({ scores }: { scores: DivinationData["scores"] }) {
+  const getLevelColor = (level: string) => {
+    if (level === "大吉") return "text-green-400";
+    if (level === "吉") return "text-green-400";
+    if (level === "中平") return "text-yellow-400";
+    if (level === "凶") return "text-orange-400";
+    return "text-red-400";
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="text-center px-3 pt-3">
+        <span className="text-white font-medium">综合评分</span>
+      </div>
+
+      <div className="text-center px-3">
+        <div className="text-6xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-cyan-400 mb-2">
+          {scores.total_score}
+        </div>
+        <div className="text-sm text-white/40 mb-4">/100</div>
+        <div
+          className={`text-3xl font-bold ${getLevelColor(scores.level)} mb-6`}
+        >
+          {scores.level}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-4 gap-2 px-3 pb-3 text-[10px] text-center">
+        <div>
+          <div className="text-white/60 mb-1">卦象评分</div>
+          <div className="text-white font-mono">
+            {scores.individual_scores.liuyao.score}
+          </div>
+          <div className={getLevelColor(scores.individual_scores.liuyao.level)}>
+            ({scores.individual_scores.liuyao.level})
+          </div>
+        </div>
+        <div>
+          <div className="text-white/60 mb-1">塔罗评分</div>
+          <div className="text-white font-mono">
+            {scores.individual_scores.tarot.score}
+          </div>
+          <div className={getLevelColor(scores.individual_scores.tarot.level)}>
+            ({scores.individual_scores.tarot.level})
+          </div>
+        </div>
+        <div>
+          <div className="text-white/60 mb-1">梅花评分</div>
+          <div className="text-white font-mono">
+            {scores.individual_scores.meihua.score}
+          </div>
+          <div
+            className={getLevelColor(scores.individual_scores.meihua.level)}
+          >
+            ({scores.individual_scores.meihua.level})
+          </div>
+        </div>
+        <div>
+          <div className="text-white/60 mb-1">骰子评分</div>
+          <div className="text-white font-mono">
+            {scores.individual_scores.dice.score}
+          </div>
+          <div className={getLevelColor(scores.individual_scores.dice.level)}>
+            ({scores.individual_scores.dice.level})
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ========== 辅助函数 ==========
+
+function generateCandlesticks() {
+  const candles = [];
+  let price = 40;
+  for (let i = 0; i < 40; i++) {
+    const bullish = Math.random() > 0.45;
+    const change = Math.random() * 15;
+    const open = price;
+    const close = bullish ? price + change : price - change;
+    const high = Math.max(open, close) - Math.random() * 5;
+    const low = Math.min(open, close) + Math.random() * 5;
+    candles.push({
+      x: 10 + i * 8.5,
+      open: Math.max(5, Math.min(75, open)),
+      close: Math.max(5, Math.min(75, close)),
+      high: Math.max(5, Math.min(75, high)),
+      low: Math.max(5, Math.min(75, low)),
+      bullish,
+    });
+    price = close;
+  }
+  return candles;
+}
+
+function generateVolume() {
+  return Array.from({ length: 40 }, (_, i) => ({
+    x: 10 + i * 8.5,
+    height: 5 + Math.random() * 20,
+    bullish: Math.random() > 0.45,
+  }));
+}
