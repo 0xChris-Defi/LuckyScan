@@ -3,50 +3,50 @@
  * 模拟掷出三颗骰子（行星、星座、宫位），给出占星解读
  */
 
-// 行星数据
+// 行星数据（加密货币场景）
 const PLANETS = [
-  { id: 1, name_cn: "太阳", name_en: "Sun", meaning: "自我，生命力，核心" },
-  { id: 2, name_cn: "月亮", name_en: "Moon", meaning: "情感，直觉，潜意识" },
-  { id: 3, name_cn: "水星", name_en: "Mercury", meaning: "沟通，思维，交流" },
-  { id: 4, name_cn: "金星", name_en: "Venus", meaning: "爱情，美，价值" },
-  { id: 5, name_cn: "火星", name_en: "Mars", meaning: "行动，冲动，欲望" },
-  { id: 6, name_cn: "木星", name_en: "Jupiter", meaning: "扩张，幸运，成长" },
-  { id: 7, name_cn: "土星", name_en: "Saturn", meaning: "限制，责任，考验" },
-  { id: 8, name_cn: "天王星", name_en: "Uranus", meaning: "变革，创新，突破" },
-  { id: 9, name_cn: "海王星", name_en: "Neptune", meaning: "梦想，幻觉，灵性" },
-  { id: 10, name_cn: "冥王星", name_en: "Pluto", meaning: "转化，深度，重生" },
+  { id: 1, name_cn: "太阳", name_en: "Sun", meaning: "代币核心价值，项目生命力，市场地位" },
+  { id: 2, name_cn: "月亮", name_en: "Moon", meaning: "市场情绪，投资者直觉，短期波动" },
+  { id: 3, name_cn: "水星", name_en: "Mercury", meaning: "交易活跃度，信息传播，社区互动" },
+  { id: 4, name_cn: "金星", name_en: "Venus", meaning: "代币吸引力，投资回报，持有价值" },
+  { id: 5, name_cn: "火星", name_en: "Mars", meaning: "价格冲动，交易量爆发，投机行为" },
+  { id: 6, name_cn: "木星", name_en: "Jupiter", meaning: "价格上涨，市值扩张，长期增长" },
+  { id: 7, name_cn: "土星", name_en: "Saturn", meaning: "价格压力，风险控制，市场考验" },
+  { id: 8, name_cn: "天王星", name_en: "Uranus", meaning: "价格突破，创新模式，市场变革" },
+  { id: 9, name_cn: "海王星", name_en: "Neptune", meaning: "投机泡沫，市场幻觉，虚假繁荣" },
+  { id: 10, name_cn: "冥王星", name_en: "Pluto", meaning: "市场转折，深度调整，重生机会" },
 ];
 
-// 星座数据
+// 星座数据（加密货币场景）
 const ZODIACS = [
-  { id: 1, name_cn: "白羊", name_en: "Aries", meaning: "开创，冲动，领导" },
-  { id: 2, name_cn: "金牛", name_en: "Taurus", meaning: "稳定，物质，享受" },
-  { id: 3, name_cn: "双子", name_en: "Gemini", meaning: "沟通，多变，灵活" },
-  { id: 4, name_cn: "巨蟹", name_en: "Cancer", meaning: "情感，家庭，保护" },
-  { id: 5, name_cn: "狮子", name_en: "Leo", meaning: "表现，创造，荣耀" },
-  { id: 6, name_cn: "处女", name_en: "Virgo", meaning: "分析，服务，完美" },
-  { id: 7, name_cn: "天秤", name_en: "Libra", meaning: "平衡，关系，和谐" },
-  { id: 8, name_cn: "天蝎", name_en: "Scorpio", meaning: "深度，转化，神秘" },
-  { id: 9, name_cn: "射手", name_en: "Sagittarius", meaning: "探索，哲学，自由" },
-  { id: 10, name_cn: "摩羯", name_en: "Capricorn", meaning: "野心，结构，成就" },
-  { id: 11, name_cn: "水瓶", name_en: "Aquarius", meaning: "创新，独立，人道" },
-  { id: 12, name_cn: "双鱼", name_en: "Pisces", meaning: "同情，灵性，梦幻" },
+  { id: 1, name_cn: "白羊", name_en: "Aries", meaning: "快速入场，冲动交易，领先布局" },
+  { id: 2, name_cn: "金牛", name_en: "Taurus", meaning: "稳定持有，价值投资，长期积累" },
+  { id: 3, name_cn: "双子", name_en: "Gemini", meaning: "频繁交易，多元配置，灵活调整" },
+  { id: 4, name_cn: "巨蟹", name_en: "Cancer", meaning: "情绪化交易，防御性持仓，保守策略" },
+  { id: 5, name_cn: "狮子", name_en: "Leo", meaning: "高调宣传，明星项目，强势表现" },
+  { id: 6, name_cn: "处女", name_en: "Virgo", meaning: "精准分析，技术面研究，完美执行" },
+  { id: 7, name_cn: "天秤", name_en: "Libra", meaning: "平衡配置，合作项目，和谐增长" },
+  { id: 8, name_cn: "天蝎", name_en: "Scorpio", meaning: "深度研究，激进投资，隐藏巨鲸" },
+  { id: 9, name_cn: "射手", name_en: "Sagittarius", meaning: "探索新项目，跨链布局，自由投资" },
+  { id: 10, name_cn: "摩羯", name_en: "Capricorn", meaning: "长期持有，稳健增长，目标明确" },
+  { id: 11, name_cn: "水瓶", name_en: "Aquarius", meaning: "创新项目，去中心化，独立判断" },
+  { id: 12, name_cn: "双鱼", name_en: "Pisces", meaning: "跟随市场，感性投资，梦想驱动" },
 ];
 
-// 宫位数据
+// 宫位数据（加密货币场景）
 const HOUSES = [
-  { id: 1, name_cn: "第一宫", name_en: "1st House", meaning: "自我，外表，开始" },
-  { id: 2, name_cn: "第二宫", name_en: "2nd House", meaning: "财富，价值，资源" },
-  { id: 3, name_cn: "第三宫", name_en: "3rd House", meaning: "沟通，学习，兄弟" },
-  { id: 4, name_cn: "第四宫", name_en: "4th House", meaning: "家庭，根基，情感" },
-  { id: 5, name_cn: "第五宫", name_en: "5th House", meaning: "创造，娱乐，爱情" },
-  { id: 6, name_cn: "第六宫", name_en: "6th House", meaning: "工作，健康，服务" },
-  { id: 7, name_cn: "第七宫", name_en: "7th House", meaning: "伙伴，关系，合作" },
-  { id: 8, name_cn: "第八宫", name_en: "8th House", meaning: "转化，共享，神秘" },
-  { id: 9, name_cn: "第九宫", name_en: "9th House", meaning: "哲学，旅行，高等教育" },
-  { id: 10, name_cn: "第十宫", name_en: "10th House", meaning: "事业，地位，成就" },
-  { id: 11, name_cn: "第十一宫", name_en: "11th House", meaning: "朋友，团体，愿望" },
-  { id: 12, name_cn: "第十二宫", name_en: "12th House", meaning: "潜意识，隐藏，灵性" },
+  { id: 1, name_cn: "第一宫", name_en: "1st House", meaning: "代币形象，首次亮相，项目启动" },
+  { id: 2, name_cn: "第二宫", name_en: "2nd House", meaning: "代币价值，资产积累，持仓收益" },
+  { id: 3, name_cn: "第三宫", name_en: "3rd House", meaning: "社区互动，信息传播，合作伙伴" },
+  { id: 4, name_cn: "第四宫", name_en: "4th House", meaning: "项目基础，团队背景，长期持有" },
+  { id: 5, name_cn: "第五宫", name_en: "5th House", meaning: "创新模式，投机机会，高风险投资" },
+  { id: 6, name_cn: "第六宫", name_en: "6th House", meaning: "日常运营，技术维护，实用价值" },
+  { id: 7, name_cn: "第七宫", name_en: "7th House", meaning: "合作项目，交易对手，市场关系" },
+  { id: 8, name_cn: "第八宫", name_en: "8th House", meaning: "深度调整，流动性危机，重大变化" },
+  { id: 9, name_cn: "第九宫", name_en: "9th House", meaning: "跨链扩张，国际市场，长期愿景" },
+  { id: 10, name_cn: "第十宫", name_en: "10th House", meaning: "市值排名，行业地位，公开成就" },
+  { id: 11, name_cn: "第十一宫", name_en: "11th House", meaning: "社区共识，持有者团体，未来愿景" },
+  { id: 12, name_cn: "第十二宫", name_en: "12th House", meaning: "隐藏风险，潜在危机，未知因素" },
 ];
 
 interface DiceResult {

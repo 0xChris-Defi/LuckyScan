@@ -569,14 +569,18 @@ function MeihuaModule({
         {/* 体用标记（只在本卦显示） */}
         {showTiYong && (
           <div className="flex flex-col gap-0.5 text-[8px] mr-1">
-            {/* 上卦三爱 */}
-            <span className="text-cyan-400 h-3 leading-3">体</span>
-            <span className="h-3" />
-            <span className="h-3" />
-            {/* 下卦三爱 */}
-            <span className="text-pink-400 h-3 leading-3">用</span>
-            <span className="h-3" />
-            <span className="h-3" />
+            {/* 上卦三爱：体 */}
+            <div className="h-[2px] flex items-center">
+              <span className="text-cyan-400">体</span>
+            </div>
+            <div className="h-[2px]" />
+            <div className="h-[2px]" />
+            {/* 下卦三爱：用 */}
+            <div className="h-[2px] flex items-center">
+              <span className="text-pink-400">用</span>
+            </div>
+            <div className="h-[2px]" />
+            <div className="h-[2px]" />
           </div>
         )}
         
