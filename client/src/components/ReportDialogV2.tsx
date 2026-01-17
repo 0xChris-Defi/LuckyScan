@@ -4,6 +4,8 @@ import { useRef, useState } from "react";
 import { Camera, Loader2, X } from "lucide-react";
 import { toPng } from "html-to-image";
 import type { DivinationReport, YaoLine, TarotCard, TokenInfo } from "@shared/divination-types";
+import { trpc } from "@/lib/trpc";
+import PriceChart from "@/components/PriceChart";
 
 type DivinationData = DivinationReport;
 
@@ -150,8 +152,12 @@ function GlassCard({ children }: { children: React.ReactNode }) {
 
 function TokenHeader({ token }: { token: TokenInfo }) {
   const isPositive = token.price_change_24h >= 0;
-  const candlesticks = generateCandlesticks();
-  const volumes = generateVolume();
+  
+  // 获取价格历史数据
+  const { data: priceData } = trpc.history.getTokenPriceHistory.useQuery(
+    { contractAddress: token.address },
+    { enabled: !!token.address }
+  );
 
   return (
     <div className="bg-[#0a0a0a] border-b border-white/5">
@@ -200,86 +206,13 @@ function TokenHeader({ token }: { token: TokenInfo }) {
 
       {/* Price Chart */}
       <div className="p-3">
-        <div className="flex gap-1 mb-2">
-          {["1分", "5分", "15分", "30分", "1小时", "4小时", "1日"].map(
-            (t, i) => (
-              <button
-                key={t}
-                className={`text-[10px] px-2 py-0.5 rounded ${
-                  i === 0 ? "bg-white/10 text-white" : "text-white/40"
-                }`}
-              >
-                {t}
-              </button>
-            )
-          )}
-        </div>
-
-        {/* Candlestick Chart */}
-        <svg className="w-full h-24" viewBox="0 0 360 80">
-          {[0, 20, 40, 60, 80].map((y) => (
-            <line
-              key={y}
-              x1="0"
-              y1={y}
-              x2="360"
-              y2={y}
-              stroke="rgba(255,255,255,0.05)"
-            />
-          ))}
-          {candlesticks.map((c, i) => (
-            <g key={i}>
-              <line
-                x1={c.x}
-                y1={c.high}
-                x2={c.x}
-                y2={c.low}
-                stroke={c.bullish ? "#22c55e" : "#ef4444"}
-                strokeWidth="1"
-              />
-              <rect
-                x={c.x - 3}
-                y={Math.min(c.open, c.close)}
-                width="6"
-                height={Math.abs(c.close - c.open) || 1}
-                fill={c.bullish ? "#22c55e" : "#ef4444"}
-              />
-            </g>
-          ))}
-          <text
-            x="350"
-            y="15"
-            fill="rgba(255,255,255,0.3)"
-            fontSize="8"
-            textAnchor="end"
-          >
-            0.00004
-          </text>
-          <text
-            x="350"
-            y="75"
-            fill="rgba(255,255,255,0.3)"
-            fontSize="8"
-            textAnchor="end"
-          >
-            0.00002
-          </text>
-        </svg>
-
-        {/* Volume bars */}
-        <svg className="w-full h-8 mt-1" viewBox="0 0 360 30">
-          {volumes.map((v, i) => (
-            <rect
-              key={i}
-              x={v.x - 3}
-              y={30 - v.height}
-              width="6"
-              height={v.height}
-              fill={v.bullish ? "#22c55e" : "#ef4444"}
-              opacity="0.6"
-            />
-          ))}
-        </svg>
+        {priceData?.success && priceData.prices ? (
+          <PriceChart prices={priceData.prices} />
+        ) : (
+          <div className="flex items-center justify-center h-64 text-white/40 text-sm">
+            加载价格数据中...
+          </div>
+        )}
 
         {/* Time labels */}
         <div className="flex justify-between text-[8px] text-white/30 mt-1">
