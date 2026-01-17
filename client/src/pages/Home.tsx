@@ -1,25 +1,268 @@
+import { useState } from "react";
+import { useLocation } from "wouter";
+import { motion } from "framer-motion";
+import { Search, Sparkles, Zap, Eye, Dice6 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
-import { Streamdown } from 'streamdown';
+import { Input } from "@/components/ui/input";
 
-/**
- * All content in this page are only for example, replace with your own feature implementation
- * When building pages, remember your instructions in Frontend Best Practices, Design Guide and Common Pitfalls
- */
 export default function Home() {
-  // If theme is switchable in App.tsx, we can implement theme toggling like this:
-  // const { theme, toggleTheme } = useTheme();
+  const [, setLocation] = useLocation();
+  const [ca, setCa] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ca.trim()) return;
+
+    setLoading(true);
+    // 模拟加载延迟
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    setLocation(`/report/${ca.trim()}`);
+  };
+
+  const features = [
+    {
+      icon: <Sparkles className="w-8 h-8" />,
+      title: "六爻排盘",
+      description: "基于时间戳的卦象生成，展示本卦、变卦、六亲、世应",
+      delay: 0.1,
+    },
+    {
+      icon: <Eye className="w-8 h-8" />,
+      title: "梅花易数",
+      description: "根据当前时间生成卦象，输出本卦、互卦、变卦及体用关系",
+      delay: 0.2,
+    },
+    {
+      icon: <Zap className="w-8 h-8" />,
+      title: "塔罗牌",
+      description: "随机抽取三张牌（过去、现状、未来），包含正逆位判断",
+      delay: 0.3,
+    },
+    {
+      icon: <Dice6 className="w-8 h-8" />,
+      title: "占星骰子",
+      description: "模拟掷出三颗骰子（行星、星座、宫位），给出占星解读",
+      delay: 0.4,
+    },
+  ];
+
+  const examples = ["$AOGSTR", "$SOL", "$USDC", "$BONK"];
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <main>
-        {/* Example: lucide-react for icons */}
-        <Loader2 className="animate-spin" />
-        Example Page
-        {/* Example: Streamdown for markdown rendering */}
-        <Streamdown>Any **markdown** content</Streamdown>
-        <Button variant="default">Example Button</Button>
-      </main>
+    <div className="min-h-screen bg-background bg-grid">
+      {/* 背景装饰 */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden">
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-accent/10 rounded-full blur-3xl" />
+        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-secondary/10 rounded-full blur-3xl" />
+        <div className="absolute top-1/2 right-0 w-96 h-96 bg-cyan-500/5 rounded-full blur-3xl" />
+      </div>
+
+      {/* 导航栏 */}
+      <motion.nav
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="relative z-10 border-b border-border/50 backdrop-blur-sm sticky top-0"
+      >
+        <div className="container py-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="text-2xl font-bold glow-text">✨ Luckyscan</div>
+          </div>
+          <div className="text-sm text-muted-foreground">
+            加密货币玄学分析
+          </div>
+        </div>
+      </motion.nav>
+
+      {/* 主容器 */}
+      <div className="relative z-10 container py-16">
+        {/* 英雄区 */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="text-center mb-16"
+        >
+          <h1 className="text-5xl md:text-6xl font-bold mb-6 leading-tight">
+            <span className="glow-text">融合古今智慧</span>
+            <br />
+            <span className="neon-purple">分析加密未来</span>
+          </h1>
+          <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
+            结合六爻、梅花、塔罗、骰子等传统占卜方法与现代数据分析，
+            为您的加密投资提供多维度的玄学视角。
+          </p>
+
+          {/* 搜索框 */}
+          <motion.form
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.5, delay: 0.2 }}
+            onSubmit={handleSearch}
+            className="max-w-2xl mx-auto mb-8"
+          >
+            <div className="flex gap-2 card-glow rounded-lg p-2 backdrop-blur-sm">
+              <Input
+                type="text"
+                placeholder="输入代币合约地址 (CA)..."
+                value={ca}
+                onChange={(e) => setCa(e.target.value)}
+                className="flex-1 bg-transparent border-0 text-foreground placeholder:text-muted-foreground focus:ring-0"
+              />
+              <Button
+                type="submit"
+                disabled={loading}
+                className="gap-2 bg-accent hover:bg-accent/90 text-accent-foreground"
+              >
+                {loading ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-accent-foreground border-t-transparent rounded-full animate-spin" />
+                    分析中...
+                  </>
+                ) : (
+                  <>
+                    <Search className="w-4 h-4" />
+                    分析
+                  </>
+                )}
+              </Button>
+            </div>
+          </motion.form>
+
+          {/* 示例代币 */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.5, delay: 0.3 }}
+            className="flex flex-wrap justify-center gap-2"
+          >
+            <span className="text-sm text-muted-foreground">示例代币：</span>
+            {examples.map((example, index) => (
+              <button
+                key={example}
+                onClick={() => {
+                  setCa(example);
+                  setTimeout(() => setLocation(`/report/${example}`), 300);
+                }}
+                className="text-sm px-3 py-1 rounded border border-border/50 hover:border-accent/50 hover:text-accent transition-colors"
+              >
+                {example}
+              </button>
+            ))}
+          </motion.div>
+        </motion.div>
+
+        {/* 功能介绍 */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.5, delay: 0.4 }}
+          className="mb-16"
+        >
+          <h2 className="text-3xl font-bold text-center mb-12 glow-text">
+            四大占卜方法
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {features.map((feature, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: feature.delay }}
+                className="card-glow rounded-lg p-6 backdrop-blur-sm hover:shadow-lg hover:shadow-accent/20 transition-all group"
+              >
+                <div className="text-4xl mb-4 group-hover:scale-110 transition-transform text-accent">
+                  {feature.icon}
+                </div>
+                <h3 className="text-lg font-bold mb-2 text-foreground">
+                  {feature.title}
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  {feature.description}
+                </p>
+              </motion.div>
+            ))}
+          </div>
+        </motion.div>
+
+        {/* 评分体系 */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.5, delay: 0.5 }}
+          className="mb-16"
+        >
+          <h2 className="text-3xl font-bold text-center mb-12 glow-text">
+            加权评分体系
+          </h2>
+          <div className="card-glow rounded-lg p-8 backdrop-blur-sm max-w-3xl mx-auto">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-8">
+              {[
+                { name: "六爻", weight: "35%", color: "text-green-400" },
+                { name: "梅花", weight: "25%", color: "text-yellow-400" },
+                { name: "塔罗", weight: "20%", color: "text-purple-400" },
+                { name: "骰子", weight: "20%", color: "text-cyan-400" },
+              ].map((item) => (
+                <div key={item.name} className="text-center">
+                  <div className={`text-2xl font-bold ${item.color} mb-2`}>
+                    {item.weight}
+                  </div>
+                  <p className="text-sm text-muted-foreground">{item.name}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="border-t border-border/50 pt-6">
+              <h3 className="font-bold mb-4 text-foreground">评价等级</h3>
+              <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
+                {[
+                  { level: "大吉", range: "80-100", color: "text-green-400" },
+                  { level: "吉", range: "60-80", color: "text-green-400" },
+                  { level: "中平", range: "40-60", color: "text-yellow-400" },
+                  { level: "凶", range: "20-40", color: "text-orange-400" },
+                  { level: "大凶", range: "0-20", color: "text-red-500" },
+                ].map((item) => (
+                  <div
+                    key={item.level}
+                    className="p-3 bg-muted/30 rounded text-center"
+                  >
+                    <div className={`font-bold ${item.color}`}>{item.level}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {item.range}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* 免责声明 */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.5, delay: 0.6 }}
+          className="text-center py-12 border-t border-border/50"
+        >
+          <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
+            <span className="font-bold">⚠️ 免责声明：</span>
+            本平台的分析仅供参考，不构成任何投资建议。占卜结果基于传统方法和算法，不代表真实的市场走势。使用本平台进行的任何投资决策所产生的后果，用户需自行承担。
+          </p>
+        </motion.div>
+
+        {/* 页脚 */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.5, delay: 0.7 }}
+          className="text-center py-8"
+        >
+          <p className="text-xs text-muted-foreground">
+            © 2024 Luckyscan · Powered by Manus AI
+          </p>
+        </motion.div>
+      </div>
     </div>
   );
 }
