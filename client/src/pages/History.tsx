@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import { motion, AnimatePresence } from "framer-motion";
-import { Clock, Trash2, ChevronLeft, BarChart3, List, Check } from "lucide-react";
+import { Clock, Trash2, ChevronLeft, BarChart3, List, Check, Search, Filter, ArrowUpDown, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ReportDialogV2 from "@/components/ReportDialogV2";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -31,6 +31,11 @@ export default function History() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [compareMode, setCompareMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  
+  // 搜索和筛选状态
+  const [searchQuery, setSearchQuery] = useState("");
+  const [levelFilter, setLevelFilter] = useState<string>("all");
+  const [sortBy, setSortBy] = useState<"time-desc" | "time-asc" | "score-desc" | "score-asc">("time-desc");
 
   // 获取历史记录列表
   const { data, isLoading, refetch } = trpc.history.getHistory.useQuery(
@@ -94,11 +99,48 @@ export default function History() {
     return "bg-red-500/20 border-red-500/30";
   };
 
+  // 筛选和排序后的记录
+  const filteredRecords = useMemo(() => {
+    if (!data?.records) return [];
+    
+    let filtered = data.records;
+    
+    // 搜索过滤
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(
+        (r) =>
+          r.tokenSymbol?.toLowerCase().includes(query) ||
+          r.tokenName?.toLowerCase().includes(query) ||
+          r.contractAddress?.toLowerCase().includes(query)
+      );
+    }
+    
+    // 评级筛选
+    if (levelFilter !== "all") {
+      filtered = filtered.filter((r) => r.level === levelFilter);
+    }
+    
+    // 排序
+    const sorted = [...filtered];
+    if (sortBy === "time-desc") {
+      sorted.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    } else if (sortBy === "time-asc") {
+      sorted.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+    } else if (sortBy === "score-desc") {
+      sorted.sort((a, b) => b.totalScore - a.totalScore);
+    } else if (sortBy === "score-asc") {
+      sorted.sort((a, b) => a.totalScore - b.totalScore);
+    }
+    
+    return sorted;
+  }, [data, searchQuery, levelFilter, sortBy]);
+  
   // 准备对比数据
   const compareData = useMemo(() => {
-    if (!data?.records || selectedIds.size === 0) return null;
+    if (!filteredRecords || selectedIds.size === 0) return null;
 
-    const selected = data.records.filter((r) => selectedIds.has(r.id));
+    const selected = filteredRecords.filter((r) => selectedIds.has(r.id));
     
     // 雷达图数据
     const radarData = selected.map((record) => {
@@ -112,9 +154,10 @@ export default function History() {
       };
     });
 
-    // 按代币分组的趋势数据
+    // 按代币分组的趋势数据（使用全部数据，不受筛选影响）
     const trendByToken = new Map<string, Array<{ time: string; score: number }>>();
-    data.records.forEach((record) => {
+    if (data?.records) {
+      data.records.forEach((record) => {
       const key = record.contractAddress;
       if (!trendByToken.has(key)) {
         trendByToken.set(key, []);
@@ -128,7 +171,8 @@ export default function History() {
         }),
         score: record.totalScore,
       });
-    });
+      });
+    }
 
     // 选中代币的趋势数据
     const trendData = selected
@@ -187,6 +231,11 @@ export default function History() {
             <div className="text-2xl font-bold glow-text">📜 历史记录</div>
           </div>
           <div className="flex items-center gap-4">
+            {!compareMode && (
+              <div className="text-sm text-muted-foreground">
+                共 {filteredRecords.length} 条记录
+              </div>
+            )}
             <Button
               variant={compareMode ? "default" : "ghost"}
               size="sm"
@@ -210,12 +259,105 @@ export default function History() {
 
       {/* 主内容 */}
       <div className="container py-8">
+        {/* 搜索和筛选工具栏 */}
+        {!compareMode && data?.records && data.records.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mb-6 space-y-4"
+          >
+            {/* 搜索框 */}
+            <div className="flex flex-col md:flex-row gap-3">
+              <div className="flex-1 relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <input
+                  type="text"
+                  placeholder="搜索代币名称、符号或合约地址..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-10 pr-10 py-2 bg-muted/30 border border-border/50 rounded-lg text-white placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-cyan-500/50"
+                />
+                {searchQuery && (
+                  <button
+                    onClick={() => setSearchQuery("")}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-white transition-colors"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+              
+              {/* 评级筛选 */}
+              <div className="relative">
+                <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                <select
+                  value={levelFilter}
+                  onChange={(e) => setLevelFilter(e.target.value)}
+                  className="pl-10 pr-8 py-2 bg-muted/30 border border-border/50 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/50 appearance-none cursor-pointer min-w-[140px]"
+                >
+                  <option value="all">全部评级</option>
+                  <option value="大吉">大吉</option>
+                  <option value="吉">吉</option>
+                  <option value="中平">中平</option>
+                  <option value="凶">凶</option>
+                  <option value="大凶">大凶</option>
+                </select>
+              </div>
+              
+              {/* 排序选择 */}
+              <div className="relative">
+                <ArrowUpDown className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as any)}
+                  className="pl-10 pr-8 py-2 bg-muted/30 border border-border/50 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/50 appearance-none cursor-pointer min-w-[160px]"
+                >
+                  <option value="time-desc">时间：最新优先</option>
+                  <option value="time-asc">时间：最早优先</option>
+                  <option value="score-desc">评分：高到低</option>
+                  <option value="score-asc">评分：低到高</option>
+                </select>
+              </div>
+              
+              {/* 清空筛选按钮 */}
+              {(searchQuery || levelFilter !== "all" || sortBy !== "time-desc") && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setLevelFilter("all");
+                    setSortBy("time-desc");
+                  }}
+                  className="text-cyan-400 hover:text-cyan-300"
+                >
+                  <X className="w-4 h-4 mr-1" />
+                  清空
+                </Button>
+              )}
+            </div>
+            
+            {/* 筛选结果提示 */}
+            {(searchQuery || levelFilter !== "all") && (
+              <div className="text-sm text-muted-foreground">
+                {searchQuery && (
+                  <span>搜索 "{searchQuery}" </span>
+                )}
+                {levelFilter !== "all" && (
+                  <span>筛选评级 "{levelFilter}" </span>
+                )}
+                <span className="text-cyan-400">找到 {filteredRecords.length} 条记录</span>
+              </div>
+            )}
+          </motion.div>
+        )}
+
         {isLoading ? (
           <div className="text-center py-20">
             <div className="inline-block w-8 h-8 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin" />
             <p className="text-muted-foreground mt-4">加载中...</p>
           </div>
-        ) : data?.records.length === 0 ? (
+        ) : !data?.records || data.records.length === 0 ? (
           <div className="text-center py-20">
             <Clock className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
             <h3 className="text-xl font-bold text-white mb-2">暂无历史记录</h3>
@@ -363,8 +505,28 @@ export default function History() {
             </AnimatePresence>
 
             {/* 历史记录列表 */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {data?.records.map((record, index) => {
+            {filteredRecords.length === 0 ? (
+              <div className="text-center py-20">
+                <Search className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+                <h3 className="text-xl font-bold text-white mb-2">未找到匹配的记录</h3>
+                <p className="text-muted-foreground mb-6">
+                  尝试调整搜索条件或筛选条件
+                </p>
+                <Button
+                  onClick={() => {
+                    setSearchQuery("");
+                    setLevelFilter("all");
+                    setSortBy("time-desc");
+                  }}
+                  variant="ghost"
+                  className="text-cyan-400 hover:text-cyan-300"
+                >
+                  清空筛选
+                </Button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filteredRecords.map((record, index) => {
                 const isSelected = selectedIds.has(record.id);
                 return (
                   <motion.div
@@ -437,8 +599,9 @@ export default function History() {
                     </div>
                   </motion.div>
                 );
-              })}
-            </div>
+                })}
+              </div>
+            )}
           </>
         )}
       </div>
