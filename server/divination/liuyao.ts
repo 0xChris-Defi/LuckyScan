@@ -56,13 +56,20 @@ const DIZHI_WUXING: Record<string, string> = {
 const DIZHI_SEQUENCE = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
 
 interface YaoLine {
-  position: string;
-  type: "阳" | "阴";
-  moving: boolean;
-  liuqin: string;
-  wuxing: string;
-  dizhi: string;
-  marker?: string;
+  position: string;      // 初、二、三、四、五、上
+  type: "阳" | "阴";         // 阳爱或阴爱
+  moving: boolean;       // 是否动爱
+  liuqin: string;        // 六亲：兄、子、财、官、父
+  wuxing: string;        // 五行：金、木、水、火、土
+  dizhi: string;         // 地支：子、丑、寅、卢、辰、巳、午、未、申、酉、戌、亥
+  tiangan?: string;      // 天干：甲、乙、丙、丁、戊、己、庚、辛、壬、癸
+  liushen?: string;      // 六神：龙、玄、虎、蛇、勾、雀
+  marker?: string;       // 世应标记：世、应
+  fushen?: {             // 伏神信息
+    liuqin: string;
+    tiangan: string;
+    wuxing: string;
+  };
 }
 
 interface Hexagram {
@@ -82,6 +89,11 @@ interface LiuYaoResult {
     day: string;
     hour: string;
   };
+  kongwang?: {         // 空亡
+    day: string;       // 日空
+    hour: string;      // 时空
+  };
+  guashen?: string;    // 卦身
   score: number;
   level: string;
 }

@@ -401,15 +401,16 @@ function LiuyaoModule({ liuyao }: { liuyao: DivinationData["liuyao"] }) {
                 {line.position}
               </span>
               <span className="text-white/60 w-4">{line.liuqin}</span>
+              <span className="text-white/80 text-[10px]">{line.dizhi}</span>
               <span
-                className={`w-8 ${
-                  line.wuxing.includes("金")
+                className={`text-[10px] ml-0.5 ${
+                  line.wuxing === "金"
                     ? "text-amber-300"
-                    : line.wuxing.includes("木")
+                    : line.wuxing === "木"
                       ? "text-green-400"
-                      : line.wuxing.includes("水")
+                      : line.wuxing === "水"
                         ? "text-blue-400"
-                        : line.wuxing.includes("火")
+                        : line.wuxing === "火"
                           ? "text-red-400"
                           : "text-yellow-600"
                 }`}
@@ -435,20 +436,21 @@ function LiuyaoModule({ liuyao }: { liuyao: DivinationData["liuyao"] }) {
                 )}
                 <YaoLine type={liuyao.biangua.lines[i].type === "阳" ? "yang" : "yin"} />
                 <span
-                  className={`w-8 ${
-                    liuyao.biangua.lines[i].wuxing.includes("金")
+                  className={`text-[10px] mr-0.5 ${
+                    liuyao.biangua.lines[i].wuxing === "金"
                       ? "text-amber-300"
-                      : liuyao.biangua.lines[i].wuxing.includes("木")
+                      : liuyao.biangua.lines[i].wuxing === "木"
                         ? "text-green-400"
-                        : liuyao.biangua.lines[i].wuxing.includes("水")
+                        : liuyao.biangua.lines[i].wuxing === "水"
                           ? "text-blue-400"
-                          : liuyao.biangua.lines[i].wuxing.includes("火")
+                          : liuyao.biangua.lines[i].wuxing === "火"
                             ? "text-red-400"
                             : "text-yellow-600"
                   }`}
                 >
                   {liuyao.biangua.lines[i].wuxing}
                 </span>
+                <span className="text-white/80 text-[10px]">{liuyao.biangua.lines[i].dizhi}</span>
                 <span className="text-white/60 w-4">
                   {liuyao.biangua.lines[i].liuqin}
                 </span>
