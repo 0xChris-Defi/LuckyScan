@@ -454,23 +454,23 @@ function LiuyaoModule({ liuyao }: { liuyao: DivinationData["liuyao"] }) {
               <span className="text-white/40 text-[10px] w-4">
                 {line.marker || ""}
               </span>
-              {/* 动爻标记 */}
-              <span className="text-amber-400 text-[10px] w-6">
-                {line.moving ? "○—" : ""}
+              {/* 动爻标记（在世应之后） */}
+              <span className="text-amber-400 text-[10px] w-4">
+                {line.moving ? "○" : ""}
               </span>
             </div>
 
             {/* Right side - Biangua */}
             {liuyao.biangua && (
               <div className="flex items-center gap-1.5">
-                {/* 动爻标记 */}
-                <span className="text-amber-400 text-[10px] w-6 text-right">
-                  {line.moving ? "○—" : ""}
-                </span>
                 {/* 卦象线 */}
                 <div className="w-20 flex items-center justify-center">
                   <YaoLine type={liuyao.biangua.lines[i].type === "阳" ? "yang" : "yin"} />
                 </div>
+                {/* 动爻标记（在卦象线之后） */}
+                <span className="text-amber-400 text-[10px] w-4">
+                  {line.moving ? "○" : ""}
+                </span>
                 {/* 地支五行 + 六亲 */}
                 <span
                   className={`text-[10px] w-10 ${
