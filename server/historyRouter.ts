@@ -1,0 +1,179 @@
+/**
+ * 历史记录 tRPC 路由
+ * 提供占卜历史记录的保存、查询和删除功能
+ */
+
+import { z } from "zod";
+import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import { getDb } from "./db";
+import { divinationHistory } from "../drizzle/schema";
+import { desc, eq, and } from "drizzle-orm";
+
+export const historyRouter = router({
+  /**
+   * 保存占卜记录
+   */
+  saveHistory: publicProcedure
+    .input(
+      z.object({
+        contractAddress: z.string(),
+        tokenName: z.string(),
+        tokenSymbol: z.string(),
+        reportData: z.string(), // JSON string
+        totalScore: z.number(),
+        level: z.string(),
+      })
+    )
+    .mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) throw new Error("数据库不可用");
+
+      const userId = ctx.user?.id || null;
+
+      const [record] = await db.insert(divinationHistory).values({
+        userId,
+        contractAddress: input.contractAddress,
+        tokenName: input.tokenName,
+        tokenSymbol: input.tokenSymbol,
+        reportData: input.reportData,
+        totalScore: input.totalScore,
+        level: input.level,
+      });
+
+      return { success: true, id: record.insertId };
+    }),
+
+  /**
+   * 获取历史记录列表
+   */
+  getHistory: publicProcedure
+    .input(
+      z.object({
+        limit: z.number().min(1).max(100).default(20),
+        offset: z.number().min(0).default(0),
+      })
+    )
+    .query(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) throw new Error("数据库不可用");
+
+      const userId = ctx.user?.id;
+
+      // 如果用户已登录，只返回该用户的记录
+      // 如果未登录，返回空数组（可以后续改为使用浏览器本地存储）
+      if (!userId) {
+        return {
+          records: [],
+          total: 0,
+        };
+      }
+
+      const records = await db
+        .select()
+        .from(divinationHistory)
+        .where(eq(divinationHistory.userId, userId))
+        .orderBy(desc(divinationHistory.createdAt))
+        .limit(input.limit)
+        .offset(input.offset);
+
+      const [countResult] = await db
+        .select({ count: divinationHistory.id })
+        .from(divinationHistory)
+        .where(eq(divinationHistory.userId, userId));
+
+      return {
+        records,
+        total: countResult?.count || 0,
+      };
+    }),
+
+  /**
+   * 获取单条历史记录详情
+   */
+  getHistoryById: publicProcedure
+    .input(z.object({ id: z.number() }))
+    .query(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) throw new Error("数据库不可用");
+
+      const userId = ctx.user?.id;
+
+      if (!userId) {
+        throw new Error("请先登录");
+      }
+
+      const [record] = await db
+        .select()
+        .from(divinationHistory)
+        .where(
+          and(
+            eq(divinationHistory.id, input.id),
+            eq(divinationHistory.userId, userId)
+          )
+        )
+        .limit(1);
+
+      if (!record) {
+        throw new Error("记录不存在");
+      }
+
+      return record;
+    }),
+
+  /**
+   * 删除历史记录
+   */
+  deleteHistory: publicProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) throw new Error("数据库不可用");
+
+      const userId = ctx.user?.id;
+
+      if (!userId) {
+        throw new Error("请先登录");
+      }
+
+      await db
+        .delete(divinationHistory)
+        .where(
+          and(
+            eq(divinationHistory.id, input.id),
+            eq(divinationHistory.userId, userId)
+          )
+        );
+
+      return { success: true };
+    }),
+
+  /**
+   * 获取代币的历史记录（用于趋势对比）
+   */
+  getTokenHistory: publicProcedure
+    .input(z.object({ contractAddress: z.string() }))
+    .query(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) throw new Error("数据库不可用");
+
+      const userId = ctx.user?.id;
+
+      if (!userId) {
+        return { records: [] };
+      }
+
+      const records = await db
+        .select()
+        .from(divinationHistory)
+        .where(
+          and(
+            eq(divinationHistory.contractAddress, input.contractAddress),
+            eq(divinationHistory.userId, userId)
+          )
+        )
+        .orderBy(desc(divinationHistory.createdAt))
+        .limit(10);
+
+      return { records };
+    }),
+});

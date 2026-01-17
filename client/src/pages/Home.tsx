@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { motion } from "framer-motion";
-import { Search, Sparkles, Zap, Eye, Dice6 } from "lucide-react";
+import { Search, Sparkles, Zap, Eye, Dice6, History as HistoryIcon } from "lucide-react";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import ReportDialogV2 from "@/components/ReportDialogV2";
@@ -11,6 +12,7 @@ export default function Home() {
   // The userAuth hooks provides authentication state
   // To implement login/logout functionality, simply call logout() or redirect to getLoginUrl()
   let { user, loading: authLoading, error, isAuthenticated, logout } = useAuth();
+  const [, setLocation] = useLocation();
 
    const [ca, setCa] = useState("");
   const [searchAddress, setSearchAddress] = useState<string | null>(null);
@@ -22,10 +24,23 @@ export default function Home() {
     { enabled: !!searchAddress }
   );
 
-  // 当数据加载完成时打开弹窗
+  // 保存历史记录 mutation
+  const saveHistoryMutation = trpc.history.saveHistory.useMutation();
+
+  // 当数据加载完成时打开弹窗并保存历史记录
   React.useEffect(() => {
     if (reportData && !isLoading) {
       setDialogOpen(true);
+      
+      // 保存历史记录
+      saveHistoryMutation.mutate({
+        contractAddress: reportData.token_info.address,
+        tokenName: reportData.token_info.name,
+        tokenSymbol: reportData.token_info.symbol,
+        reportData: JSON.stringify(reportData),
+        totalScore: reportData.scores.total_score,
+        level: reportData.scores.level,
+      });
     }
   }, [reportData, isLoading]);
 
@@ -84,8 +99,21 @@ export default function Home() {
           <div className="flex items-center gap-2">
             <div className="text-2xl font-bold glow-text">✨ Luckyscan</div>
           </div>
-          <div className="text-sm text-muted-foreground">
-            加密货币玄学分析
+          <div className="flex items-center gap-4">
+            {isAuthenticated && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setLocation("/history")}
+                className="text-muted-foreground hover:text-white gap-2"
+              >
+                <HistoryIcon className="w-4 h-4" />
+                历史记录
+              </Button>
+            )}
+            <div className="text-sm text-muted-foreground">
+              加密货币玄学分析
+            </div>
           </div>
         </div>
       </motion.nav>
