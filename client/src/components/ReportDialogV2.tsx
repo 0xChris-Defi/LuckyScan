@@ -86,11 +86,14 @@ export default function ReportDialogV2({
               <div className="px-3 py-2 space-y-3">
                 {/* 日期时间信息 */}
                 <GlassCard>
-                  <DivinationMeta
-                    tokenName={data.token_info.symbol}
-                    timestamp={data.timestamp}
-                    ganzhi={data.liuyao.ganzhi}
-                  />
+                <DivinationMeta
+                  tokenName={data.token_info.symbol}
+                  timestamp={data.timestamp}
+                  ganzhi={data.liuyao.ganzhi}
+                  jieqi={data.liuyao.jieqi}
+                  kongwang={data.liuyao.kongwang}
+                  lunarDate={data.liuyao.lunarDate}
+                />
                 </GlassCard>
 
                 {/* 六爻排盘 */}
@@ -314,13 +317,24 @@ function DivinationMeta({
   tokenName,
   timestamp,
   ganzhi,
+  jieqi,
+  kongwang,
+  lunarDate,
 }: {
   tokenName: string;
   timestamp: number;
   ganzhi: { year: string; month: string; day: string; hour: string };
+  jieqi: { current: string; start: string; end: string };
+  kongwang: { day: string; hour: string };
+  lunarDate: string;
 }) {
+  // 转换为北京时间显示
   const date = new Date(timestamp);
-  const dateStr = date.toLocaleString("zh-CN", {
+  const beijingOffset = 8 * 60;
+  const localOffset = date.getTimezoneOffset();
+  const beijingTime = new Date(timestamp + (beijingOffset + localOffset) * 60 * 1000);
+  
+  const dateStr = beijingTime.toLocaleString("zh-CN", {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -336,11 +350,11 @@ function DivinationMeta({
       </div>
       <div className="flex justify-between">
         <span className="text-white/60">日期</span>
-        <span className="text-white">{dateStr} (十月廿日)</span>
+        <span className="text-white">{dateStr} ({lunarDate})</span>
       </div>
       <div className="flex justify-between">
         <span className="text-white/60">节气</span>
-        <span className="text-white">大雪 2025-12-07 ~ 冬至 2025-12-21</span>
+        <span className="text-white">{jieqi.current} {jieqi.start} ~ {jieqi.end}</span>
       </div>
       <div className="flex justify-between">
         <span className="text-white/60">干支</span>
@@ -357,7 +371,7 @@ function DivinationMeta({
       </div>
       <div className="flex justify-between">
         <span className="text-white/60">空亡</span>
-        <span className="text-white">寅卯 午未 子丑 辰巳</span>
+        <span className="text-white">{kongwang.day} {kongwang.hour}</span>
       </div>
     </div>
   );
@@ -401,9 +415,8 @@ function LiuyaoModule({ liuyao }: { liuyao: DivinationData["liuyao"] }) {
                 {line.position}
               </span>
               <span className="text-white/60 w-4">{line.liuqin}</span>
-              <span className="text-white/80 text-[10px]">{line.dizhi}</span>
               <span
-                className={`text-[10px] ml-0.5 ${
+                className={`text-[10px] ${
                   line.wuxing === "金"
                     ? "text-amber-300"
                     : line.wuxing === "木"
@@ -415,28 +428,25 @@ function LiuyaoModule({ liuyao }: { liuyao: DivinationData["liuyao"] }) {
                           : "text-yellow-600"
                 }`}
               >
-                {line.wuxing}
+                {line.dizhi}{line.wuxing}
               </span>
-              <YaoLine type={line.type === "阳" ? "yang" : "yin"} moving={line.moving} />
-              {line.marker && (
-                <span className="text-white/40 text-[10px] ml-1">
-                  {line.marker}
-                </span>
-              )}
-              {line.moving && <span className="text-amber-400 ml-1">○—</span>}
+              <div className="flex-1 flex items-center justify-end">
+                <YaoLine type={line.type === "阳" ? "yang" : "yin"} moving={line.moving} />
+                {line.marker && (
+                  <span className="text-white/40 text-[10px] ml-1">
+                    {line.marker}
+                  </span>
+                )}
+                {line.moving && <span className="text-amber-400 ml-1">○—</span>}
+              </div>
             </div>
 
             {/* Right side - Biangua */}
             {liuyao.biangua && (
               <div className="flex-1 flex items-center justify-end gap-1">
-                {liuyao.biangua.lines[i].marker && (
-                  <span className="text-white/40 text-[10px] mr-1">
-                    {liuyao.biangua.lines[i].marker}
-                  </span>
-                )}
                 <YaoLine type={liuyao.biangua.lines[i].type === "阳" ? "yang" : "yin"} />
                 <span
-                  className={`text-[10px] mr-0.5 ${
+                  className={`text-[10px] ${
                     liuyao.biangua.lines[i].wuxing === "金"
                       ? "text-amber-300"
                       : liuyao.biangua.lines[i].wuxing === "木"
@@ -448,9 +458,8 @@ function LiuyaoModule({ liuyao }: { liuyao: DivinationData["liuyao"] }) {
                             : "text-yellow-600"
                   }`}
                 >
-                  {liuyao.biangua.lines[i].wuxing}
+                  {liuyao.biangua.lines[i].dizhi}{liuyao.biangua.lines[i].wuxing}
                 </span>
-                <span className="text-white/80 text-[10px]">{liuyao.biangua.lines[i].dizhi}</span>
                 <span className="text-white/60 w-4">
                   {liuyao.biangua.lines[i].liuqin}
                 </span>

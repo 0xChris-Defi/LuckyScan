@@ -39,11 +39,11 @@ const HEXAGRAM_NAMES: Record<string, string> = {
 
 // 六亲关系
 const LIUQIN_MAP: Record<string, Record<string, string>> = {
-  "金": { "金": "兄", "水": "子", "木": "财", "火": "官", "土": "父" },
-  "木": { "木": "兄", "火": "子", "土": "财", "金": "官", "水": "父" },
-  "水": { "水": "兄", "木": "子", "火": "财", "土": "官", "金": "父" },
-  "火": { "火": "兄", "土": "子", "金": "财", "水": "官", "木": "父" },
-  "土": { "土": "兄", "金": "子", "水": "财", "木": "官", "火": "父" },
+  "金": { "金": "兄", "水": "孙", "木": "财", "火": "官", "土": "父" },
+  "木": { "木": "兄", "火": "孙", "土": "财", "金": "官", "水": "父" },
+  "水": { "水": "兄", "木": "孙", "火": "财", "土": "官", "金": "父" },
+  "火": { "火": "兄", "土": "孙", "金": "财", "水": "官", "木": "父" },
+  "土": { "土": "兄", "金": "孙", "水": "财", "木": "官", "火": "父" },
 };
 
 // 地支五行
@@ -89,10 +89,16 @@ interface LiuYaoResult {
     day: string;
     hour: string;
   };
-  kongwang?: {         // 空亡
+  jieqi: {             // 节气
+    current: string;   // 当前节气
+    start: string;     // 开始日期
+    end: string;       // 结束日期
+  };
+  kongwang: {          // 空亡
     day: string;       // 日空
     hour: string;      // 时空
   };
+  lunarDate: string;   // 农历日期
   guashen?: string;    // 卦身
   score: number;
   level: string;
@@ -142,8 +148,8 @@ export function generateLiuYao(timestamp?: number): LiuYaoResult {
     biangua = generateHexagram(changedUpperGua, changedLowerGua, changedLines);
   }
 
-  // 计算干支
-  const ganzhi = calculateGanzhi(ts);
+  // 计算干支、节气、空亡
+  const ganzhiData = calculateGanzhi(ts);
 
   // 计算评分
   const score = calculateLiuYaoScore(bengua, biangua);
@@ -153,7 +159,15 @@ export function generateLiuYao(timestamp?: number): LiuYaoResult {
     bengua,
     biangua,
     timestamp: ts,
-    ganzhi,
+    ganzhi: {
+      year: ganzhiData.year,
+      month: ganzhiData.month,
+      day: ganzhiData.day,
+      hour: ganzhiData.hour,
+    },
+    jieqi: ganzhiData.jieqi,
+    kongwang: ganzhiData.kongwang,
+    lunarDate: ganzhiData.lunarDate,
     score,
     level,
   };
@@ -291,33 +305,89 @@ function checkWuxingBalance(lines: YaoLine[]): number {
 }
 
 /**
- * 计算干支
+ * 查找空亡
  */
-function calculateGanzhi(timestamp: number): { year: string; month: string; day: string; hour: string } {
-  const date = new Date(timestamp);
+function getKongwang(ganzhi: string): string {
+  // 空亡表
+  const KONGWANG_MAP: Record<string, string> = {
+    "甲子": "戌亥", "甲戌": "申酉", "甲申": "午未", "甲午": "辰巳", "甲辰": "寅卢", "甲寅": "子丑",
+    "乙丑": "戌亥", "乙亥": "申酉", "乙酉": "午未", "乙未": "辰巳", "乙巳": "寅卢", "乙卢": "子丑",
+    "丙寅": "戌亥", "丙子": "申酉", "丙申": "午未", "丙午": "辰巳", "丙辰": "寅卢", "丙戌": "子丑",
+    "丁卢": "戌亥", "丁丑": "申酉", "丁酉": "午未", "丁未": "辰巳", "丁巳": "寅卢", "丁亥": "子丑",
+    "戊辰": "戌亥", "戊寅": "申酉", "戊申": "午未", "戊午": "辰巳", "戊子": "寅卢", "戊戌": "子丑",
+    "己巳": "戌亥", "己卢": "申酉", "己酉": "午未", "己未": "辰巳", "己丑": "寅卢", "己亥": "子丑",
+    "庚午": "戌亥", "庚辰": "申酉", "庚申": "午未", "庚子": "辰巳", "庚寅": "寅卢", "庚戌": "子丑",
+    "辛未": "戌亥", "辛巳": "申酉", "辛酉": "午未", "辛丑": "辰巳", "辛卢": "寅卢", "辛亥": "子丑",
+    "壬申": "戌亥", "壬午": "申酉", "壬子": "午未", "壬寅": "辰巳", "壬辰": "寅卢", "壬戌": "子丑",
+    "癸酉": "戌亥", "癸未": "申酉", "癸丑": "午未", "癸卢": "辰巳", "癸巳": "寅卢", "癸亥": "子丑",
+  };
   
-  // 使用 fromYmdHms 确保正确处理本地时间
+  return KONGWANG_MAP[ganzhi] || '未知';
+}
+
+/**
+ * 计算干支、节气、空亡
+ */
+function calculateGanzhi(timestamp: number): { 
+  year: string; 
+  month: string; 
+  day: string; 
+  hour: string;
+  jieqi: { current: string; start: string; end: string };
+  kongwang: { day: string; hour: string };
+  lunarDate: string;
+} {
+  // 转换为北京时间 (UTC+8)
+  const date = new Date(timestamp);
+  const beijingOffset = 8 * 60; // 北京时区 UTC+8
+  const localOffset = date.getTimezoneOffset(); // 本地时区偏移（分钟）
+  const beijingTime = new Date(timestamp + (beijingOffset + localOffset) * 60 * 1000);
+  
+  // 使用北京时间计算干支
   const solar = Solar.fromYmdHms(
-    date.getFullYear(),
-    date.getMonth() + 1, // JavaScript 月份从 0 开始，需要 +1
-    date.getDate(),
-    date.getHours(),
-    date.getMinutes(),
-    date.getSeconds()
+    beijingTime.getFullYear(),
+    beijingTime.getMonth() + 1,
+    beijingTime.getDate(),
+    beijingTime.getHours(),
+    beijingTime.getMinutes(),
+    beijingTime.getSeconds()
   );
   const lunar = solar.getLunar();
   
-  // 获取年月日时的干支
+  // 获取干支
   const yearGanzhi = lunar.getYearInGanZhi();
   const monthGanzhi = lunar.getMonthInGanZhi();
   const dayGanzhi = lunar.getDayInGanZhi();
   const hourGanzhi = lunar.getTimeInGanZhi();
+  
+  // 获取节气信息
+  const currentJieqi = lunar.getCurrentJieQi();
+  const nextJieqi = lunar.getNextJieQi();
+  const prevJieqi = lunar.getPrevJieQi();
+  
+  // 计算空亡
+  const dayKongwang = getKongwang(dayGanzhi);
+  const hourKongwang = getKongwang(hourGanzhi);
+  
+  // 获取农历日期
+  const lunarMonth = lunar.getMonthInChinese();
+  const lunarDay = lunar.getDayInChinese();
   
   return {
     year: yearGanzhi,
     month: monthGanzhi,
     day: dayGanzhi,
     hour: hourGanzhi,
+    jieqi: {
+      current: currentJieqi?.getName() || prevJieqi?.getName() || '未知',
+      start: prevJieqi?.getSolar().toYmd() || '',
+      end: nextJieqi?.getSolar().toYmd() || '',
+    },
+    kongwang: {
+      day: dayKongwang,
+      hour: hourKongwang,
+    },
+    lunarDate: `${lunarMonth}${lunarDay}`,
   };
 }
 

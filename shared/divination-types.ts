@@ -50,10 +50,16 @@ export interface LiuyaoResult {
     day: string;
     hour: string;
   };
-  kongwang?: {         // 空亡
+  jieqi: {             // 节气
+    current: string;   // 当前节气
+    start: string;     // 开始日期
+    end: string;       // 结束日期
+  };
+  kongwang: {          // 空亡
     day: string;       // 日空
     hour: string;      // 时空
   };
+  lunarDate: string;   // 农历日期
   guashen?: string;    // 卦身
 }
 

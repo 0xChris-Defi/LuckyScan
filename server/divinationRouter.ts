@@ -69,6 +69,9 @@ export const divinationRouter = router({
               }
             : null,
           ganzhi: liuyaoResult.ganzhi,
+          jieqi: liuyaoResult.jieqi,
+          kongwang: liuyaoResult.kongwang,
+          lunarDate: liuyaoResult.lunarDate,
         },
         meihua: {
           bengua: {
