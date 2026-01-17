@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import ReportDialogV2 from "@/components/ReportDialogV2";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { getLoginUrl } from "@/const";
 
 export default function Home() {
   // The userAuth hooks provides authentication state
@@ -100,20 +101,39 @@ export default function Home() {
             <div className="text-2xl font-bold glow-text">✨ Luckyscan</div>
           </div>
           <div className="flex items-center gap-4">
-            {isAuthenticated && (
+            {isAuthenticated ? (
+              <>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setLocation("/history")}
+                  className="text-muted-foreground hover:text-white gap-2"
+                >
+                  <HistoryIcon className="w-4 h-4" />
+                  历史记录
+                </Button>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground">{user?.name || '用户'}</span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => logout()}
+                    className="text-xs"
+                  >
+                    登出
+                  </Button>
+                </div>
+              </>
+            ) : (
               <Button
-                variant="ghost"
+                variant="default"
                 size="sm"
-                onClick={() => setLocation("/history")}
-                className="text-muted-foreground hover:text-white gap-2"
+                onClick={() => window.location.href = getLoginUrl()}
+                className="bg-accent hover:bg-accent/90 text-accent-foreground"
               >
-                <HistoryIcon className="w-4 h-4" />
-                历史记录
+                登录
               </Button>
             )}
-            <div className="text-sm text-muted-foreground">
-              加密货币玄学分析
-            </div>
           </div>
         </div>
       </motion.nav>
