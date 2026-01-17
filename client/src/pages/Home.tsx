@@ -1,9 +1,10 @@
-import { useState } from "react";
-import { useLocation } from "wouter";
+import React, { useState } from "react";
+import { trpc } from "@/lib/trpc";
 import { motion } from "framer-motion";
 import { Search, Sparkles, Zap, Eye, Dice6 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ReportDialog } from "@/components/ReportDialog";
 import { useAuth } from "@/_core/hooks/useAuth";
 
 export default function Home() {
@@ -11,18 +12,27 @@ export default function Home() {
   // To implement login/logout functionality, simply call logout() or redirect to getLoginUrl()
   let { user, loading: authLoading, error, isAuthenticated, logout } = useAuth();
 
-  const [, setLocation] = useLocation();
-  const [ca, setCa] = useState("");
-  const [searchLoading, setSearchLoading] = useState(false);
+   const [ca, setCa] = useState("");
+  const [searchAddress, setSearchAddress] = useState<string | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+
+  // 使用 tRPC query hook
+  const { data: reportData, isLoading, error: queryError } = trpc.divination.generateReport.useQuery(
+    { contractAddress: searchAddress! },
+    { enabled: !!searchAddress }
+  );
+
+  // 当数据加载完成时打开弹窗
+  React.useEffect(() => {
+    if (reportData && !isLoading) {
+      setDialogOpen(true);
+    }
+  }, [reportData, isLoading]);
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!ca.trim()) return;
-
-    setSearchLoading(true);
-    // 模拟加载延迟
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    setLocation(`/report/${ca.trim()}`);
+    setSearchAddress(ca.trim());
   };
 
   const features = [
@@ -117,10 +127,10 @@ export default function Home() {
               />
               <Button
                 type="submit"
-                disabled={searchLoading}
+                disabled={isLoading}
                 className="gap-2 bg-accent hover:bg-accent/90 text-accent-foreground"
               >
-                {searchLoading ? (
+                  {isLoading ? (
                   <>
                     <div className="w-4 h-4 border-2 border-accent-foreground border-t-transparent rounded-full animate-spin" />
                     分析中...
@@ -146,10 +156,10 @@ export default function Home() {
             {examples.map((example, index) => (
               <button
                 key={example}
-                onClick={() => {
-                  setCa(example);
-                  setTimeout(() => setLocation(`/report/${example}`), 300);
-                }}
+              onClick={() => {
+                setCa(example);
+                setSearchAddress(example);
+              }}
                 className="text-sm px-3 py-1 rounded border border-border/50 hover:border-accent/50 hover:text-accent transition-colors"
               >
                 {example}
@@ -268,6 +278,13 @@ export default function Home() {
           </p>
         </motion.div>
       </div>
+
+      {/* 报告弹窗 */}
+      <ReportDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        data={reportData}
+      />
     </div>
   );
 }
