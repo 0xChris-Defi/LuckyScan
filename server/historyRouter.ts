@@ -7,7 +7,7 @@ import { z } from "zod";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { getDb } from "./db";
 import { divinationHistory } from "../drizzle/schema";
-import { desc, eq, and } from "drizzle-orm";
+import { desc, eq, and, sql, gte } from "drizzle-orm";
 
 export const historyRouter = router({
   /**
@@ -205,5 +205,43 @@ export const historyRouter = router({
         .limit(10);
 
       return { records };
+    }),
+
+  /**
+   * 获取热门代币（按一周内查询次数排序）
+   */
+  getHotTokens: publicProcedure
+    .input(
+      z.object({
+        limit: z.number().min(1).max(20).default(4),
+      })
+    )
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("数据库不可用");
+
+      // 计算一周前的日期
+      const oneWeekAgo = new Date();
+      oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+
+      // 查询一周内查询次数最多的代币
+      const hotTokens = await db
+        .select({
+          tokenSymbol: divinationHistory.tokenSymbol,
+          tokenName: divinationHistory.tokenName,
+          contractAddress: divinationHistory.contractAddress,
+          queryCount: sql<number>`COUNT(*)`
+        })
+        .from(divinationHistory)
+        .where(gte(divinationHistory.createdAt, oneWeekAgo))
+        .groupBy(
+          divinationHistory.contractAddress,
+          divinationHistory.tokenSymbol,
+          divinationHistory.tokenName
+        )
+        .orderBy(desc(sql`COUNT(*)`))
+        .limit(input.limit);
+
+      return { hotTokens };
     }),
 });

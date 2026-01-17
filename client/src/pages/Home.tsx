@@ -78,7 +78,13 @@ export default function Home() {
     },
   ];
 
-  const examples = ["$AOGSTR", "$SOL", "$USDC", "$BONK"];
+  // 获取热门代币
+  const { data: hotTokensData } = trpc.history.getHotTokens.useQuery({ limit: 4 });
+  
+  // 如果没有热门代币，使用默认示例
+  const examples = hotTokensData?.hotTokens.length 
+    ? hotTokensData.hotTokens.map(t => `$${t.tokenSymbol}`)
+    : ["$AOGSTR", "$SOL", "$USDC", "$BONK"];
 
   return (
     <div className="min-h-screen bg-background bg-grid">
@@ -200,7 +206,9 @@ export default function Home() {
             transition={{ duration: 0.5, delay: 0.3 }}
             className="flex flex-wrap justify-center gap-2"
           >
-            <span className="text-sm text-muted-foreground">示例代币：</span>
+            <span className="text-sm text-muted-foreground">
+              {hotTokensData?.hotTokens.length ? '🔥 热门代币：' : '示例代币：'}
+            </span>
             {examples.map((example, index) => (
               <button
                 key={example}
@@ -219,8 +227,9 @@ export default function Home() {
         {/* 功能介绍 */}
         <motion.div
           initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5, delay: 0.4 }}
+          whileInView={{ opacity: 1 }}
+          viewport={{ once: true, margin: "-100px" }}
+          transition={{ duration: 0.5 }}
           className="mb-16"
         >
           <h2 className="text-3xl font-bold text-center mb-12 glow-text">
@@ -231,8 +240,9 @@ export default function Home() {
               <motion.div
                 key={index}
                 initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: feature.delay }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: feature.delay * 0.1 }}
                 className="card-glow rounded-lg p-6 backdrop-blur-sm hover:shadow-lg hover:shadow-accent/20 transition-all group"
               >
                 <div className="text-4xl mb-4 group-hover:scale-110 transition-transform text-accent">
@@ -252,8 +262,9 @@ export default function Home() {
         {/* 评分体系 */}
         <motion.div
           initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5, delay: 0.5 }}
+          whileInView={{ opacity: 1 }}
+          viewport={{ once: true, margin: "-100px" }}
+          transition={{ duration: 0.5 }}
           className="mb-16"
         >
           <h2 className="text-3xl font-bold text-center mb-12 glow-text">
@@ -304,8 +315,9 @@ export default function Home() {
         {/* 免责声明 */}
         <motion.div
           initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5, delay: 0.6 }}
+          whileInView={{ opacity: 1 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5 }}
           className="text-center py-12 border-t border-border/50"
         >
           <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
@@ -317,8 +329,9 @@ export default function Home() {
         {/* 页脚 */}
         <motion.div
           initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5, delay: 0.7 }}
+          whileInView={{ opacity: 1 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5 }}
           className="text-center py-8"
         >
           <p className="text-xs text-muted-foreground">
