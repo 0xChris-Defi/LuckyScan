@@ -77,22 +77,32 @@ export const divinationRouter = router({
           bengua: {
             name: meihuaResult.bengua.name,
             wuxing: meihuaResult.bengua.wuxing,
+            upper: meihuaResult.bengua.upper,
+            lower: meihuaResult.bengua.lower,
           },
           hugua: {
             name: meihuaResult.hugua.name,
             wuxing: meihuaResult.hugua.wuxing,
+            upper: meihuaResult.hugua.upper,
+            lower: meihuaResult.hugua.lower,
           },
           biangua: {
             name: meihuaResult.biangua.name,
             wuxing: meihuaResult.biangua.wuxing,
+            upper: meihuaResult.biangua.upper,
+            lower: meihuaResult.biangua.lower,
           },
           cuogua: {
             name: meihuaResult.cuogua.name,
             wuxing: meihuaResult.cuogua.wuxing,
+            upper: meihuaResult.cuogua.upper,
+            lower: meihuaResult.cuogua.lower,
           },
           zonggua: {
             name: meihuaResult.zonggua.name,
             wuxing: meihuaResult.zonggua.wuxing,
+            upper: meihuaResult.zonggua.upper,
+            lower: meihuaResult.zonggua.lower,
           },
           ti: meihuaResult.ti,
           yong: meihuaResult.yong,

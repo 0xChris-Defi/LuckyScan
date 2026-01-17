@@ -66,6 +66,8 @@ export interface LiuyaoResult {
 export interface MeihuaGua {
   name: string;
   wuxing: string;
+  upper: number;  // 上卦编号 1-8
+  lower: number;  // 下卦编号 1-8
 }
 
 export interface MeihuaResult {

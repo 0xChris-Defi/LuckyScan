@@ -544,38 +544,57 @@ function MeihuaModule({
   meihua: DivinationData["meihua"];
   tokenName: string;
 }) {
-  // 将卦象名称转换为卦象线（简化显示）
-  const renderHexagram = (guaName: string, wuxing: string, isUpperTi?: boolean, isLowerYong?: boolean) => {
-    // 根据卦名推导阴阳线（简化处理，实际应根据八卦编号）
-    const lines = [
-      { type: 'yang' as const, isTi: isUpperTi, isYong: false },
-      { type: 'yin' as const, isTi: false, isYong: false },
-      { type: 'yang' as const, isTi: false, isYong: false },
-      { type: 'yin' as const, isTi: false, isYong: false },
-      { type: 'yang' as const, isTi: false, isYong: isLowerYong },
-      { type: 'yin' as const, isTi: false, isYong: false },
-    ];
+  // 八卦编号对应的阴阳爱（从下往上）
+  // 1:乾☰ 2:兌☱ 3:离☲ 4:震☳ 5:巽☴ 6:坎☵ 7:艮☶ 8:坤☷
+  const BAGUA_LINES: Record<number, ('yang' | 'yin')[]> = {
+    1: ['yang', 'yang', 'yang'], // 乾 ☰
+    2: ['yin', 'yang', 'yang'],  // 兌 ☱
+    3: ['yang', 'yin', 'yang'],  // 离 ☲
+    4: ['yin', 'yin', 'yang'],   // 震 ☳
+    5: ['yang', 'yang', 'yin'],  // 巽 ☴
+    6: ['yin', 'yang', 'yin'],   // 坎 ☵
+    7: ['yang', 'yin', 'yin'],   // 艮 ☶
+    8: ['yin', 'yin', 'yin'],    // 坤 ☷
+  };
+
+  // 根据上下卦编号生成完整的六爱卦象
+  const renderHexagram = (gua: { upper: number; lower: number; name: string; wuxing: string }, showTiYong: boolean = false) => {
+    const upperLines = BAGUA_LINES[gua.upper] || ['yang', 'yang', 'yang'];
+    const lowerLines = BAGUA_LINES[gua.lower] || ['yang', 'yang', 'yang'];
+    // 从下往上排列：下卦三爱 + 上卦三爱
+    const allLines = [...lowerLines, ...upperLines];
 
     return (
-      <div className="flex flex-col items-center gap-0.5">
-        {lines.map((line, i) => (
-          <div key={i} className="flex items-center gap-1">
-            {/* 体用标记 */}
-            {line.isTi && <span className="text-cyan-400 text-[8px] w-4">体</span>}
-            {line.isYong && <span className="text-pink-400 text-[8px] w-4">用</span>}
-            {!line.isTi && !line.isYong && <span className="w-4" />}
-            
-            {/* 卦象线 */}
-            {line.type === 'yang' ? (
-              <div className="w-12 h-1 bg-white/60 rounded-full" />
-            ) : (
-              <div className="flex gap-1">
-                <div className="w-5.5 h-1 bg-white/60 rounded-full" />
-                <div className="w-5.5 h-1 bg-white/60 rounded-full" />
-              </div>
-            )}
+      <div className="flex items-center gap-1">
+        {/* 体用标记（只在本卦显示） */}
+        {showTiYong && (
+          <div className="flex flex-col gap-0.5 text-[8px] mr-1">
+            {/* 上卦三爱 */}
+            <span className="text-cyan-400 h-3 leading-3">体</span>
+            <span className="h-3" />
+            <span className="h-3" />
+            {/* 下卦三爱 */}
+            <span className="text-pink-400 h-3 leading-3">用</span>
+            <span className="h-3" />
+            <span className="h-3" />
           </div>
-        ))}
+        )}
+        
+        {/* 卦象线 */}
+        <div className="flex flex-col gap-0.5">
+          {allLines.map((lineType, i) => (
+            <div key={i} className="flex justify-center">
+              {lineType === 'yang' ? (
+                <div className="w-10 h-0.5 bg-white/70" />
+              ) : (
+                <div className="flex gap-1">
+                  <div className="w-4.5 h-0.5 bg-white/70" />
+                  <div className="w-4.5 h-0.5 bg-white/70" />
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
       </div>
     );
   };
@@ -593,7 +612,7 @@ function MeihuaModule({
           <span className="text-red-400 font-medium">【本卦】</span>
           <span className="text-white/80">{meihua.bengua.name}</span>
           <span className="text-red-400">({meihua.bengua.wuxing})</span>
-          {renderHexagram(meihua.bengua.name, meihua.bengua.wuxing, true, true)}
+          {renderHexagram(meihua.bengua, true)}
         </div>
 
         {/* 互卦 */}
@@ -601,7 +620,7 @@ function MeihuaModule({
           <span className="text-cyan-400 font-medium">【互卦】</span>
           <span className="text-white/80">{meihua.hugua.name}</span>
           <span className="text-white/60">({meihua.hugua.wuxing})</span>
-          {renderHexagram(meihua.hugua.name, meihua.hugua.wuxing)}
+          {renderHexagram(meihua.hugua)}
         </div>
 
         {/* 变卦 */}
@@ -609,7 +628,7 @@ function MeihuaModule({
           <span className="text-cyan-400 font-medium">【变卦】</span>
           <span className="text-white/80">{meihua.biangua.name}</span>
           <span className="text-white/60">({meihua.biangua.wuxing})</span>
-          {renderHexagram(meihua.biangua.name, meihua.biangua.wuxing)}
+          {renderHexagram(meihua.biangua)}
         </div>
 
         {/* 错卦 */}
@@ -617,7 +636,7 @@ function MeihuaModule({
           <span className="text-cyan-400 font-medium">【错卦】</span>
           <span className="text-white/80">{meihua.cuogua.name}</span>
           <span className="text-white/60">({meihua.cuogua.wuxing})</span>
-          {renderHexagram(meihua.cuogua.name, meihua.cuogua.wuxing)}
+          {renderHexagram(meihua.cuogua)}
         </div>
 
         {/* 综卦 */}
@@ -625,7 +644,7 @@ function MeihuaModule({
           <span className="text-cyan-400 font-medium">【综卦】</span>
           <span className="text-white/80">{meihua.zonggua.name}</span>
           <span className="text-white/60">({meihua.zonggua.wuxing})</span>
-          {renderHexagram(meihua.zonggua.name, meihua.zonggua.wuxing)}
+          {renderHexagram(meihua.zonggua)}
         </div>
       </div>
     </div>
