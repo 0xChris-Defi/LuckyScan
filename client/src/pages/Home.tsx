@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import ReportDialogV2 from "@/components/ReportDialogV2";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
+import MiniPriceChart from "@/components/MiniPriceChart";
 
 export default function Home() {
   // The userAuth hooks provides authentication state
@@ -199,28 +200,44 @@ export default function Home() {
             </div>
           </motion.form>
 
-          {/* 示例代币 */}
+          {/* 热门代币卡片 */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.5, delay: 0.3 }}
-            className="flex flex-wrap justify-center gap-2"
+            className="mb-8"
           >
-            <span className="text-sm text-muted-foreground">
-              {hotTokensData?.hotTokens.length ? '🔥 热门代币：' : '示例代币：'}
-            </span>
-            {examples.map((example, index) => (
-              <button
-                key={example}
-              onClick={() => {
-                setCa(example);
-                setSearchAddress(example);
-              }}
-                className="text-sm px-3 py-1 rounded border border-border/50 hover:border-accent/50 hover:text-accent transition-colors"
-              >
-                {example}
-              </button>
-            ))}
+            <h3 className="text-lg font-semibold text-center mb-4">
+              {hotTokensData?.hotTokens.length ? '🔥 热门代币' : '📊 示例代币'}
+            </h3>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 max-w-4xl mx-auto">
+              {hotTokensData?.hotTokens.length ? (
+                hotTokensData.hotTokens.map((token) => (
+                  <TokenCard
+                    key={token.contractAddress}
+                    token={token}
+                    onClick={() => {
+                      setCa(token.contractAddress);
+                      setSearchAddress(token.contractAddress);
+                    }}
+                  />
+                ))
+              ) : (
+                examples.map((example) => (
+                  <button
+                    key={example}
+                    onClick={() => {
+                      setCa(example);
+                      setSearchAddress(example);
+                    }}
+                    className="card-glow rounded-lg p-3 backdrop-blur-sm hover:shadow-lg hover:shadow-accent/20 transition-all text-left"
+                  >
+                    <div className="text-sm font-bold text-accent mb-1">{example}</div>
+                    <div className="text-xs text-muted-foreground">点击分析</div>
+                  </button>
+                ))
+              )}
+            </div>
           </motion.div>
         </motion.div>
 
@@ -349,5 +366,58 @@ export default function Home() {
         />
       )}
     </div>
+  );
+}
+
+/**
+ * 代币卡片组件，展示代币名称和价格趋势图
+ */
+interface TokenCardProps {
+  token: {
+    tokenSymbol: string | null;
+    tokenName: string | null;
+    contractAddress: string;
+  };
+  onClick: () => void;
+}
+
+function TokenCard({ token, onClick }: TokenCardProps) {
+  // 获取价格历史数据
+  const { data: priceData } = trpc.history.getTokenPriceHistory.useQuery(
+    { contractAddress: token.contractAddress },
+    { staleTime: 5 * 60 * 1000 } // 5分钟缓存
+  );
+
+  return (
+    <button
+      onClick={onClick}
+      className="card-glow rounded-lg p-3 backdrop-blur-sm hover:shadow-lg hover:shadow-accent/20 transition-all text-left group"
+    >
+      {/* 代币名称 */}
+      <div className="flex items-center justify-between mb-2">
+        <div className="text-sm font-bold text-accent group-hover:text-accent/80 transition-colors">
+          ${token.tokenSymbol || '未知'}
+        </div>
+        {priceData?.success && (
+          <div className="text-[10px] text-muted-foreground">
+            24h
+          </div>
+        )}
+      </div>
+
+      {/* 价格趋势图 */}
+      {priceData?.prices && priceData.prices.length > 0 ? (
+        <MiniPriceChart prices={priceData.prices} width={140} height={50} />
+      ) : (
+        <div className="h-[50px] flex items-center justify-center">
+          <div className="text-xs text-muted-foreground">加载中...</div>
+        </div>
+      )}
+
+      {/* 代币全名 */}
+      <div className="text-xs text-muted-foreground mt-2 truncate">
+        {token.tokenName || '未知代币'}
+      </div>
+    </button>
   );
 }

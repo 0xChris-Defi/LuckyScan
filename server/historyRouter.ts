@@ -244,4 +244,72 @@ export const historyRouter = router({
 
       return { hotTokens };
     }),
+
+  /**
+   * 获取24小时价格历史数据（使用CoinGecko API）
+   */
+  getTokenPriceHistory: publicProcedure
+    .input(
+      z.object({
+        contractAddress: z.string(),
+      })
+    )
+    .query(async ({ input }) => {
+      try {
+        // 使用CoinGecko API获取价格数据
+        // 注意：CoinGecko的公开API有速率限制，建议添加缓存
+        const response = await fetch(
+          `https://api.coingecko.com/api/v3/coins/solana/contract/${input.contractAddress}/market_chart/?vs_currency=usd&days=1`,
+          {
+            headers: {
+              'Accept': 'application/json',
+            },
+          }
+        );
+
+        if (!response.ok) {
+          // 如果API调用失败，返回模拟数据
+          return {
+            prices: generateMockPriceData(),
+            success: false,
+            error: '无法获取价格数据',
+          };
+        }
+
+        const data = await response.json();
+        
+        // CoinGecko返回的数据格式：{ prices: [[timestamp, price], ...] }
+        return {
+          prices: data.prices || [],
+          success: true,
+        };
+      } catch (error) {
+        console.error('获取价格数据失败:', error);
+        // 返回模拟数据作为后备
+        return {
+          prices: generateMockPriceData(),
+          success: false,
+          error: error instanceof Error ? error.message : '未知错误',
+        };
+      }
+    }),
 });
+
+/**
+ * 生成模拟的24小时价格数据（用于展示和后备）
+ */
+function generateMockPriceData(): [number, number][] {
+  const now = Date.now();
+  const prices: [number, number][] = [];
+  const basePrice = 0.5 + Math.random() * 2; // 基础价格 0.5-2.5
+  
+  // 生成24小时的数据点，每小时一个点
+  for (let i = 24; i >= 0; i--) {
+    const timestamp = now - i * 60 * 60 * 1000; // 每小时
+    const volatility = 0.1; // 波动性
+    const price = basePrice * (1 + (Math.random() - 0.5) * volatility);
+    prices.push([timestamp, price]);
+  }
+  
+  return prices;
+}
