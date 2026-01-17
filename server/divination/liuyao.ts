@@ -1,0 +1,278 @@
+/**
+ * 六爻排盘算法 (Liu Yao)
+ * 基于时间戳起卦，展示本卦、变卦、六亲、世应
+ */
+
+// 八卦基础数据
+const TRIGRAMS: Record<number, { name: string; nature: string }> = {
+  1: { name: "乾", nature: "金" },
+  2: { name: "兑", nature: "金" },
+  3: { name: "离", nature: "火" },
+  4: { name: "震", nature: "木" },
+  5: { name: "巽", nature: "木" },
+  6: { name: "坎", nature: "水" },
+  7: { name: "艮", nature: "土" },
+  8: { name: "坤", nature: "土" },
+};
+
+// 六十四卦卦名
+const HEXAGRAM_NAMES: Record<string, string> = {
+  "11": "乾为天", "12": "天泽履", "13": "天火同人", "14": "天雷无妄",
+  "15": "天风姤", "16": "天水讼", "17": "天山遁", "18": "天地否",
+  "21": "泽天夬", "22": "兑为泽", "23": "泽火革", "24": "泽雷随",
+  "25": "泽风大过", "26": "泽水困", "27": "泽山咸", "28": "泽地萃",
+  "31": "火天大有", "32": "火泽睽", "33": "离为火", "34": "火雷噬嗑",
+  "35": "火风鼎", "36": "火水未济", "37": "火山旅", "38": "火地晋",
+  "41": "雷天大壮", "42": "雷泽归妹", "43": "雷火丰", "44": "震为雷",
+  "45": "雷风恒", "46": "雷水解", "47": "雷山小过", "48": "雷地豫",
+  "51": "风天小畜", "52": "风泽中孚", "53": "风火家人", "54": "风雷益",
+  "55": "巽为风", "56": "风水涣", "57": "风山渐", "58": "风地观",
+  "61": "水天需", "62": "水泽节", "63": "水火既济", "64": "水雷屯",
+  "65": "水风井", "66": "坎为水", "67": "水山蹇", "68": "水地比",
+  "71": "山天大畜", "72": "山泽损", "73": "山火贲", "74": "山雷颐",
+  "75": "山风蛊", "76": "山水蒙", "77": "艮为山", "78": "山地剥",
+  "81": "地天泰", "82": "地泽临", "83": "地火明夷", "84": "地雷复",
+  "85": "地风升", "86": "地水师", "87": "地山谦", "88": "坤为地",
+};
+
+// 六亲关系
+const LIUQIN_MAP: Record<string, Record<string, string>> = {
+  "金": { "金": "兄", "水": "子", "木": "财", "火": "官", "土": "父" },
+  "木": { "木": "兄", "火": "子", "土": "财", "金": "官", "水": "父" },
+  "水": { "水": "兄", "木": "子", "火": "财", "土": "官", "金": "父" },
+  "火": { "火": "兄", "土": "子", "金": "财", "水": "官", "木": "父" },
+  "土": { "土": "兄", "金": "子", "水": "财", "木": "官", "火": "父" },
+};
+
+// 地支五行
+const DIZHI_WUXING: Record<string, string> = {
+  "子": "水", "丑": "土", "寅": "木", "卯": "木", "辰": "土", "巳": "火",
+  "午": "火", "未": "土", "申": "金", "酉": "金", "戌": "土", "亥": "水",
+};
+
+// 地支配六爻
+const DIZHI_SEQUENCE = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
+
+interface YaoLine {
+  position: string;
+  type: "阳" | "阴";
+  moving: boolean;
+  liuqin: string;
+  wuxing: string;
+  dizhi: string;
+  marker?: string;
+}
+
+interface Hexagram {
+  name: string;
+  upper: number;
+  lower: number;
+  lines: YaoLine[];
+}
+
+interface LiuYaoResult {
+  bengua: Hexagram;
+  biangua?: Hexagram;
+  timestamp: number;
+  score: number;
+  level: string;
+}
+
+/**
+ * 基于时间戳生成六爻卦象
+ */
+export function generateLiuYao(timestamp?: number): LiuYaoResult {
+  const ts = timestamp || Date.now();
+  
+  // 使用时间戳生成六个爻（0-3，0和3为变爻）
+  const lines: number[] = [];
+  let tempTs = ts;
+  for (let i = 0; i < 6; i++) {
+    lines.push((tempTs % 4));
+    tempTs = Math.floor(tempTs / 4);
+  }
+
+  // 确定上下卦
+  const lowerSum = lines.slice(0, 3).reduce((a, b) => a + b, 0);
+  const upperSum = lines.slice(3, 6).reduce((a, b) => a + b, 0);
+  
+  const lowerGua = (lowerSum % 8) + 1;
+  const upperGua = (upperSum % 8) + 1;
+
+  // 生成本卦
+  const bengua = generateHexagram(upperGua, lowerGua, lines);
+  
+  // 生成变卦（如果有变爻）
+  const hasMoving = lines.some(l => l === 0 || l === 3);
+  let biangua: Hexagram | undefined;
+  
+  if (hasMoving) {
+    const changedLines = lines.map(l => {
+      if (l === 0) return 1; // 老阴变阳
+      if (l === 3) return 2; // 老阳变阴
+      return l;
+    });
+    
+    const changedLowerSum = changedLines.slice(0, 3).reduce((a, b) => a + b, 0);
+    const changedUpperSum = changedLines.slice(3, 6).reduce((a, b) => a + b, 0);
+    
+    const changedLowerGua = (changedLowerSum % 8) + 1;
+    const changedUpperGua = (changedUpperSum % 8) + 1;
+    
+    biangua = generateHexagram(changedUpperGua, changedLowerGua, changedLines);
+  }
+
+  // 计算评分
+  const score = calculateLiuYaoScore(bengua, biangua);
+  const level = getScoreLevel(score);
+
+  return {
+    bengua,
+    biangua,
+    timestamp: ts,
+    score,
+    level,
+  };
+}
+
+/**
+ * 生成卦象详情
+ */
+function generateHexagram(upper: number, lower: number, lines: number[]): Hexagram {
+  const hexagramKey = `${upper}${lower}`;
+  const name = HEXAGRAM_NAMES[hexagramKey] || "未知卦";
+  
+  // 获取卦的五行属性（以下卦为主）
+  const guaWuxing = TRIGRAMS[lower]?.nature || "金";
+  
+  // 生成六爻详情
+  const yaoLines: YaoLine[] = [];
+  const positions = ["初", "二", "三", "四", "五", "上"];
+  
+  // 确定世应位置（简化版本）
+  const shiYingPos = getShiYingPosition(upper, lower);
+  
+  for (let i = 0; i < 6; i++) {
+    const lineValue = lines[i];
+    const isYang = lineValue === 2 || lineValue === 3;
+    const isMoving = lineValue === 0 || lineValue === 3;
+    
+    // 确定地支
+    const dizhiIndex = (lower + i) % 12;
+    const dizhi = DIZHI_SEQUENCE[dizhiIndex];
+    const wuxing = DIZHI_WUXING[dizhi] || "金";
+    
+    // 确定六亲
+    const liuqin = LIUQIN_MAP[guaWuxing]?.[wuxing] || "兄";
+    
+    // 确定世应标记
+    let marker: string | undefined;
+    if (i === shiYingPos.shi) marker = "世";
+    if (i === shiYingPos.ying) marker = "应";
+    
+    yaoLines.push({
+      position: positions[i],
+      type: isYang ? "阳" : "阴",
+      moving: isMoving,
+      liuqin,
+      wuxing,
+      dizhi,
+      marker,
+    });
+  }
+  
+  return {
+    name,
+    upper,
+    lower,
+    lines: yaoLines,
+  };
+}
+
+/**
+ * 确定世应位置（简化算法）
+ */
+function getShiYingPosition(upper: number, lower: number): { shi: number; ying: number } {
+  // 简化版本：世在三爻，应在六爻
+  // 实际算法更复杂，需要根据八宫归属判断
+  const diff = Math.abs(upper - lower);
+  
+  if (diff === 0) {
+    return { shi: 2, ying: 5 }; // 八纯卦
+  } else if (diff <= 2) {
+    return { shi: 3, ying: 0 }; // 游魂卦
+  } else {
+    return { shi: 4, ying: 1 }; // 归魂卦
+  }
+}
+
+/**
+ * 计算六爻评分
+ */
+function calculateLiuYaoScore(bengua: Hexagram, biangua?: Hexagram): number {
+  let score = 50; // 基础分
+  
+  // 根据动爻数量调整
+  const movingCount = bengua.lines.filter(l => l.moving).length;
+  if (movingCount === 0) {
+    score += 10; // 无动爻，稳定
+  } else if (movingCount === 1) {
+    score += 15; // 一爻动，吉
+  } else if (movingCount >= 4) {
+    score -= 15; // 多爻动，凶
+  }
+  
+  // 根据世爻状态调整
+  const shiLine = bengua.lines.find(l => l.marker === "世");
+  if (shiLine) {
+    if (shiLine.type === "阳") score += 10;
+    if (shiLine.liuqin === "财" || shiLine.liuqin === "子") score += 5;
+    if (shiLine.moving) score += 5; // 世爻发动
+  }
+  
+  // 根据应爻状态调整
+  const yingLine = bengua.lines.find(l => l.marker === "应");
+  if (yingLine) {
+    if (yingLine.type === "阳") score += 5;
+    if (yingLine.moving) score -= 5; // 应爻发动不利
+  }
+  
+  // 根据五行生克关系调整
+  const wuxingBalance = checkWuxingBalance(bengua.lines);
+  score += wuxingBalance;
+  
+  return Math.max(0, Math.min(100, score));
+}
+
+/**
+ * 检查五行平衡
+ */
+function checkWuxingBalance(lines: YaoLine[]): number {
+  const wuxingCount: Record<string, number> = {};
+  
+  lines.forEach(line => {
+    wuxingCount[line.wuxing] = (wuxingCount[line.wuxing] || 0) + 1;
+  });
+  
+  // 五行分布越均衡，分数越高
+  const counts = Object.values(wuxingCount);
+  const max = Math.max(...counts);
+  const min = Math.min(...counts);
+  
+  if (max - min <= 1) return 10; // 非常均衡
+  if (max - min <= 2) return 5;  // 较均衡
+  if (max - min >= 4) return -10; // 失衡
+  
+  return 0;
+}
+
+/**
+ * 根据分数获取等级
+ */
+function getScoreLevel(score: number): string {
+  if (score >= 80) return "大吉";
+  if (score >= 60) return "吉";
+  if (score >= 40) return "中平";
+  if (score >= 20) return "凶";
+  return "大凶";
+}

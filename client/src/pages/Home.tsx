@@ -4,17 +4,22 @@ import { motion } from "framer-motion";
 import { Search, Sparkles, Zap, Eye, Dice6 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useAuth } from "@/_core/hooks/useAuth";
 
 export default function Home() {
+  // The userAuth hooks provides authentication state
+  // To implement login/logout functionality, simply call logout() or redirect to getLoginUrl()
+  let { user, loading: authLoading, error, isAuthenticated, logout } = useAuth();
+
   const [, setLocation] = useLocation();
   const [ca, setCa] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [searchLoading, setSearchLoading] = useState(false);
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!ca.trim()) return;
 
-    setLoading(true);
+    setSearchLoading(true);
     // 模拟加载延迟
     await new Promise((resolve) => setTimeout(resolve, 500));
     setLocation(`/report/${ca.trim()}`);
@@ -112,10 +117,10 @@ export default function Home() {
               />
               <Button
                 type="submit"
-                disabled={loading}
+                disabled={searchLoading}
                 className="gap-2 bg-accent hover:bg-accent/90 text-accent-foreground"
               >
-                {loading ? (
+                {searchLoading ? (
                   <>
                     <div className="w-4 h-4 border-2 border-accent-foreground border-t-transparent rounded-full animate-spin" />
                     分析中...

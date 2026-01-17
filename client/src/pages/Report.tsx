@@ -1,201 +1,23 @@
-import { useEffect, useState } from "react";
 import { useRoute } from "wouter";
 import { motion } from "framer-motion";
 import { Loader2, Share2, Download } from "lucide-react";
+import { trpc } from "@/lib/trpc";
 import DivinationCard from "@/components/DivinationCard";
 import HexagramDisplay from "@/components/HexagramDisplay";
 import TarotCardDisplay from "@/components/TarotCardDisplay";
 import ScoreGauge from "@/components/ScoreGauge";
 import { Button } from "@/components/ui/button";
 
-interface ReportData {
-  token_info: {
-    name: string;
-    symbol: string;
-    price: number;
-    price_change_24h: number;
-    market_cap: number;
-    fdv: number;
-    liquidity: number;
-  };
-  liuyao: {
-    bengua: {
-      name: string;
-      lines: Array<{
-        position: string;
-        type: "阳" | "阴";
-        moving: boolean;
-        liuqin: string;
-        wuxing: string;
-        marker?: string;
-      }>;
-    };
-  };
-  meihua: {
-    bengua: {
-      name: string;
-    };
-  };
-  tarot: Array<{
-    name_cn: string;
-    name_en: string;
-    orientation: "正位" | "逆位";
-    meaning: string;
-    position: string;
-  }>;
-  dice: {
-    planet: { name_cn: string };
-    zodiac: { name_cn: string };
-    house: { name_cn: string };
-  };
-  scores: {
-    total_score: number;
-    level: string;
-    individual_scores: {
-      liuyao: { score: number; level: string };
-      meihua: { score: number; level: string };
-      tarot: { score: number; level: string };
-      dice: { score: number; level: string };
-    };
-  };
-}
-
 export default function Report() {
   const [, params] = useRoute("/report/:ca");
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<ReportData | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!params?.ca) return;
+  // 使用 tRPC 查询获取报告数据
+  const { data, isLoading, error } = trpc.divination.generateReport.useQuery(
+    { contractAddress: params?.ca || "" },
+    { enabled: !!params?.ca, retry: 1 }
+  );
 
-    // 模拟数据加载
-    const loadReport = async () => {
-      try {
-        setLoading(true);
-
-        // 这里应该调用实际的 API
-        // 现在使用模拟数据
-        const mockData: ReportData = {
-          token_info: {
-            name: "$AOGSTR",
-            symbol: "AOGSTR",
-            price: 0.0002,
-            price_change_24h: 5.2,
-            market_cap: 500000,
-            fdv: 1000000,
-            liquidity: 50000,
-          },
-          liuyao: {
-            bengua: {
-              name: "泽水困",
-              lines: [
-                {
-                  position: "初",
-                  type: "阳",
-                  moving: false,
-                  liuqin: "父",
-                  wuxing: "金",
-                },
-                {
-                  position: "二",
-                  type: "阴",
-                  moving: false,
-                  liuqin: "官",
-                  wuxing: "水",
-                },
-                {
-                  position: "三",
-                  type: "阳",
-                  moving: true,
-                  liuqin: "财",
-                  wuxing: "木",
-                },
-                {
-                  position: "四",
-                  type: "阴",
-                  moving: false,
-                  liuqin: "兄",
-                  wuxing: "火",
-                },
-                {
-                  position: "五",
-                  type: "阳",
-                  moving: false,
-                  liuqin: "子",
-                  wuxing: "土",
-                  marker: "世",
-                },
-                {
-                  position: "上",
-                  type: "阴",
-                  moving: false,
-                  liuqin: "孙",
-                  wuxing: "金",
-                  marker: "应",
-                },
-              ],
-            },
-          },
-          meihua: {
-            bengua: {
-              name: "乾为天",
-            },
-          },
-          tarot: [
-            {
-              name_cn: "塔",
-              name_en: "The Tower",
-              orientation: "逆位",
-              meaning: "避免灾难，延迟，改善",
-              position: "过去",
-            },
-            {
-              name_cn: "恶魔",
-              name_en: "The Devil",
-              orientation: "正位",
-              meaning: "束缚，欲望，物质",
-              position: "现状",
-            },
-            {
-              name_cn: "星星",
-              name_en: "The Star",
-              orientation: "正位",
-              meaning: "希望，灵感，精神",
-              position: "未来",
-            },
-          ],
-          dice: {
-            planet: { name_cn: "木星" },
-            zodiac: { name_cn: "双鱼" },
-            house: { name_cn: "第五宫" },
-          },
-          scores: {
-            total_score: 62,
-            level: "中平",
-            individual_scores: {
-              liuyao: { score: 65, level: "中平" },
-              meihua: { score: 55, level: "中平" },
-              tarot: { score: 75, level: "吉" },
-              dice: { score: 60, level: "中平" },
-            },
-          },
-        };
-
-        // 模拟网络延迟
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-        setData(mockData);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "加载失败");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadReport();
-  }, [params?.ca]);
-
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
@@ -214,7 +36,7 @@ export default function Report() {
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
           <p className="text-lg text-destructive mb-4">
-            {error || "无法加载报告"}
+            {error?.message || "无法加载报告"}
           </p>
           <Button onClick={() => window.history.back()}>返回</Button>
         </div>
@@ -334,13 +156,24 @@ export default function Report() {
                   </div>
                   <div className="p-4 bg-muted/30 rounded">
                     <p className="text-sm text-muted-foreground mb-2">
-                      占星骰子
+                      体用关系
                     </p>
                     <p className="text-sm text-foreground/80">
-                      {data.dice.planet.name_cn} · {data.dice.zodiac.name_cn} ·{" "}
-                      {data.dice.house.name_cn}
+                      {data.meihua.relationship}
                     </p>
                   </div>
+                </div>
+                <div className="p-4 bg-muted/30 rounded">
+                  <p className="text-sm text-muted-foreground mb-2">
+                    占星骰子
+                  </p>
+                  <p className="text-sm text-foreground/80">
+                    {data.dice.planet.name_cn} · {data.dice.zodiac.name_cn} ·{" "}
+                    {data.dice.house.name_cn}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-2">
+                    {data.dice.interpretation}
+                  </p>
                 </div>
                 <p className="text-sm text-foreground/70">
                   梅花易数根据当前时间生成卦象，结合体用关系和五行生克，提供时间维度的占卜分析。
