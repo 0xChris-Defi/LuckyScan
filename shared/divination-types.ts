@@ -68,6 +68,8 @@ export interface MeihuaGua {
   wuxing: string;
   upper: number;  // 上卦编号 1-8
   lower: number;  // 下卦编号 1-8
+  upperGuaName: string;  // 上卦名称（乾、兌、离等）
+  lowerGuaName: string;  // 下卦名称（乾、兌、离等）
 }
 
 export interface MeihuaResult {

@@ -615,7 +615,7 @@ function MeihuaModule({
         <div className="flex flex-col items-center gap-1">
           <span className="text-red-400 font-medium">【本卦】</span>
           <span className="text-white/80">{meihua.bengua.name}</span>
-          <span className="text-red-400">({meihua.bengua.wuxing})</span>
+          <span className="text-red-400">({meihua.bengua.lowerGuaName})</span>
           {renderHexagram(meihua.bengua, true)}
         </div>
 
@@ -623,7 +623,7 @@ function MeihuaModule({
         <div className="flex flex-col items-center gap-1">
           <span className="text-cyan-400 font-medium">【互卦】</span>
           <span className="text-white/80">{meihua.hugua.name}</span>
-          <span className="text-white/60">({meihua.hugua.wuxing})</span>
+          <span className="text-white/60">({meihua.hugua.lowerGuaName})</span>
           {renderHexagram(meihua.hugua)}
         </div>
 
@@ -631,7 +631,7 @@ function MeihuaModule({
         <div className="flex flex-col items-center gap-1">
           <span className="text-cyan-400 font-medium">【变卦】</span>
           <span className="text-white/80">{meihua.biangua.name}</span>
-          <span className="text-white/60">({meihua.biangua.wuxing})</span>
+          <span className="text-white/60">({meihua.biangua.lowerGuaName})</span>
           {renderHexagram(meihua.biangua)}
         </div>
 
@@ -639,7 +639,7 @@ function MeihuaModule({
         <div className="flex flex-col items-center gap-1">
           <span className="text-cyan-400 font-medium">【错卦】</span>
           <span className="text-white/80">{meihua.cuogua.name}</span>
-          <span className="text-white/60">({meihua.cuogua.wuxing})</span>
+          <span className="text-white/60">({meihua.cuogua.lowerGuaName})</span>
           {renderHexagram(meihua.cuogua)}
         </div>
 
@@ -647,7 +647,7 @@ function MeihuaModule({
         <div className="flex flex-col items-center gap-1">
           <span className="text-cyan-400 font-medium">【综卦】</span>
           <span className="text-white/80">{meihua.zonggua.name}</span>
-          <span className="text-white/60">({meihua.zonggua.wuxing})</span>
+          <span className="text-white/60">({meihua.zonggua.lowerGuaName})</span>
           {renderHexagram(meihua.zonggua)}
         </div>
       </div>

@@ -49,6 +49,8 @@ interface MeihuaGua {
   lower: number;
   name: string;
   wuxing: string;
+  upperGuaName: string;  // 上卦名称（乾、兌、离等）
+  lowerGuaName: string;  // 下卦名称（乾、兌、离等）
 }
 
 interface MeihuaResult {
@@ -145,6 +147,8 @@ function createGua(upper: number, lower: number): MeihuaGua {
     lower,
     name,
     wuxing,
+    upperGuaName: BAGUA[upper]?.name || "乾",
+    lowerGuaName: BAGUA[lower]?.name || "乾",
   };
 }
 
