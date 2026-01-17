@@ -89,6 +89,7 @@ export default function ReportDialogV2({
                   <DivinationMeta
                     tokenName={data.token_info.symbol}
                     timestamp={data.timestamp}
+                    ganzhi={data.liuyao.ganzhi}
                   />
                 </GlassCard>
 
@@ -312,9 +313,11 @@ function TokenHeader({ token }: { token: TokenInfo }) {
 function DivinationMeta({
   tokenName,
   timestamp,
+  ganzhi,
 }: {
   tokenName: string;
   timestamp: number;
+  ganzhi: { year: string; month: string; day: string; hour: string };
 }) {
   const date = new Date(timestamp);
   const dateStr = date.toLocaleString("zh-CN", {
@@ -342,14 +345,14 @@ function DivinationMeta({
       <div className="flex justify-between">
         <span className="text-white/60">干支</span>
         <div className="flex gap-1">
-          <span className="text-white">乙巳年</span>
+          <span className="text-white">{ganzhi.year}</span>
           <span className="px-1.5 py-0.5 bg-amber-500/20 text-amber-400 rounded text-[10px]">
-            戊子月
+            {ganzhi.month}
           </span>
           <span className="px-1.5 py-0.5 bg-red-500/20 text-red-400 rounded text-[10px]">
-            丙戌日
+            {ganzhi.day}
           </span>
-          <span className="text-white">丁酉时</span>
+          <span className="text-white">{ganzhi.hour}</span>
         </div>
       </div>
       <div className="flex justify-between">

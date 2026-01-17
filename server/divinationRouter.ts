@@ -68,6 +68,7 @@ export const divinationRouter = router({
                 lines: liuyaoResult.biangua.lines,
               }
             : null,
+          ganzhi: liuyaoResult.ganzhi,
         },
         meihua: {
           bengua: {

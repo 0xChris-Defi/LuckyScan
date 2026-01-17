@@ -1,7 +1,9 @@
 /**
- * 六爻排盘算法 (Liu Yao)
+ * 六爱排盘算法 (Liu Yao)
  * 基于时间戳起卦，展示本卦、变卦、六亲、世应
  */
+
+import { Solar, Lunar } from 'lunar-typescript';
 
 // 八卦基础数据
 const TRIGRAMS: Record<number, { name: string; nature: string }> = {
@@ -74,6 +76,12 @@ interface LiuYaoResult {
   bengua: Hexagram;
   biangua?: Hexagram;
   timestamp: number;
+  ganzhi: {
+    year: string;
+    month: string;
+    day: string;
+    hour: string;
+  };
   score: number;
   level: string;
 }
@@ -122,6 +130,9 @@ export function generateLiuYao(timestamp?: number): LiuYaoResult {
     biangua = generateHexagram(changedUpperGua, changedLowerGua, changedLines);
   }
 
+  // 计算干支
+  const ganzhi = calculateGanzhi(ts);
+
   // 计算评分
   const score = calculateLiuYaoScore(bengua, biangua);
   const level = getScoreLevel(score);
@@ -130,6 +141,7 @@ export function generateLiuYao(timestamp?: number): LiuYaoResult {
     bengua,
     biangua,
     timestamp: ts,
+    ganzhi,
     score,
     level,
   };
@@ -264,6 +276,37 @@ function checkWuxingBalance(lines: YaoLine[]): number {
   if (max - min >= 4) return -10; // 失衡
   
   return 0;
+}
+
+/**
+ * 计算干支
+ */
+function calculateGanzhi(timestamp: number): { year: string; month: string; day: string; hour: string } {
+  const date = new Date(timestamp);
+  
+  // 使用 fromYmdHms 确保正确处理本地时间
+  const solar = Solar.fromYmdHms(
+    date.getFullYear(),
+    date.getMonth() + 1, // JavaScript 月份从 0 开始，需要 +1
+    date.getDate(),
+    date.getHours(),
+    date.getMinutes(),
+    date.getSeconds()
+  );
+  const lunar = solar.getLunar();
+  
+  // 获取年月日时的干支
+  const yearGanzhi = lunar.getYearInGanZhi();
+  const monthGanzhi = lunar.getMonthInGanZhi();
+  const dayGanzhi = lunar.getDayInGanZhi();
+  const hourGanzhi = lunar.getTimeInGanZhi();
+  
+  return {
+    year: yearGanzhi,
+    month: monthGanzhi,
+    day: dayGanzhi,
+    hour: hourGanzhi,
+  };
 }
 
 /**

@@ -37,6 +37,12 @@ export interface Hexagram {
 export interface LiuyaoResult {
   bengua: Hexagram;
   biangua: Hexagram | null;
+  ganzhi: {
+    year: string;
+    month: string;
+    day: string;
+    hour: string;
+  };
 }
 
 export interface MeihuaGua {
