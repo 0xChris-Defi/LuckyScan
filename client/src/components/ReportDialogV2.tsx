@@ -1,4 +1,5 @@
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { useRef, useState } from "react";
 import { Camera, Loader2, X } from "lucide-react";
 import { toPng } from "html-to-image";
@@ -47,6 +48,9 @@ export default function ReportDialogV2({
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-w-[420px] h-[90vh] p-0 bg-transparent border-none overflow-hidden">
+        <VisuallyHidden>
+          <DialogTitle>{data?.token_info.symbol} 占卜分析报告</DialogTitle>
+        </VisuallyHidden>
         <div className="relative h-full flex flex-col">
           {/* 顶部操作栏 */}
           <div className="absolute top-2 right-2 z-50 flex gap-2">
