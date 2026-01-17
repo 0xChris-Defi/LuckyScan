@@ -595,10 +595,10 @@ function TarotModule({ cards }: { cards: TarotCard[] }) {
   return (
     <div className="space-y-3">
       <div className="text-center px-3 pt-3">
-        <span className="text-white font-medium">🔮 塔罗牌解读</span>
+        <span className="text-white font-medium">🔮 塔罗牌</span>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 px-3 pb-3">
+      <div className="grid grid-cols-3 gap-2 px-3">
         {cards.map((card, i) => (
           <div
             key={i}
@@ -619,21 +619,6 @@ function TarotModule({ cards }: { cards: TarotCard[] }) {
             </div>
           </div>
         ))}
-      </div>
-
-      <div className="flex justify-center gap-8 px-3 pb-3 text-[10px]">
-        <div className="flex items-center gap-1">
-          <span className="text-pink-400">用</span>
-          <span className="w-3 h-3 rounded-full bg-pink-500/30 border border-pink-500" />
-        </div>
-        <div className="flex items-center gap-1">
-          <span className="text-white/40">...</span>
-          <span className="w-3 h-3 rounded-full bg-white/10 border border-white/30" />
-        </div>
-        <div className="flex items-center gap-1">
-          <span className="text-cyan-400">体</span>
-          <span className="w-3 h-3 rounded-full bg-cyan-500/30 border border-cyan-500" />
-        </div>
       </div>
     </div>
   );
