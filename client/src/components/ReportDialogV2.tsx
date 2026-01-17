@@ -418,80 +418,78 @@ function LiuyaoModule({ liuyao }: { liuyao: DivinationData["liuyao"] }) {
       {/* Hexagram Lines */}
       <div className="space-y-1.5">
         {liuyao.bengua.lines.map((line, i) => (
-          <div key={i} className="flex items-center text-[11px]">
+          <div key={i} className="flex items-center text-[11px] gap-4">
             {/* Left side - Bengua */}
-            <div className="flex-1 flex items-center">
-              <div className="flex items-center gap-1">
-                <span className={`w-4 ${positionColors[line.position]}`}>
-                  {line.position}
+            <div className="flex items-center gap-1.5">
+              {/* 位置 + 六神 + 六亲 + 地支五行 */}
+              <span className={`w-3 ${positionColors[line.position]}`}>
+                {line.position}
+              </span>
+              {line.liushen && (
+                <span className={`w-3 text-[10px] ${liushenColors[line.liushen] || 'text-white/60'}`}>
+                  {line.liushen}
                 </span>
-                {line.liushen && (
-                  <span className={`w-4 text-[10px] ${liushenColors[line.liushen] || 'text-white/60'}`}>
-                    {line.liushen}
-                  </span>
-                )}
-                <span className="text-white/60 w-4">{line.liuqin}</span>
-                <span
-                  className={`text-[10px] w-12 ${
-                    line.wuxing === "金"
-                      ? "text-amber-300"
-                      : line.wuxing === "木"
-                        ? "text-green-400"
-                        : line.wuxing === "水"
-                          ? "text-blue-400"
-                          : line.wuxing === "火"
-                            ? "text-red-400"
-                            : "text-yellow-600"
-                  }`}
-                >
-                  {line.dizhi}{line.wuxing}
-                </span>
-                {line.marker ? (
-                  <span className="text-white/40 text-[10px] w-4">
-                    {line.marker}
-                  </span>
-                ) : (
-                  <span className="w-4"></span>
-                )}
-              </div>
-              <div className="flex-1 flex items-center justify-between ml-2">
+              )}
+              <span className="text-white/60 w-3">{line.liuqin}</span>
+              <span
+                className={`text-[10px] w-10 ${
+                  line.wuxing === "金"
+                    ? "text-amber-300"
+                    : line.wuxing === "木"
+                      ? "text-green-400"
+                      : line.wuxing === "水"
+                        ? "text-blue-400"
+                        : line.wuxing === "火"
+                          ? "text-red-400"
+                          : "text-yellow-600"
+                }`}
+              >
+                {line.dizhi}{line.wuxing}
+              </span>
+              {/* 卦象线 */}
+              <div className="w-20 flex items-center justify-center">
                 <YaoLine type={line.type === "阳" ? "yang" : "yin"} moving={line.moving} />
-                <span className="text-amber-400 text-[10px] w-6 text-right">
-                  {line.moving ? "○—" : ""}
-                </span>
               </div>
+              {/* 世应标记（在卦象线之后） */}
+              <span className="text-white/40 text-[10px] w-4">
+                {line.marker || ""}
+              </span>
+              {/* 动爻标记 */}
+              <span className="text-amber-400 text-[10px] w-6">
+                {line.moving ? "○—" : ""}
+              </span>
             </div>
 
             {/* Right side - Biangua */}
             {liuyao.biangua && (
-              <div className="flex-1 flex items-center">
-                <div className="flex-1 flex items-center justify-between">
+              <div className="flex items-center gap-1.5">
+                {/* 动爻标记 */}
+                <span className="text-amber-400 text-[10px] w-6 text-right">
+                  {line.moving ? "○—" : ""}
+                </span>
+                {/* 卦象线 */}
+                <div className="w-20 flex items-center justify-center">
                   <YaoLine type={liuyao.biangua.lines[i].type === "阳" ? "yang" : "yin"} />
-                  <span className="text-amber-400 text-[10px] w-6 text-right">
-                    {line.moving ? "○—" : ""}
-                  </span>
                 </div>
-                <div className="flex items-center gap-1 ml-2">
-                  <span
-                    className={`text-[10px] w-12 ${
-                      liuyao.biangua.lines[i].wuxing === "金"
-                        ? "text-amber-300"
-                        : liuyao.biangua.lines[i].wuxing === "木"
-                          ? "text-green-400"
-                          : liuyao.biangua.lines[i].wuxing === "水"
-                            ? "text-blue-400"
-                            : liuyao.biangua.lines[i].wuxing === "火"
-                              ? "text-red-400"
-                              : "text-yellow-600"
-                    }`}
-                  >
-                    {liuyao.biangua.lines[i].dizhi}{liuyao.biangua.lines[i].wuxing}
-                  </span>
-                  <span className="text-white/60 w-4">
-                    {liuyao.biangua.lines[i].liuqin}
-                  </span>
-                </div>
-                {/* 变卦不显示世应标记 */}
+                {/* 地支五行 + 六亲 */}
+                <span
+                  className={`text-[10px] w-10 ${
+                    liuyao.biangua.lines[i].wuxing === "金"
+                      ? "text-amber-300"
+                      : liuyao.biangua.lines[i].wuxing === "木"
+                        ? "text-green-400"
+                        : liuyao.biangua.lines[i].wuxing === "水"
+                          ? "text-blue-400"
+                          : liuyao.biangua.lines[i].wuxing === "火"
+                            ? "text-red-400"
+                            : "text-yellow-600"
+                  }`}
+                >
+                  {liuyao.biangua.lines[i].dizhi}{liuyao.biangua.lines[i].wuxing}
+                </span>
+                <span className="text-white/60 w-3">
+                  {liuyao.biangua.lines[i].liuqin}
+                </span>
               </div>
             )}
           </div>
