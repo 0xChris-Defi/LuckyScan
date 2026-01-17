@@ -255,12 +255,62 @@ export const historyRouter = router({
       })
     )
     .query(async ({ input }) => {
-      // 直接返回模拟数据，确保图表能够正常显示
-      // TODO: 集成真实的价格数据API
-      return {
-        prices: generateMockPriceData(),
-        success: true,
-      };
+      try {
+        // 尝试从 CoinGecko API 获取真实数据
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 5000); // 5秒超时
+        
+        const response = await fetch(
+          `https://api.coingecko.com/api/v3/coins/solana/contract/${input.contractAddress}/market_chart/?vs_currency=usd&days=1`,
+          {
+            headers: {
+              'Accept': 'application/json',
+            },
+            signal: controller.signal,
+          }
+        );
+        
+        clearTimeout(timeoutId);
+        
+        if (!response.ok) {
+          console.log(`CoinGecko API 返回错误: ${response.status}`);
+          // 如果API调用失败，返回模拟数据
+          return {
+            prices: generateMockPriceData(),
+            success: false,
+            error: `API返回错误: ${response.status}`,
+            useMockData: true,
+          };
+        }
+        
+        const data = await response.json();
+        
+        // CoinGecko返回的数据格式：{ prices: [[timestamp, price], ...] }
+        if (data.prices && Array.isArray(data.prices) && data.prices.length > 0) {
+          return {
+            prices: data.prices,
+            success: true,
+            useMockData: false,
+          };
+        } else {
+          // 数据格式不正确，返回模拟数据
+          return {
+            prices: generateMockPriceData(),
+            success: false,
+            error: '数据格式不正确',
+            useMockData: true,
+          };
+        }
+      } catch (error) {
+        console.error('获取价格数据失败:', error);
+        // 返回模拟数据作为后备
+        return {
+          prices: generateMockPriceData(),
+          success: false,
+          error: error instanceof Error ? error.message : '未知错误',
+          useMockData: true,
+        };
+      }
     }),
 });
 

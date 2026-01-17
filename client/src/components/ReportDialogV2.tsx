@@ -206,11 +206,11 @@ function TokenHeader({ token }: { token: TokenInfo }) {
 
       {/* Price Chart */}
       <div className="p-3">
-        {priceData?.success && priceData.prices ? (
+        {priceData?.prices && priceData.prices.length > 0 ? (
           <PriceChart prices={priceData.prices} />
         ) : (
           <div className="flex items-center justify-center h-64 text-white/40 text-sm">
-            加载价格数据中...
+            {priceData?.useMockData ? '使用模拟数据' : '加载价格数据中...'}
           </div>
         )}
 
