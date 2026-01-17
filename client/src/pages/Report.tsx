@@ -1,15 +1,18 @@
+import { useRef } from "react";
 import { useRoute } from "wouter";
 import { motion } from "framer-motion";
-import { Loader2, Share2, Download } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import DivinationCard from "@/components/DivinationCard";
 import HexagramDisplay from "@/components/HexagramDisplay";
 import TarotCardDisplay from "@/components/TarotCardDisplay";
 import ScoreGauge from "@/components/ScoreGauge";
+import ExportImage from "@/components/ExportImage";
 import { Button } from "@/components/ui/button";
 
 export default function Report() {
   const [, params] = useRoute("/report/:ca");
+  const reportRef = useRef<HTMLDivElement>(null);
 
   // 使用 tRPC 查询获取报告数据
   const { data, isLoading, error } = trpc.divination.generateReport.useQuery(
@@ -53,7 +56,7 @@ export default function Report() {
       </div>
 
       {/* 主容器 */}
-      <div className="relative z-10 container py-8">
+      <div ref={reportRef} className="relative z-10 container py-8">
         {/* 头部 */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
@@ -70,26 +73,11 @@ export default function Report() {
                 {data.token_info.name} 占卜分析报告
               </p>
             </div>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-2"
-                onClick={() => alert("分享功能开发中...")}
-              >
-                <Share2 className="w-4 h-4" />
-                分享
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-2"
-                onClick={() => alert("导出功能开发中...")}
-              >
-                <Download className="w-4 h-4" />
-                导出
-              </Button>
-            </div>
+            <ExportImage
+              targetRef={reportRef}
+              filename={`luckyscan-${data.token_info.symbol}`}
+              data={data}
+            />
           </div>
 
           {/* 代币信息卡 */}

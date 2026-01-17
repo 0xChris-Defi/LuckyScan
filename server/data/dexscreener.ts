@@ -72,9 +72,84 @@ export interface TokenInfo {
 }
 
 /**
+ * 获取模拟代币数据（用于演示）
+ */
+function getMockTokenInfo(symbol: string): TokenInfo {
+  const mockData: Record<string, TokenInfo> = {
+    '$AOGSTR': {
+      name: 'AOGSTR Token',
+      symbol: 'AOGSTR',
+      address: '6RsY95K4awstr3gy1...',
+      price: 0.0002,
+      price_change_1h: -1.2,
+      price_change_24h: 5.8,
+      market_cap: 789000,
+      fdv: 1200000,
+      liquidity: 520400,
+      volume_24h: 125000,
+      chain: 'solana',
+      pair_address: 'mock-pair-address',
+      dex: 'raydium',
+    },
+    '$SOL': {
+      name: 'Solana',
+      symbol: 'SOL',
+      address: 'So11111111111111111111111111111111111111112',
+      price: 98.45,
+      price_change_1h: 0.8,
+      price_change_24h: 3.2,
+      market_cap: 45000000000,
+      fdv: 50000000000,
+      liquidity: 15000000,
+      volume_24h: 2500000000,
+      chain: 'solana',
+      pair_address: 'sol-usdc-pair',
+      dex: 'raydium',
+    },
+    '$USDC': {
+      name: 'USD Coin',
+      symbol: 'USDC',
+      address: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+      price: 1.0,
+      price_change_1h: 0.01,
+      price_change_24h: 0.02,
+      market_cap: 35000000000,
+      fdv: 35000000000,
+      liquidity: 25000000,
+      volume_24h: 5000000000,
+      chain: 'solana',
+      pair_address: 'usdc-usdt-pair',
+      dex: 'orca',
+    },
+    '$BONK': {
+      name: 'Bonk',
+      symbol: 'BONK',
+      address: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263',
+      price: 0.000012,
+      price_change_1h: -2.5,
+      price_change_24h: -8.3,
+      market_cap: 850000000,
+      fdv: 1200000000,
+      liquidity: 3500000,
+      volume_24h: 45000000,
+      chain: 'solana',
+      pair_address: 'bonk-sol-pair',
+      dex: 'raydium',
+    },
+  };
+  
+  return mockData[symbol] || mockData['$AOGSTR'];
+}
+
+/**
  * 从 DexScreener 获取代币信息
  */
 export async function getTokenInfo(contractAddress: string): Promise<TokenInfo | null> {
+  // 如果是示例代币，返回模拟数据
+  if (contractAddress.startsWith('$')) {
+    return getMockTokenInfo(contractAddress);
+  }
+  
   try {
     const url = `https://api.dexscreener.com/latest/dex/tokens/${contractAddress}`;
     
@@ -157,6 +232,11 @@ export async function getMultipleTokensInfo(addresses: string[]): Promise<Map<st
  * 验证合约地址格式
  */
 export function isValidContractAddress(address: string): boolean {
+  // 允许以 $ 开头的示例代币符号（用于演示）
+  if (address.startsWith('$')) {
+    return true;
+  }
+  
   // 以太坊地址格式：0x开头，42个字符
   const ethPattern = /^0x[a-fA-F0-9]{40}$/;
   
