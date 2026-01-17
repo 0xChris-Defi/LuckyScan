@@ -445,14 +445,14 @@ function LiuyaoModule({ liuyao }: { liuyao: DivinationData["liuyao"] }) {
               >
                 {line.dizhi}{line.wuxing}
               </span>
-              <div className="flex-1 flex items-center justify-end">
+              {line.marker && (
+                <span className="text-white/40 text-[10px] ml-1">
+                  {line.marker}
+                </span>
+              )}
+              <div className="flex-1 flex items-center justify-end gap-1">
                 <YaoLine type={line.type === "阳" ? "yang" : "yin"} moving={line.moving} />
-                {line.marker && (
-                  <span className="text-white/40 text-[10px] ml-1">
-                    {line.marker}
-                  </span>
-                )}
-                {line.moving && <span className="text-amber-400 ml-1">○—</span>}
+                {line.moving && <span className="text-amber-400 text-[10px]">○—</span>}
               </div>
             </div>
 
@@ -478,6 +478,7 @@ function LiuyaoModule({ liuyao }: { liuyao: DivinationData["liuyao"] }) {
                 <span className="text-white/60 w-4">
                   {liuyao.biangua.lines[i].liuqin}
                 </span>
+                {/* 变卦不显示世应标记 */}
               </div>
             )}
           </div>
@@ -485,7 +486,7 @@ function LiuyaoModule({ liuyao }: { liuyao: DivinationData["liuyao"] }) {
       </div>
 
       {/* Labels */}
-      <div className="flex justify-between mt-3 text-[10px] text-white/40">
+      <div className="flex justify-around mt-3 text-[10px] text-green-400">
         <span>本卦</span>
         {liuyao.biangua && <span>变卦</span>}
       </div>
