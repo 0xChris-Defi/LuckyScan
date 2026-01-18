@@ -7,14 +7,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import ReportDialogV2 from "@/components/ReportDialogV2";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { useWalletAuth } from "@/hooks/useWalletAuth";
 import { getLoginUrl } from "@/const";
 import MiniPriceChart from "@/components/MiniPriceChart";
 import { WalletConnectButton } from "@/components/WalletConnectButton";
 
 export default function Home() {
-  // The userAuth hooks provides authentication state
+  // The u  // The userAuth hooks provides authentication state
   // To implement login/logout functionality, simply call logout() or redirect to getLoginUrl()
-  let { user, loading: authLoading, error, isAuthenticated, logout } = useAuth();
+  let { user, loading, error, isAuthenticated, logout } = useAuth();
+  
+  // Wallet authentication hook - handles automatic sign-in after wallet connection
+  const { isLoggingIn } = useWalletAuth();
   const [, setLocation] = useLocation();
 
    const [ca, setCa] = useState("");
@@ -121,41 +125,7 @@ export default function Home() {
             <div className="text-2xl font-bold glow-text">✨ LuckyScan</div>
           </div>
           <div className="flex items-center gap-4">
-            {isAuthenticated ? (
-              <>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setLocation("/history")}
-                  className="text-muted-foreground hover:text-white gap-2"
-                >
-                  <HistoryIcon className="w-4 h-4" />
-                  历史记录
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setLocation("/wallet")}
-                  className="text-muted-foreground hover:text-white gap-2"
-                >
-                  <Wallet className="w-4 h-4" />
-                  钱包管理
-                </Button>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-muted-foreground">{user?.name || '用户'}</span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => logout()}
-                    className="text-xs"
-                  >
-                    登出
-                  </Button>
-                </div>
-              </>
-            ) : (
-              <WalletConnectButton />
-            )}
+            <WalletConnectButton />
           </div>
         </div>
       </motion.nav>

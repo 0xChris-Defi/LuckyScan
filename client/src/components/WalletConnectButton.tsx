@@ -10,11 +10,95 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Wallet } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Wallet, History, Settings, LogOut, Loader2 } from 'lucide-react';
+import { useAccount } from 'wagmi';
+import { useAuth } from '@/_core/hooks/useAuth';
+import { useWalletAuth } from '@/hooks/useWalletAuth';
+import { useLocation } from 'wouter';
 
 export function WalletConnectButton() {
   const [open, setOpen] = useState(false);
+  const [, setLocation] = useLocation();
+  
+  // 钱包状态
+  const { address: evmAddress, isConnected: evmConnected } = useAccount();
+  const { publicKey: solanaPublicKey, connected: solanaConnected } = useWallet();
+  const { isLoggingIn } = useWalletAuth();
+  
+  // 用户认证状态
+  const { user, isAuthenticated, logout } = useAuth();
 
+  // 如果已登录，显示用户菜单
+  if (isAuthenticated && user) {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="outline"
+            className="gap-2 bg-background/50 border-accent/50 hover:bg-accent/10"
+          >
+            <Wallet className="w-4 h-4" />
+            <span className="hidden sm:inline">
+              {user.name || `${user.openId.slice(0, 6)}...${user.openId.slice(-4)}`}
+            </span>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuLabel>我的账户</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={() => setLocation('/history')}>
+            <History className="w-4 h-4 mr-2" />
+            历史记录
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setLocation('/wallet-management')}>
+            <Settings className="w-4 h-4 mr-2" />
+            钱包管理
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={() => logout()}>
+            <LogOut className="w-4 h-4 mr-2" />
+            登出
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  }
+
+  // 如果正在登录，显示loading状态
+  if (isLoggingIn) {
+    return (
+      <Button
+        disabled
+        className="gap-2 bg-gradient-to-r from-purple-600 to-blue-600"
+      >
+        <Loader2 className="w-4 h-4 animate-spin" />
+        登录中...
+      </Button>
+    );
+  }
+
+  // 如果钱包已连接但未登录（正在等待签名）
+  if ((evmConnected && evmAddress) || (solanaConnected && solanaPublicKey)) {
+    return (
+      <Button
+        disabled
+        className="gap-2 bg-gradient-to-r from-purple-600 to-blue-600"
+      >
+        <Loader2 className="w-4 h-4 animate-spin" />
+        请签名...
+      </Button>
+    );
+  }
+
+  // 未连接钱包，显示连接按钮
   return (
     <>
       <Button
@@ -75,7 +159,10 @@ export function WalletConnectButton() {
                         if (!connected) {
                           return (
                             <Button
-                              onClick={openConnectModal}
+                              onClick={() => {
+                                openConnectModal();
+                                setOpen(false); // 关闭选择对话框
+                              }}
                               type="button"
                               className="w-full"
                               variant="outline"
@@ -152,7 +239,10 @@ export function WalletConnectButton() {
               <p className="text-xs text-muted-foreground mb-2">
                 支持Phantom、Solflare等
               </p>
-              <WalletMultiButton className="!w-full !bg-transparent !border !border-input !text-foreground hover:!bg-accent hover:!text-accent-foreground !h-10 !rounded-md !text-sm !font-medium" />
+              <WalletMultiButton 
+                className="!w-full !bg-transparent !border !border-input !text-foreground hover:!bg-accent hover:!text-accent-foreground !h-10 !rounded-md !text-sm !font-medium"
+                onClick={() => setOpen(false)} // 关闭选择对话框
+              />
             </div>
           </div>
         </DialogContent>
