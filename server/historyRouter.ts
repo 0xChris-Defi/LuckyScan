@@ -377,6 +377,7 @@ export const historyRouter = router({
 
 /**
  * 基于当前价格和24小时变化生成价格历史数据
+ * 优化版：增加数据点密度和波动性，更接近真实市场走势
  */
 function generatePriceHistoryFromCurrent(currentPrice: number, priceChange24h: number): [number, number][] {
   const now = Date.now();
@@ -385,14 +386,27 @@ function generatePriceHistoryFromCurrent(currentPrice: number, priceChange24h: n
   // 计算24小时前的价格
   const price24hAgo = currentPrice / (1 + priceChange24h / 100);
   
-  // 生成24小时的数据点，每小时一个点
-  for (let i = 24; i >= 0; i--) {
-    const timestamp = now - i * 60 * 60 * 1000;
-    // 线性插值 + 随机波动
-    const progress = (24 - i) / 24;
+  // 生成24小时的数据点，每15分钟一个点（96个点）
+  const intervalMinutes = 15;
+  const totalPoints = (24 * 60) / intervalMinutes + 1; // 96 + 1 = 97个点
+  
+  for (let i = totalPoints - 1; i >= 0; i--) {
+    const timestamp = now - i * intervalMinutes * 60 * 1000;
+    const progress = (totalPoints - 1 - i) / (totalPoints - 1);
+    
+    // 线性插值
     const interpolatedPrice = price24hAgo + (currentPrice - price24hAgo) * progress;
-    const volatility = Math.abs(currentPrice - price24hAgo) * 0.1; // 10%波动
-    const price = interpolatedPrice + (Math.random() - 0.5) * volatility;
+    
+    // 增强波动性：30%波动 + 正弦波 + 随机噪音
+    const volatility = Math.abs(currentPrice - price24hAgo) * 0.3;
+    
+    // 添加正弦波模拟市场周期性波动
+    const sineWave = Math.sin(progress * Math.PI * 4) * volatility * 0.3;
+    
+    // 随机噪音
+    const randomNoise = (Math.random() - 0.5) * volatility * 0.7;
+    
+    const price = interpolatedPrice + sineWave + randomNoise;
     prices.push([timestamp, Math.max(0, price)]); // 确保价格不为负
   }
   
@@ -401,18 +415,33 @@ function generatePriceHistoryFromCurrent(currentPrice: number, priceChange24h: n
 
 /**
  * 生成模拟的24小时价格数据（用于展示和后备）
+ * 优化版：增加数据点密度和波动性
  */
 function generateMockPriceData(): [number, number][] {
   const now = Date.now();
   const prices: [number, number][] = [];
   const basePrice = 0.5 + Math.random() * 2; // 基础价格 0.5-2.5
+  const trend = (Math.random() - 0.5) * 0.4; // 随机趋势 -20% 到 +20%
   
-  // 生成24小时的数据点，每小时一个点
-  for (let i = 24; i >= 0; i--) {
-    const timestamp = now - i * 60 * 60 * 1000; // 每小时
-    const volatility = 0.1; // 波动性
-    const price = basePrice * (1 + (Math.random() - 0.5) * volatility);
-    prices.push([timestamp, price]);
+  // 生成24小时的数据点，每15分钟一个点
+  const intervalMinutes = 15;
+  const totalPoints = (24 * 60) / intervalMinutes + 1; // 97个点
+  
+  for (let i = totalPoints - 1; i >= 0; i--) {
+    const timestamp = now - i * intervalMinutes * 60 * 1000;
+    const progress = (totalPoints - 1 - i) / (totalPoints - 1);
+    
+    // 线性趋势
+    const trendPrice = basePrice * (1 + trend * progress);
+    
+    // 正弦波波动
+    const sineWave = Math.sin(progress * Math.PI * 6) * basePrice * 0.08;
+    
+    // 随机噪音
+    const randomNoise = (Math.random() - 0.5) * basePrice * 0.12;
+    
+    const price = trendPrice + sineWave + randomNoise;
+    prices.push([timestamp, Math.max(0.01, price)]); // 确保价格为正
   }
   
   return prices;
