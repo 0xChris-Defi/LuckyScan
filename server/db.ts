@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, divinationCache, InsertDivinationCache, priceCache, InsertPriceCache } from "../drizzle/schema";
+import { InsertUser, users, divinationCache, InsertDivinationCache, priceCache, InsertPriceCache, userFavorites, InsertUserFavorite } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -193,4 +193,79 @@ export async function upsertPriceCache(data: InsertPriceCache) {
         expiresAt: data.expiresAt,
       },
     });
+}
+
+
+// ========== 用户收藏相关操作 ==========
+
+/**
+ * 添加收藏
+ */
+export async function addFavorite(favorite: InsertUserFavorite): Promise<void> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+
+  try {
+    await db.insert(userFavorites).values(favorite);
+  } catch (error: any) {
+    // 如果是重复收藏错误，忽略
+    if (error.code === 'ER_DUP_ENTRY') {
+      return;
+    }
+    throw error;
+  }
+}
+
+/**
+ * 取消收藏
+ */
+export async function removeFavorite(userId: number, contractAddress: string): Promise<void> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+
+  await db
+    .delete(userFavorites)
+    .where(
+      sql`${userFavorites.userId} = ${userId} AND ${userFavorites.contractAddress} = ${contractAddress}`
+    );
+}
+
+/**
+ * 获取用户收藏列表
+ */
+export async function getUserFavorites(userId: number) {
+  const db = await getDb();
+  if (!db) {
+    return [];
+  }
+
+  return await db
+    .select()
+    .from(userFavorites)
+    .where(eq(userFavorites.userId, userId))
+    .orderBy(sql`${userFavorites.createdAt} DESC`);
+}
+
+/**
+ * 检查是否已收藏
+ */
+export async function checkFavorite(userId: number, contractAddress: string): Promise<boolean> {
+  const db = await getDb();
+  if (!db) {
+    return false;
+  }
+
+  const result = await db
+    .select()
+    .from(userFavorites)
+    .where(
+      sql`${userFavorites.userId} = ${userId} AND ${userFavorites.contractAddress} = ${contractAddress}`
+    )
+    .limit(1);
+
+  return result.length > 0;
 }

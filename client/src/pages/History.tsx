@@ -34,12 +34,28 @@ export default function History() {
   const [searchQuery, setSearchQuery] = useState("");
   const [levelFilter, setLevelFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<"time-desc" | "time-asc" | "score-desc" | "score-asc">("time-desc");
+  
+  // 标签页状态：history 或 favorites
+  const [activeTab, setActiveTab] = useState<"history" | "favorites">("history");
 
   // 获取历史记录列表
   const { data, isLoading, refetch } = trpc.history.getHistory.useQuery(
     { limit: 50, offset: 0 },
-    { enabled: isAuthenticated }
+    { enabled: isAuthenticated && activeTab === "history" }
   );
+  
+  // 获取收藏列表
+  const { data: favoritesData, isLoading: favoritesLoading, refetch: refetchFavorites } = trpc.favorites.list.useQuery(
+    undefined,
+    { enabled: isAuthenticated && activeTab === "favorites" }
+  );
+  
+  // 取消收藏的mutation
+  const removeFavoriteMutation = trpc.favorites.remove.useMutation({
+    onSuccess: () => {
+      refetchFavorites();
+    },
+  });
 
   // 删除历史记录 mutation
   const deleteMutation = trpc.history.deleteHistory.useMutation({
@@ -264,7 +280,28 @@ export default function History() {
               <ChevronLeft className="w-4 h-4 mr-1" />
               返回首页
             </Button>
-            <div className="text-2xl font-bold glow-text">📜 历史记录</div>
+            <div className="flex items-center gap-4">
+              <button
+                onClick={() => setActiveTab("history")}
+                className={`text-xl font-bold transition-colors ${
+                  activeTab === "history"
+                    ? "text-cyan-400 glow-text"
+                    : "text-muted-foreground hover:text-white"
+                }`}
+              >
+                📜 历史记录
+              </button>
+              <button
+                onClick={() => setActiveTab("favorites")}
+                className={`text-xl font-bold transition-colors ${
+                  activeTab === "favorites"
+                    ? "text-yellow-400 glow-text"
+                    : "text-muted-foreground hover:text-white"
+                }`}
+              >
+                ⭐ 我的收藏
+              </button>
+            </div>
           </div>
           <div className="flex items-center gap-4">
             {!compareMode && !batchMode && (
@@ -570,8 +607,107 @@ export default function History() {
               )}
             </AnimatePresence>
 
+            {/* 收藏列表 */}
+            {activeTab === "favorites" && (
+              favoritesLoading ? (
+                <div className="text-center py-20">
+                  <Clock className="w-16 h-16 text-muted-foreground mx-auto mb-4 animate-spin" />
+                  <p className="text-muted-foreground mt-4">加载中...</p>
+                </div>
+              ) : !favoritesData || favoritesData.length === 0 ? (
+                <div className="text-center py-20">
+                  <div className="text-6xl mb-4">⭐</div>
+                  <h3 className="text-xl font-bold text-white mb-2">暂无收藏</h3>
+                  <p className="text-muted-foreground mb-6">
+                    在分析报告中点击星星按钮即可收藏代币
+                  </p>
+                  <Button
+                    onClick={() => setLocation("/")}
+                    className="bg-cyan-500 hover:bg-cyan-600"
+                  >
+                    开始分析
+                  </Button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {favoritesData.map((favorite, index) => {
+                    
+                    return (
+                      <motion.div
+                        key={favorite.id}
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.3, delay: index * 0.05 }}
+                        className="card-glow rounded-lg p-4 backdrop-blur-sm border border-yellow-500/30 hover:shadow-lg hover:shadow-yellow-500/20 transition-all cursor-pointer relative"
+                        onClick={async () => {
+                          // 点击收藏代币时，重新查询并打开报告
+                          setLocation(`/?ca=${favorite.contractAddress}`);
+                        }}
+                      >
+                        <div className="flex items-start justify-between mb-3">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <h3 className="text-lg font-bold text-white">
+                                {favorite.tokenSymbol || "Unknown"}
+                              </h3>
+                              <span className="text-yellow-400">⭐</span>
+                            </div>
+                            <p className="text-sm text-muted-foreground">
+                              {favorite.tokenName || "Unknown Token"}
+                            </p>
+                          </div>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (confirm("确定要取消收藏吗？")) {
+                                removeFavoriteMutation.mutate({
+                                  contractAddress: favorite.contractAddress,
+                                });
+                              }
+                            }}
+                            className="p-2 hover:bg-red-500/20 rounded-lg transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4 text-red-400" />
+                          </button>
+                        </div>
+                        
+                        {favorite.divinationData && (
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                              <span className="text-sm text-muted-foreground">综合评分</span>
+                              <span className="text-lg font-bold text-cyan-400">
+                                {favorite.divinationData.finalScore}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <span className="text-sm text-muted-foreground">评级</span>
+                              <span className={`font-bold ${getLevelColor(favorite.divinationData.rating || "")}`}>
+                                {favorite.divinationData.rating}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <span className="text-sm text-muted-foreground">查询次数</span>
+                              <span className="text-sm text-white">
+                                {favorite.divinationData.queryCount} 次
+                              </span>
+                            </div>
+                          </div>
+                        )}
+                        
+                        <div className="mt-3 pt-3 border-t border-border/30">
+                          <p className="text-xs text-muted-foreground">
+                            收藏于 {new Date(favorite.createdAt).toLocaleDateString()}
+                          </p>
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              )
+            )}
+            
             {/* 历史记录列表 */}
-            {filteredRecords.length === 0 ? (
+            {activeTab === "history" && filteredRecords.length === 0 ? (
               <div className="text-center py-20">
                 <Search className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
                 <h3 className="text-xl font-bold text-white mb-2">未找到匹配的记录</h3>

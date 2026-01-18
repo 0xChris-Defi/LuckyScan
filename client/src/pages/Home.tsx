@@ -29,6 +29,18 @@ export default function Home() {
   // 保存历史记录 mutation
   const saveHistoryMutation = trpc.history.saveHistory.useMutation();
 
+  // 处理URL参数，支持从收藏列表跳转
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const caParam = params.get('ca');
+    if (caParam) {
+      setCa(caParam);
+      setSearchAddress(caParam);
+      // 清除URL参数
+      window.history.replaceState({}, '', '/');
+    }
+  }, []);
+  
   // 当数据加载完成时打开弹窗并保存历史记录
   React.useEffect(() => {
     if (reportData && !isLoading) {

@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, unique } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -131,3 +131,27 @@ export const priceCache = mysqlTable("price_cache", {
 
 export type PriceCache = typeof priceCache.$inferSelect;
 export type InsertPriceCache = typeof priceCache.$inferInsert;
+
+/**
+ * 用户收藏代币表
+ * 存储用户收藏的代币列表
+ */
+export const userFavorites = mysqlTable("user_favorites", {
+  id: int("id").autoincrement().primaryKey(),
+  /** 用户ID */
+  userId: int("userId").notNull(),
+  /** 代币合约地址 */
+  contractAddress: varchar("contractAddress", { length: 255 }).notNull(),
+  /** 代币名称（冗余字段，方便查询） */
+  tokenName: varchar("tokenName", { length: 100 }),
+  /** 代币符号（冗余字段，方便查询） */
+  tokenSymbol: varchar("tokenSymbol", { length: 50 }),
+  /** 收藏时间 */
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  // 唯一索引：一个用户不能重复收藏同一个代币
+  uniqueUserToken: unique().on(table.userId, table.contractAddress),
+}));
+
+export type UserFavorite = typeof userFavorites.$inferSelect;
+export type InsertUserFavorite = typeof userFavorites.$inferInsert;

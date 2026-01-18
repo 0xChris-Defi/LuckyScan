@@ -1,7 +1,7 @@
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { useRef, useState } from "react";
-import { Camera, Loader2, X } from "lucide-react";
+import { Camera, Loader2, X, Star } from "lucide-react";
 import { toPng } from "html-to-image";
 import type { DivinationReport, YaoLine, TarotCard, TokenInfo } from "@shared/divination-types";
 import { trpc } from "@/lib/trpc";
@@ -27,6 +27,40 @@ export default function ReportDialogV2({
 }: ReportDialogV2Props) {
   const reportRef = useRef<HTMLDivElement>(null);
   const [isCapturing, setIsCapturing] = useState(false);
+  
+  // 收藏功能
+  const { data: favoriteCheck } = trpc.favorites.check.useQuery(
+    { contractAddress: data?.token_info.address || "" },
+    { enabled: !!data?.token_info.address }
+  );
+  const addFavorite = trpc.favorites.add.useMutation();
+  const removeFavorite = trpc.favorites.remove.useMutation();
+  const utils = trpc.useUtils();
+  
+  const isFavorited = favoriteCheck?.isFavorited || false;
+  
+  const handleToggleFavorite = async () => {
+    if (!data) return;
+    
+    try {
+      if (isFavorited) {
+        await removeFavorite.mutateAsync({
+          contractAddress: data.token_info.address,
+        });
+      } else {
+        await addFavorite.mutateAsync({
+          contractAddress: data.token_info.address,
+          tokenName: data.token_info.name,
+          tokenSymbol: data.token_info.symbol,
+        });
+      }
+      // 刷新收藏状态
+      utils.favorites.check.invalidate();
+      utils.favorites.list.invalidate();
+    } catch (error) {
+      console.error("收藏操作失败:", error);
+    }
+  };
 
   const handleScreenshot = async () => {
     if (!reportRef.current || isCapturing) return;
@@ -61,6 +95,21 @@ export default function ReportDialogV2({
         <div className="relative h-full flex flex-col">
           {/* 顶部操作栏 */}
           <div className="absolute top-2 right-2 z-50 flex gap-2">
+            <button
+              onClick={handleToggleFavorite}
+              disabled={addFavorite.isPending || removeFavorite.isPending}
+              className={`p-2 rounded-lg transition-colors disabled:opacity-50 ${
+                isFavorited
+                  ? "bg-yellow-500/20 hover:bg-yellow-500/30"
+                  : "bg-white/10 hover:bg-white/20"
+              }`}
+            >
+              <Star
+                className={`w-4 h-4 ${
+                  isFavorited ? "text-yellow-400 fill-yellow-400" : "text-white"
+                }`}
+              />
+            </button>
             <button
               onClick={handleScreenshot}
               disabled={isCapturing}
