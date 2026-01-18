@@ -121,6 +121,7 @@
   body {
     @apply bg-background text-foreground font-sans;
     font-family: 'Inter', sans-serif;
+    touch-action: manipulation; /* 防止移动端双击缩放导致的误触 */
   }
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Space Mono', monospace;

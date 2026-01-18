@@ -154,17 +154,7 @@ export default function Home() {
                 </div>
               </>
             ) : (
-              <>
-                <WalletConnectButton />
-                <Button
-                  variant="default"
-                  size="sm"
-                  onClick={() => window.location.href = getLoginUrl()}
-                  className="bg-accent hover:bg-accent/90 text-accent-foreground"
-                >
-                  邮箱登录
-                </Button>
-              </>
+              <WalletConnectButton />
             )}
           </div>
         </div>

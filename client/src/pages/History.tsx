@@ -250,10 +250,10 @@ export default function History() {
             登录后即可查看您的占卜历史记录
           </p>
           <Button
-            onClick={() => (window.location.href = getLoginUrl())}
-            className="bg-cyan-500 hover:bg-cyan-600"
+            onClick={() => window.location.href = '/'}
+            className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
           >
-            立即登录
+            返回首页连接钱包
           </Button>
         </div>
       </div>

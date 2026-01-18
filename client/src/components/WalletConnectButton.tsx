@@ -19,7 +19,8 @@ export function WalletConnectButton() {
     <>
       <Button
         onClick={() => setOpen(true)}
-        className="gap-2 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+        size="default"
+        className="gap-2 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-medium px-6"
       >
         <Wallet className="w-4 h-4" />
         连接钱包
