@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertUser, users, divinationCache, InsertDivinationCache, priceCache, InsertPriceCache } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -90,3 +90,107 @@ export async function getUserByOpenId(openId: string) {
 }
 
 // TODO: add feature queries here as your schema grows.
+
+/**
+ * 占卜缓存相关操作
+ */
+
+// 根据合约地址查询占卜缓存
+export async function getDivinationCache(contractAddress: string) {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const result = await db
+    .select()
+    .from(divinationCache)
+    .where(eq(divinationCache.contractAddress, contractAddress))
+    .limit(1);
+  
+  return result.length > 0 ? result[0] : null;
+}
+
+// 创建占卜缓存
+export async function createDivinationCache(data: InsertDivinationCache) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.insert(divinationCache).values(data);
+}
+
+// 增加查询次数
+export async function incrementQueryCount(contractAddress: string) {
+  const db = await getDb();
+  if (!db) return;
+  
+  await db
+    .update(divinationCache)
+    .set({ queryCount: sql`${divinationCache.queryCount} + 1` })
+    .where(eq(divinationCache.contractAddress, contractAddress));
+}
+
+// 获取热门代币（按查询次数排序）
+export async function getHotTokens(limit: number = 10) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  // 获取一周内的热门代币
+  const oneWeekAgo = new Date();
+  oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+  
+  const result = await db
+    .select({
+      contractAddress: divinationCache.contractAddress,
+      tokenSymbol: divinationCache.tokenSymbol,
+      tokenName: divinationCache.tokenName,
+      queryCount: divinationCache.queryCount,
+      finalScore: divinationCache.finalScore,
+      rating: divinationCache.rating,
+    })
+    .from(divinationCache)
+    .where(sql`${divinationCache.createdAt} > ${oneWeekAgo}`)
+    .orderBy(sql`${divinationCache.queryCount} DESC`)
+    .limit(limit);
+  
+  return result;
+}
+
+/**
+ * 价格缓存相关操作
+ */
+
+// 根据合约地址查询价格缓存
+export async function getPriceCache(contractAddress: string) {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const result = await db
+    .select()
+    .from(priceCache)
+    .where(eq(priceCache.contractAddress, contractAddress))
+    .limit(1);
+  
+  return result.length > 0 ? result[0] : null;
+}
+
+// 创建或更新价格缓存
+export async function upsertPriceCache(data: InsertPriceCache) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db
+    .insert(priceCache)
+    .values(data)
+    .onDuplicateKeyUpdate({
+      set: {
+        currentPrice: data.currentPrice,
+        priceChange24h: data.priceChange24h,
+        priceHistory: data.priceHistory,
+        volume24h: data.volume24h,
+        marketCap: data.marketCap,
+        liquidity: data.liquidity,
+        dataSource: data.dataSource,
+        updatedAt: new Date(),
+        expiresAt: data.expiresAt,
+      },
+    });
+}

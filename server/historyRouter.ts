@@ -246,6 +246,57 @@ export const historyRouter = router({
     }),
 
   /**
+   * 对比多个代币的占卜结果（从全局缓存读取）
+   */
+  compareTokens: publicProcedure
+    .input(
+      z.object({
+        contractAddresses: z.array(z.string()).min(2).max(5),
+      })
+    )
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("数据库不可用");
+
+      // 从 divination_cache 批量查询
+      const { divinationCache } = await import("../drizzle/schema");
+      const { inArray } = await import("drizzle-orm");
+
+      const results = await db
+        .select({
+          contractAddress: divinationCache.contractAddress,
+          tokenSymbol: divinationCache.tokenSymbol,
+          tokenName: divinationCache.tokenName,
+          liuyaoScore: divinationCache.liuyaoScore,
+          meihuaScore: divinationCache.meihuaScore,
+          tarotScore: divinationCache.tarotScore,
+          diceScore: divinationCache.diceScore,
+          finalScore: divinationCache.finalScore,
+          rating: divinationCache.rating,
+          queryCount: divinationCache.queryCount,
+        })
+        .from(divinationCache)
+        .where(inArray(divinationCache.contractAddress, input.contractAddresses));
+
+      return {
+        tokens: results.map((r) => ({
+          contractAddress: r.contractAddress,
+          tokenSymbol: r.tokenSymbol,
+          tokenName: r.tokenName,
+          scores: {
+            liuyao: r.liuyaoScore,
+            meihua: r.meihuaScore,
+            tarot: r.tarotScore,
+            dice: r.diceScore,
+            final: r.finalScore,
+          },
+          rating: r.rating,
+          queryCount: r.queryCount,
+        })),
+      };
+    }),
+
+  /**
    * 获取24小时价格历史数据（使用DexScreener API）
    */
   getTokenPriceHistory: publicProcedure

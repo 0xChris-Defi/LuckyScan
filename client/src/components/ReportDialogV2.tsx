@@ -12,7 +12,12 @@ type DivinationData = DivinationReport;
 interface ReportDialogV2Props {
   open: boolean;
   onClose: () => void;
-  data: DivinationData | null;
+  data: (DivinationData & {
+    queryCount?: number;
+    fromCache?: boolean;
+    cachedAt?: number;
+    priceData?: any;
+  }) | null;
 }
 
 export default function ReportDialogV2({
@@ -82,7 +87,12 @@ export default function ReportDialogV2({
               className="w-[400px] mx-auto bg-[#0a0a0a] text-white"
             >
               {/* Token Header */}
-              <TokenHeader token={data.token_info} />
+              <TokenHeader 
+                token={data.token_info} 
+                queryCount={data.queryCount}
+                fromCache={data.fromCache}
+                cachedAt={data.cachedAt}
+              />
 
               {/* Divination Content */}
               <div className="px-3 py-2 space-y-3">
@@ -150,7 +160,17 @@ function GlassCard({ children }: { children: React.ReactNode }) {
   );
 }
 
-function TokenHeader({ token }: { token: TokenInfo }) {
+function TokenHeader({ 
+  token, 
+  queryCount, 
+  fromCache, 
+  cachedAt 
+}: { 
+  token: TokenInfo;
+  queryCount?: number;
+  fromCache?: boolean;
+  cachedAt?: number;
+}) {
   const isPositive = token.price_change_24h >= 0;
   
   // 获取价格历史数据
@@ -175,9 +195,11 @@ function TokenHeader({ token }: { token: TokenInfo }) {
               <span className="text-[10px] text-white/40">
                 {token.name.slice(0, 20)}...
               </span>
-              <span className="text-[10px] text-white/40">
-                地址查询次数：1次
-              </span>
+              {queryCount && queryCount > 0 && (
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-accent/20 text-accent font-semibold">
+                  🔥 已被查询 {queryCount.toLocaleString()} 次
+                </span>
+              )}
             </div>
           </div>
         </div>

@@ -51,3 +51,83 @@ export const divinationHistory = mysqlTable("divination_history", {
 
 export type DivinationHistory = typeof divinationHistory.$inferSelect;
 export type InsertDivinationHistory = typeof divinationHistory.$inferInsert;
+/**
+ * 占卜结果全局缓存表
+ * 存储所有代币的占卜结果，所有用户共享
+ * 同一CA只有一份占卜结果，永久有效
+ */
+export const divinationCache = mysqlTable("divination_cache", {
+  id: int("id").autoincrement().primaryKey(),
+  /** 代币合约地址（唯一） */
+  contractAddress: varchar("contractAddress", { length: 255 }).notNull().unique(),
+  /** 代币符号 */
+  tokenSymbol: varchar("tokenSymbol", { length: 50 }),
+  /** 代币名称 */
+  tokenName: varchar("tokenName", { length: 255 }),
+  
+  /** 六爻完整数据（JSON） */
+  liuyaoData: text("liuyaoData"),
+  /** 梅花易数完整数据（JSON） */
+  meihuaData: text("meihuaData"),
+  /** 塔罗牌完整数据（JSON） */
+  tarotData: text("tarotData"),
+  /** 占星骰子完整数据（JSON） */
+  diceData: text("diceData"),
+  
+  /** 六爻评分（0-100） */
+  liuyaoScore: int("liuyaoScore"),
+  /** 梅花评分（0-100） */
+  meihuaScore: int("meihuaScore"),
+  /** 塔罗评分（0-100） */
+  tarotScore: int("tarotScore"),
+  /** 骰子评分（0-100） */
+  diceScore: int("diceScore"),
+  /** 最终加权评分（0-100） */
+  finalScore: int("finalScore"),
+  /** 评级（大吉/吉/中平/凶/大凶） */
+  rating: varchar("rating", { length: 20 }),
+  
+  /** 查询次数（类似PV统计） */
+  queryCount: int("queryCount").default(1).notNull(),
+  
+  /** 首次占卜时间（永久不变） */
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type DivinationCache = typeof divinationCache.$inferSelect;
+export type InsertDivinationCache = typeof divinationCache.$inferInsert;
+
+/**
+ * 价格数据缓存表
+ * 存储代币的价格历史数据，24小时有效
+ */
+export const priceCache = mysqlTable("price_cache", {
+  id: int("id").autoincrement().primaryKey(),
+  /** 代币合约地址（唯一） */
+  contractAddress: varchar("contractAddress", { length: 255 }).notNull().unique(),
+  
+  /** 当前价格（USD） */
+  currentPrice: varchar("currentPrice", { length: 50 }),
+  /** 24小时涨跌幅（%） */
+  priceChange24h: varchar("priceChange24h", { length: 20 }),
+  /** 24小时价格历史数据（JSON） */
+  priceHistory: text("priceHistory"),
+  /** 24小时交易量 */
+  volume24h: varchar("volume24h", { length: 50 }),
+  /** 市值 */
+  marketCap: varchar("marketCap", { length: 50 }),
+  /** 流动性 */
+  liquidity: varchar("liquidity", { length: 50 }),
+  /** 数据来源（DexScreener） */
+  dataSource: varchar("dataSource", { length: 50 }),
+  
+  /** 创建时间 */
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  /** 最后更新时间 */
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  /** 过期时间（24小时后） */
+  expiresAt: timestamp("expiresAt").notNull(),
+});
+
+export type PriceCache = typeof priceCache.$inferSelect;
+export type InsertPriceCache = typeof priceCache.$inferInsert;

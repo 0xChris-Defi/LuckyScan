@@ -9,17 +9,11 @@ import { getLoginUrl } from "@/const";
 import { useLocation } from "wouter";
 import type { DivinationReport } from "@shared/divination-types";
 import {
-  LineChart,
-  Line,
   RadarChart,
   PolarGrid,
   PolarAngleAxis,
   PolarRadiusAxis,
   Radar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
   Legend,
   ResponsiveContainer,
 } from "recharts";
@@ -534,40 +528,6 @@ export default function History() {
                           <Legend wrapperStyle={{ color: "#fff" }} />
                         </RadarChart>
                       </ResponsiveContainer>
-                    </div>
-                  )}
-
-                  {/* 趋势折线图 */}
-                  {compareData.trendData.length > 0 && (
-                    <div className="card-glow rounded-lg p-6 backdrop-blur-sm border border-border/50">
-                      <h3 className="text-lg font-bold text-white mb-4">评分趋势</h3>
-                      {compareData.trendData.map((trend, index) => (
-                        <div key={trend.symbol} className="mb-6 last:mb-0">
-                          <h4 className="text-sm font-bold text-cyan-400 mb-2">{trend.symbol}</h4>
-                          <ResponsiveContainer width="100%" height={200}>
-                            <LineChart data={trend.data}>
-                              <CartesianGrid strokeDasharray="3 3" stroke="#333" />
-                              <XAxis dataKey="time" tick={{ fill: "#888", fontSize: 10 }} />
-                              <YAxis domain={[0, 100]} tick={{ fill: "#888", fontSize: 10 }} />
-                              <Tooltip
-                                contentStyle={{
-                                  backgroundColor: "#1a1a1a",
-                                  border: "1px solid #333",
-                                  borderRadius: "8px",
-                                }}
-                                labelStyle={{ color: "#fff" }}
-                              />
-                              <Line
-                                type="monotone"
-                                dataKey="score"
-                                stroke={["#06b6d4", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"][index]}
-                                strokeWidth={2}
-                                dot={{ fill: ["#06b6d4", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"][index], r: 4 }}
-                              />
-                            </LineChart>
-                          </ResponsiveContainer>
-                        </div>
-                      ))}
                     </div>
                   )}
 

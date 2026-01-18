@@ -79,12 +79,12 @@ export default function Home() {
     },
   ];
 
-  // 获取热门代币
-  const { data: hotTokensData } = trpc.history.getHotTokens.useQuery({ limit: 4 });
+  // 获取热门代币（使用新的divination.getHotTokens接口）
+  const { data: hotTokensData } = trpc.divination.getHotTokens.useQuery();
   
   // 如果没有热门代币，使用默认示例
-  const examples = hotTokensData?.hotTokens.length 
-    ? hotTokensData.hotTokens.map(t => `$${t.tokenSymbol}`)
+  const examples = hotTokensData && hotTokensData.length 
+    ? hotTokensData.map(t => `$${t.tokenSymbol}`)
     : ["$AOGSTR", "$SOL", "$USDC", "$BONK"];
 
   return (
@@ -208,11 +208,11 @@ export default function Home() {
             className="mb-8"
           >
             <h3 className="text-lg font-semibold text-center mb-4">
-              {hotTokensData?.hotTokens.length ? '🔥 热门代币' : '📊 示例代币'}
+              {hotTokensData && hotTokensData.length ? '🔥 热门代币' : '📊 示例代币'}
             </h3>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 max-w-4xl mx-auto">
-              {hotTokensData?.hotTokens.length ? (
-                hotTokensData.hotTokens.map((token) => (
+              {hotTokensData && hotTokensData.length ? (
+                hotTokensData.map((token) => (
                   <TokenCard
                     key={token.contractAddress}
                     token={token}
@@ -377,45 +377,76 @@ interface TokenCardProps {
     tokenSymbol: string | null;
     tokenName: string | null;
     contractAddress: string;
+    queryCount?: number | null;
+    priceData?: {
+      currentPrice: string | null;
+      priceChange24h: string | null;
+      priceHistory: string | null;
+      fromCache: boolean;
+      cachedAt: number;
+      dataAge: string;
+    } | null;
   };
   onClick: () => void;
 }
 
 function TokenCard({ token, onClick }: TokenCardProps) {
-  // 获取价格历史数据
-  const { data: priceData } = trpc.history.getTokenPriceHistory.useQuery(
-    { contractAddress: token.contractAddress },
-    { staleTime: 5 * 60 * 1000 } // 5分钟缓存
-  );
+  // 解析价格历史数据
+  const priceHistory = token.priceData?.priceHistory 
+    ? JSON.parse(token.priceData.priceHistory) 
+    : null;
 
   return (
     <button
       onClick={onClick}
-      className="card-glow rounded-lg p-3 backdrop-blur-sm hover:shadow-lg hover:shadow-accent/20 transition-all text-left group"
+      className="card-glow rounded-lg p-3 backdrop-blur-sm hover:shadow-lg hover:shadow-accent/20 transition-all text-left group relative"
     >
-      {/* 代币名称 */}
+      {/* 代币名称和查询次数 */}
       <div className="flex items-center justify-between mb-2">
         <div className="text-sm font-bold text-accent group-hover:text-accent/80 transition-colors">
           ${token.tokenSymbol || '未知'}
         </div>
-        {priceData?.success && (
-          <div className="text-[10px] text-muted-foreground">
-            24h
+        {token.queryCount && token.queryCount > 0 && (
+          <div className="text-[10px] px-1.5 py-0.5 rounded bg-accent/20 text-accent font-semibold">
+            🔥 {token.queryCount}
           </div>
         )}
       </div>
 
       {/* 价格趋势图 */}
-      {priceData?.prices && priceData.prices.length > 0 ? (
-        <MiniPriceChart prices={priceData.prices} width={140} height={50} />
+      {priceHistory && priceHistory.prices && priceHistory.prices.length > 0 ? (
+        <div>
+          <MiniPriceChart prices={priceHistory.prices} width={140} height={50} />
+          {/* 价格信息 */}
+          <div className="flex items-center justify-between mt-1">
+            <div className="text-[10px] text-muted-foreground">
+              ${token.priceData?.currentPrice ? parseFloat(token.priceData.currentPrice).toFixed(6) : '-'}
+            </div>
+            {token.priceData?.priceChange24h && (
+              <div className={`text-[10px] font-semibold ${
+                parseFloat(token.priceData.priceChange24h) >= 0 ? 'text-green-400' : 'text-red-400'
+              }`}>
+                {parseFloat(token.priceData.priceChange24h) >= 0 ? '+' : ''}
+                {parseFloat(token.priceData.priceChange24h).toFixed(2)}%
+              </div>
+            )}
+          </div>
+        </div>
       ) : (
         <div className="h-[50px] flex items-center justify-center">
-          <div className="text-xs text-muted-foreground">加载中...</div>
+          <div className="text-xs text-muted-foreground">暂无价格数据</div>
+        </div>
+      )}
+
+      {/* 缓存时间标识 */}
+      {token.priceData?.fromCache && token.priceData?.dataAge && (
+        <div className="text-[9px] text-muted-foreground/60 mt-1">
+          {token.priceData.dataAge}
         </div>
       )}
 
       {/* 代币全名 */}
-      <div className="text-xs text-muted-foreground mt-2 truncate">
+      <div className="text-xs text-muted-foreground mt-1 truncate">
         {token.tokenName || '未知代币'}
       </div>
     </button>

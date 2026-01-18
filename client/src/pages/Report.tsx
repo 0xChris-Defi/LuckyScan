@@ -191,11 +191,11 @@ export default function Report() {
             >
               <h3 className="text-lg font-bold glow-text">各项评分</h3>
               {Object.entries(data.scores.individual_scores).map(
-                ([key, value]) => (
+                ([key, value]: [string, any]) => (
                   <div key={key} className="space-y-2">
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-muted-foreground">
-                        {key === "liuyao" && "六爻"}
+                        {key === "liuyao" && "六爱"}
                         {key === "meihua" && "梅花"}
                         {key === "tarot" && "塔罗"}
                         {key === "dice" && "骰子"}

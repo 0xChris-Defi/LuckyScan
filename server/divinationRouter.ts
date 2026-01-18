@@ -1,6 +1,7 @@
 /**
  * 占卜分析 tRPC 路由
  * 提供代币占卜分析的 API 端点
+ * v2: 添加缓存逻辑和查询次数统计
  */
 
 import { z } from "zod";
@@ -11,10 +12,34 @@ import { generateMeihua } from "./divination/meihua";
 import { generateTarot } from "./divination/tarot";
 import { generateAstroDice } from "./divination/dice";
 import { calculateTotalScore } from "./divination/scoring";
+import {
+  getDivinationCache,
+  createDivinationCache,
+  incrementQueryCount,
+  getPriceCache,
+  upsertPriceCache,
+  getHotTokens,
+} from "./db";
+
+/**
+ * 格式化时间差（用于显示缓存数据的时间）
+ */
+function formatTimeAgo(timestamp: Date): string {
+  const now = Date.now();
+  const diff = now - timestamp.getTime();
+  const minutes = Math.floor(diff / 60000);
+  const hours = Math.floor(diff / 3600000);
+  const days = Math.floor(diff / 86400000);
+
+  if (minutes < 1) return "刚刚";
+  if (minutes < 60) return `${minutes}分钟前`;
+  if (hours < 24) return `${hours}小时前`;
+  return `${days}天前`;
+}
 
 export const divinationRouter = router({
   /**
-   * 生成完整的占卜报告
+   * 生成完整的占卜报告（带缓存）
    */
   generateReport: publicProcedure
     .input(
@@ -30,105 +55,349 @@ export const divinationRouter = router({
         throw new Error("无效的合约地址格式");
       }
 
-      // 获取代币信息
-      const tokenInfo = await getTokenInfo(contractAddress);
-      
-      if (!tokenInfo) {
-        throw new Error("无法获取代币信息，请检查合约地址是否正确");
+      // 1. 查询占卜缓存
+      const cachedDivination = await getDivinationCache(contractAddress);
+
+      let divinationData: any;
+      let isNewDivination = false;
+      let queryCount = 1;
+
+      if (cachedDivination) {
+        // 占卜缓存命中，增加查询次数
+        await incrementQueryCount(contractAddress);
+        queryCount = (cachedDivination.queryCount || 0) + 1;
+
+        // 解析JSON数据
+        divinationData = {
+          liuyao: cachedDivination.liuyaoData ? JSON.parse(cachedDivination.liuyaoData) : null,
+          meihua: cachedDivination.meihuaData ? JSON.parse(cachedDivination.meihuaData) : null,
+          tarot: cachedDivination.tarotData ? JSON.parse(cachedDivination.tarotData) : null,
+          dice: cachedDivination.diceData ? JSON.parse(cachedDivination.diceData) : null,
+          scores: {
+            liuyao: cachedDivination.liuyaoScore,
+            meihua: cachedDivination.meihuaScore,
+            tarot: cachedDivination.tarotScore,
+            dice: cachedDivination.diceScore,
+            total: cachedDivination.finalScore,
+            level: cachedDivination.rating,
+          },
+          fromCache: true,
+          cachedAt: cachedDivination.createdAt?.getTime() || Date.now(),
+        };
+      } else {
+        // 占卜缓存未命中，生成新数据
+        isNewDivination = true;
+
+        // 获取代币信息
+        const tokenInfo = await getTokenInfo(contractAddress);
+        if (!tokenInfo) {
+          throw new Error("无法获取代币信息，请检查合约地址是否正确");
+        }
+
+        // 使用当前时间戳生成占卜结果
+        const timestamp = Date.now();
+
+        // 生成各种占卜结果
+        const liuyaoResult = generateLiuYao(timestamp);
+        const meihuaResult = generateMeihua(timestamp);
+        const tarotResult = generateTarot(timestamp);
+        const diceResult = generateAstroDice(timestamp);
+
+        // 计算综合评分
+        const scores = calculateTotalScore(
+          liuyaoResult.score,
+          meihuaResult.score,
+          tarotResult.score,
+          diceResult.score
+        );
+
+        // 保存到占卜缓存
+        await createDivinationCache({
+          contractAddress,
+          tokenSymbol: tokenInfo.symbol,
+          tokenName: tokenInfo.name,
+          liuyaoData: JSON.stringify({
+            bengua: {
+              name: liuyaoResult.bengua.name,
+              lines: liuyaoResult.bengua.lines,
+            },
+            biangua: liuyaoResult.biangua
+              ? {
+                  name: liuyaoResult.biangua.name,
+                  lines: liuyaoResult.biangua.lines,
+                }
+              : null,
+            ganzhi: liuyaoResult.ganzhi,
+            jieqi: liuyaoResult.jieqi,
+            kongwang: liuyaoResult.kongwang,
+            lunarDate: liuyaoResult.lunarDate,
+          }),
+          meihuaData: JSON.stringify({
+            bengua: {
+              name: meihuaResult.bengua.name,
+              wuxing: meihuaResult.bengua.wuxing,
+              upper: meihuaResult.bengua.upper,
+              lower: meihuaResult.bengua.lower,
+              upperGuaName: meihuaResult.bengua.upperGuaName,
+              lowerGuaName: meihuaResult.bengua.lowerGuaName,
+            },
+            hugua: {
+              name: meihuaResult.hugua.name,
+              wuxing: meihuaResult.hugua.wuxing,
+              upper: meihuaResult.hugua.upper,
+              lower: meihuaResult.hugua.lower,
+              upperGuaName: meihuaResult.hugua.upperGuaName,
+              lowerGuaName: meihuaResult.hugua.lowerGuaName,
+            },
+            biangua: {
+              name: meihuaResult.biangua.name,
+              wuxing: meihuaResult.biangua.wuxing,
+              upper: meihuaResult.biangua.upper,
+              lower: meihuaResult.biangua.lower,
+              upperGuaName: meihuaResult.biangua.upperGuaName,
+              lowerGuaName: meihuaResult.biangua.lowerGuaName,
+            },
+            cuogua: {
+              name: meihuaResult.cuogua.name,
+              wuxing: meihuaResult.cuogua.wuxing,
+              upper: meihuaResult.cuogua.upper,
+              lower: meihuaResult.cuogua.lower,
+              upperGuaName: meihuaResult.cuogua.upperGuaName,
+              lowerGuaName: meihuaResult.cuogua.lowerGuaName,
+            },
+            zonggua: {
+              name: meihuaResult.zonggua.name,
+              wuxing: meihuaResult.zonggua.wuxing,
+              upper: meihuaResult.zonggua.upper,
+              lower: meihuaResult.zonggua.lower,
+              upperGuaName: meihuaResult.zonggua.upperGuaName,
+              lowerGuaName: meihuaResult.zonggua.lowerGuaName,
+            },
+            ti: meihuaResult.ti,
+            yong: meihuaResult.yong,
+            relationship: meihuaResult.relationship,
+          }),
+          tarotData: JSON.stringify(tarotResult.cards),
+          diceData: JSON.stringify({
+            planet: diceResult.planet,
+            zodiac: diceResult.zodiac,
+            house: diceResult.house,
+            interpretation: diceResult.interpretation,
+          }),
+          liuyaoScore: liuyaoResult.score,
+          meihuaScore: meihuaResult.score,
+          tarotScore: tarotResult.score,
+          diceScore: diceResult.score,
+          finalScore: scores.total_score,
+          rating: scores.level,
+          queryCount: 1,
+        });
+
+        divinationData = {
+          liuyao: {
+            bengua: {
+              name: liuyaoResult.bengua.name,
+              lines: liuyaoResult.bengua.lines,
+            },
+            biangua: liuyaoResult.biangua
+              ? {
+                  name: liuyaoResult.biangua.name,
+                  lines: liuyaoResult.biangua.lines,
+                }
+              : null,
+            ganzhi: liuyaoResult.ganzhi,
+            jieqi: liuyaoResult.jieqi,
+            kongwang: liuyaoResult.kongwang,
+            lunarDate: liuyaoResult.lunarDate,
+          },
+          meihua: {
+            bengua: {
+              name: meihuaResult.bengua.name,
+              wuxing: meihuaResult.bengua.wuxing,
+              upper: meihuaResult.bengua.upper,
+              lower: meihuaResult.bengua.lower,
+              upperGuaName: meihuaResult.bengua.upperGuaName,
+              lowerGuaName: meihuaResult.bengua.lowerGuaName,
+            },
+            hugua: {
+              name: meihuaResult.hugua.name,
+              wuxing: meihuaResult.hugua.wuxing,
+              upper: meihuaResult.hugua.upper,
+              lower: meihuaResult.hugua.lower,
+              upperGuaName: meihuaResult.hugua.upperGuaName,
+              lowerGuaName: meihuaResult.hugua.lowerGuaName,
+            },
+            biangua: {
+              name: meihuaResult.biangua.name,
+              wuxing: meihuaResult.biangua.wuxing,
+              upper: meihuaResult.biangua.upper,
+              lower: meihuaResult.biangua.lower,
+              upperGuaName: meihuaResult.biangua.upperGuaName,
+              lowerGuaName: meihuaResult.biangua.lowerGuaName,
+            },
+            cuogua: {
+              name: meihuaResult.cuogua.name,
+              wuxing: meihuaResult.cuogua.wuxing,
+              upper: meihuaResult.cuogua.upper,
+              lower: meihuaResult.cuogua.lower,
+              upperGuaName: meihuaResult.cuogua.upperGuaName,
+              lowerGuaName: meihuaResult.cuogua.lowerGuaName,
+            },
+            zonggua: {
+              name: meihuaResult.zonggua.name,
+              wuxing: meihuaResult.zonggua.wuxing,
+              upper: meihuaResult.zonggua.upper,
+              lower: meihuaResult.zonggua.lower,
+              upperGuaName: meihuaResult.zonggua.upperGuaName,
+              lowerGuaName: meihuaResult.zonggua.lowerGuaName,
+            },
+            ti: meihuaResult.ti,
+            yong: meihuaResult.yong,
+            relationship: meihuaResult.relationship,
+          },
+          tarot: tarotResult.cards,
+          dice: {
+            planet: diceResult.planet,
+            zodiac: diceResult.zodiac,
+            house: diceResult.house,
+            interpretation: diceResult.interpretation,
+          },
+          scores,
+          fromCache: false,
+          cachedAt: timestamp,
+        };
       }
 
-      // 使用当前时间戳生成占卜结果
-      const timestamp = Date.now();
+      // 2. 查询价格缓存
+      const cachedPrice = await getPriceCache(contractAddress);
+      const now = Date.now();
+      const isPriceExpired = cachedPrice && cachedPrice.expiresAt && cachedPrice.expiresAt.getTime() < now;
 
-      // 生成各种占卜结果
-      const liuyaoResult = generateLiuYao(timestamp);
-      const meihuaResult = generateMeihua(timestamp);
-      const tarotResult = generateTarot(timestamp);
-      const diceResult = generateAstroDice(timestamp);
+      let priceData: any = null;
 
-      // 计算综合评分
-      const scores = calculateTotalScore(
-        liuyaoResult.score,
-        meihuaResult.score,
-        tarotResult.score,
-        diceResult.score
-      );
+      if (cachedPrice && !isPriceExpired) {
+        // 价格缓存有效，直接使用
+        priceData = {
+          currentPrice: cachedPrice.currentPrice,
+          priceChange24h: cachedPrice.priceChange24h,
+          priceHistory: cachedPrice.priceHistory ? JSON.parse(cachedPrice.priceHistory) : null,
+          volume24h: cachedPrice.volume24h,
+          marketCap: cachedPrice.marketCap,
+          liquidity: cachedPrice.liquidity,
+          fromCache: true,
+          cachedAt: cachedPrice.updatedAt?.getTime() || now,
+          dataAge: formatTimeAgo(cachedPrice.updatedAt || new Date()),
+        };
+      } else {
+        // 价格缓存过期或不存在，调用API
+        try {
+          const tokenInfo = await getTokenInfo(contractAddress);
+          if (tokenInfo) {
+            // 保存/更新价格缓存
+            const expiresAt = new Date(now + 24 * 60 * 60 * 1000); // 24小时后过期
+            await upsertPriceCache({
+              contractAddress,
+              currentPrice: tokenInfo.price?.toString() || null,
+              priceChange24h: tokenInfo.price_change_24h?.toString() || null,
+              priceHistory: null, // DexScreener不提供历史数据，需要单独获取
+              volume24h: tokenInfo.volume_24h?.toString() || null,
+              marketCap: tokenInfo.market_cap?.toString() || null,
+              liquidity: tokenInfo.liquidity?.toString() || null,
+              dataSource: "DexScreener",
+              expiresAt,
+            });
+
+            priceData = {
+              currentPrice: tokenInfo.price,
+              priceChange24h: tokenInfo.price_change_24h,
+              priceHistory: null, // DexScreener不提供历史数据
+              volume24h: tokenInfo.volume_24h,
+              marketCap: tokenInfo.market_cap,
+              liquidity: tokenInfo.liquidity,
+              fromCache: false,
+              cachedAt: now,
+              dataAge: "刚刚",
+            };
+          }
+        } catch (error) {
+          console.error("[Price API Error]", error);
+          // API失败，降级使用过期缓存
+          if (cachedPrice) {
+            priceData = {
+              currentPrice: cachedPrice.currentPrice,
+              priceChange24h: cachedPrice.priceChange24h,
+              priceHistory: cachedPrice.priceHistory ? JSON.parse(cachedPrice.priceHistory) : null,
+              volume24h: cachedPrice.volume24h,
+              marketCap: cachedPrice.marketCap,
+              liquidity: cachedPrice.liquidity,
+              fromCache: true,
+              cachedAt: cachedPrice.updatedAt?.getTime() || now,
+              dataAge: formatTimeAgo(cachedPrice.updatedAt || new Date()),
+              warning: "API暂时不可用，展示历史数据",
+            };
+          }
+        }
+      }
+
+      // 获取代币信息（用于显示）
+      let tokenInfo = null;
+      try {
+        tokenInfo = await getTokenInfo(contractAddress);
+      } catch (error) {
+        // 如果是缓存数据，使用缓存中的代币信息
+        if (cachedDivination) {
+          tokenInfo = {
+            symbol: cachedDivination.tokenSymbol,
+            name: cachedDivination.tokenName,
+            contractAddress,
+          };
+        }
+      }
 
       // 返回完整报告
       return {
         token_info: tokenInfo,
-        liuyao: {
-          bengua: {
-            name: liuyaoResult.bengua.name,
-            lines: liuyaoResult.bengua.lines,
-          },
-          biangua: liuyaoResult.biangua
-            ? {
-                name: liuyaoResult.biangua.name,
-                lines: liuyaoResult.biangua.lines,
-              }
-            : null,
-          ganzhi: liuyaoResult.ganzhi,
-          jieqi: liuyaoResult.jieqi,
-          kongwang: liuyaoResult.kongwang,
-          lunarDate: liuyaoResult.lunarDate,
-        },
-        meihua: {
-          bengua: {
-            name: meihuaResult.bengua.name,
-            wuxing: meihuaResult.bengua.wuxing,
-            upper: meihuaResult.bengua.upper,
-            lower: meihuaResult.bengua.lower,
-            upperGuaName: meihuaResult.bengua.upperGuaName,
-            lowerGuaName: meihuaResult.bengua.lowerGuaName,
-          },
-          hugua: {
-            name: meihuaResult.hugua.name,
-            wuxing: meihuaResult.hugua.wuxing,
-            upper: meihuaResult.hugua.upper,
-            lower: meihuaResult.hugua.lower,
-            upperGuaName: meihuaResult.hugua.upperGuaName,
-            lowerGuaName: meihuaResult.hugua.lowerGuaName,
-          },
-          biangua: {
-            name: meihuaResult.biangua.name,
-            wuxing: meihuaResult.biangua.wuxing,
-            upper: meihuaResult.biangua.upper,
-            lower: meihuaResult.biangua.lower,
-            upperGuaName: meihuaResult.biangua.upperGuaName,
-            lowerGuaName: meihuaResult.biangua.lowerGuaName,
-          },
-          cuogua: {
-            name: meihuaResult.cuogua.name,
-            wuxing: meihuaResult.cuogua.wuxing,
-            upper: meihuaResult.cuogua.upper,
-            lower: meihuaResult.cuogua.lower,
-            upperGuaName: meihuaResult.cuogua.upperGuaName,
-            lowerGuaName: meihuaResult.cuogua.lowerGuaName,
-          },
-          zonggua: {
-            name: meihuaResult.zonggua.name,
-            wuxing: meihuaResult.zonggua.wuxing,
-            upper: meihuaResult.zonggua.upper,
-            lower: meihuaResult.zonggua.lower,
-            upperGuaName: meihuaResult.zonggua.upperGuaName,
-            lowerGuaName: meihuaResult.zonggua.lowerGuaName,
-          },
-          ti: meihuaResult.ti,
-          yong: meihuaResult.yong,
-          relationship: meihuaResult.relationship,
-        },
-        tarot: tarotResult.cards,
-        dice: {
-          planet: diceResult.planet,
-          zodiac: diceResult.zodiac,
-          house: diceResult.house,
-          interpretation: diceResult.interpretation,
-        },
-        scores,
-        timestamp,
+        ...divinationData,
+        priceData,
+        queryCount,
+        timestamp: divinationData.cachedAt,
       };
     }),
+
+  /**
+   * 获取热门代币列表
+   */
+  getHotTokens: publicProcedure.query(async () => {
+    const hotTokens = await getHotTokens(10);
+
+    // 批量查询价格缓存
+    const tokensWithPrice = await Promise.all(
+      hotTokens.map(async (token) => {
+        const cachedPrice = await getPriceCache(token.contractAddress);
+
+        return {
+          contractAddress: token.contractAddress,
+          tokenSymbol: token.tokenSymbol,
+          tokenName: token.tokenName,
+          queryCount: token.queryCount,
+          finalScore: token.finalScore,
+          rating: token.rating,
+          priceData: cachedPrice
+            ? {
+                currentPrice: cachedPrice.currentPrice,
+                priceChange24h: cachedPrice.priceChange24h,
+                priceHistory: cachedPrice.priceHistory ? JSON.parse(cachedPrice.priceHistory) : null,
+                fromCache: true,
+                cachedAt: cachedPrice.updatedAt?.getTime() || Date.now(),
+                dataAge: formatTimeAgo(cachedPrice.updatedAt || new Date()),
+              }
+            : null,
+        };
+      })
+    );
+
+    return tokensWithPrice;
+  }),
 
   /**
    * 仅生成六爻排盘
