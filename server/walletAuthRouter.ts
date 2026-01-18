@@ -62,7 +62,7 @@ export const walletAuthRouter = router({
       walletAddress: z.string(),
       chainType: z.enum(['evm', 'solana']),
     }))
-    .query(async ({ input }) => {
+    .mutation(async ({ input }) => {
       const nonce = generateNonce();
       const message = `Sign this message to login to Luckyscan:\n\nNonce: ${nonce}\nTimestamp: ${Date.now()}`;
       

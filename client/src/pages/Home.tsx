@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { motion } from "framer-motion";
-import { Search, Sparkles, Zap, Eye, Dice6, History as HistoryIcon } from "lucide-react";
+import { Search, Sparkles, Zap, Eye, Dice6, History as HistoryIcon, Wallet } from "lucide-react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,7 @@ import ReportDialogV2 from "@/components/ReportDialogV2";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
 import MiniPriceChart from "@/components/MiniPriceChart";
+import { WalletConnectButton } from "@/components/WalletConnectButton";
 
 export default function Home() {
   // The userAuth hooks provides authentication state
@@ -131,6 +132,15 @@ export default function Home() {
                   <HistoryIcon className="w-4 h-4" />
                   历史记录
                 </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setLocation("/wallet")}
+                  className="text-muted-foreground hover:text-white gap-2"
+                >
+                  <Wallet className="w-4 h-4" />
+                  钱包管理
+                </Button>
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-muted-foreground">{user?.name || '用户'}</span>
                   <Button
@@ -144,14 +154,17 @@ export default function Home() {
                 </div>
               </>
             ) : (
-              <Button
-                variant="default"
-                size="sm"
-                onClick={() => window.location.href = getLoginUrl()}
-                className="bg-accent hover:bg-accent/90 text-accent-foreground"
-              >
-                登录
-              </Button>
+              <>
+                <WalletConnectButton />
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={() => window.location.href = getLoginUrl()}
+                  className="bg-accent hover:bg-accent/90 text-accent-foreground"
+                >
+                  登录
+                </Button>
+              </>
             )}
           </div>
         </div>

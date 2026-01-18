@@ -7,6 +7,16 @@ import superjson from "superjson";
 import App from "./App";
 import { getLoginUrl } from "./const";
 import "./index.css";
+import { RainbowKitProvider } from '@rainbow-me/rainbowkit';
+import { WagmiProvider } from 'wagmi';
+import { wagmiConfig } from './lib/wagmi';
+import '@rainbow-me/rainbowkit/styles.css';
+import { WalletProvider } from '@solana/wallet-adapter-react';
+import { WalletModalProvider } from '@solana/wallet-adapter-react-ui';
+import { useSolanaWallets, SOLANA_NETWORK, getSolanaEndpoint } from './lib/solana';
+import '@solana/wallet-adapter-react-ui/styles.css';
+import { useMemo } from 'react';
+import { Toaster } from '@/components/ui/sonner';
 
 const queryClient = new QueryClient();
 
@@ -52,10 +62,28 @@ const trpcClient = trpc.createClient({
   ],
 });
 
-createRoot(document.getElementById("root")!).render(
-  <trpc.Provider client={trpcClient} queryClient={queryClient}>
-    <QueryClientProvider client={queryClient}>
-      <App />
-    </QueryClientProvider>
-  </trpc.Provider>
-);
+function Root() {
+  const solanaWallets = useSolanaWallets();
+  const solanaEndpoint = useMemo(() => getSolanaEndpoint(SOLANA_NETWORK), []);
+
+  return (
+    <trpc.Provider client={trpcClient} queryClient={queryClient}>
+      <QueryClientProvider client={queryClient}>
+        <WagmiProvider config={wagmiConfig}>
+          <QueryClientProvider client={queryClient}>
+            <RainbowKitProvider>
+              <WalletProvider wallets={solanaWallets} autoConnect>
+                <WalletModalProvider>
+                  <App />
+                  <Toaster />
+                </WalletModalProvider>
+              </WalletProvider>
+            </RainbowKitProvider>
+          </QueryClientProvider>
+        </WagmiProvider>
+      </QueryClientProvider>
+    </trpc.Provider>
+  );
+}
+
+createRoot(document.getElementById("root")!).render(<Root />);
