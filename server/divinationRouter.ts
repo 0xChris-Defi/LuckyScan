@@ -12,6 +12,15 @@ import { generateMeihua } from "./divination/meihua";
 import { generateTarot } from "./divination/tarot";
 import { generateAstroDice } from "./divination/dice";
 import { calculateTotalScore } from "./divination/scoring";
+
+// Helper function to get score level
+function getScoreLevel(score: number): string {
+  if (score >= 80) return "大吉";
+  if (score >= 60) return "吉";
+  if (score >= 40) return "中平";
+  if (score >= 20) return "凶";
+  return "大凶";
+}
 import {
   getDivinationCache,
   createDivinationCache,
@@ -75,10 +84,22 @@ export const divinationRouter = router({
           dice: cachedDivination.diceData ? JSON.parse(cachedDivination.diceData) : null,
           scores: {
             individual_scores: {
-              liuyao: { score: cachedDivination.liuyaoScore || 0 },
-              meihua: { score: cachedDivination.meihuaScore || 0 },
-              tarot: { score: cachedDivination.tarotScore || 0 },
-              dice: { score: cachedDivination.diceScore || 0 },
+              liuyao: { 
+                score: cachedDivination.liuyaoScore || 0,
+                level: getScoreLevel(cachedDivination.liuyaoScore || 0)
+              },
+              meihua: { 
+                score: cachedDivination.meihuaScore || 0,
+                level: getScoreLevel(cachedDivination.meihuaScore || 0)
+              },
+              tarot: { 
+                score: cachedDivination.tarotScore || 0,
+                level: getScoreLevel(cachedDivination.tarotScore || 0)
+              },
+              dice: { 
+                score: cachedDivination.diceScore || 0,
+                level: getScoreLevel(cachedDivination.diceScore || 0)
+              },
             },
             total_score: cachedDivination.finalScore || 0,
             level: cachedDivination.rating || "中平",
