@@ -75,7 +75,7 @@ export default function Report() {
             </div>
             <ExportImage
               targetRef={reportRef}
-              filename={`luckyscan-${data.token_info.symbol}`}
+              filename={`LuckyScan-${data.token_info.symbol}`}
               data={data}
             />
           </div>
@@ -240,7 +240,7 @@ export default function Report() {
           className="text-center py-8 border-t border-border/50"
         >
           <p className="text-sm text-muted-foreground">
-            Powered by Luckyscan · 分数仅供参考，不构成投资建议
+            Powered by LuckyScan · 分数仅供参考，不构成投资建议
           </p>
         </motion.div>
       </div>

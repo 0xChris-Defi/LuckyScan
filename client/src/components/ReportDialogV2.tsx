@@ -74,7 +74,7 @@ export default function ReportDialogV2({
       });
 
       const link = document.createElement("a");
-      link.download = `luckyscan-${data?.token_info.symbol}-${Date.now()}.png`;
+      link.download = `LuckyScan-${data?.token_info.symbol}-${Date.now()}.png`;
       link.href = dataUrl;
       link.click();
     } catch (error) {
@@ -184,7 +184,7 @@ export default function ReportDialogV2({
                 {/* 品牌标识 */}
                 <div className="text-center py-4">
                   <span className="text-cyan-400 font-semibold text-lg tracking-wide">
-                    Luckyscan
+                    LuckyScan
                   </span>
                   <p className="text-[10px] text-white/30 mt-1">
                     分数仅供参考，不构成投资

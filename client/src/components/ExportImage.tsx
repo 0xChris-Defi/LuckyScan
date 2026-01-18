@@ -12,7 +12,7 @@ interface ExportImageProps {
   data?: any; // 报告数据，用于生成专门的分享布局
 }
 
-export default function ExportImage({ targetRef, filename = "luckyscan-report", data }: ExportImageProps) {
+export default function ExportImage({ targetRef, filename = "LuckyScan-report", data }: ExportImageProps) {
   const [isExporting, setIsExporting] = useState(false);
   const shareableRef = useRef<HTMLDivElement>(null);
 
@@ -83,7 +83,7 @@ export default function ExportImage({ targetRef, filename = "luckyscan-report", 
       // 使用 Web Share API（如果支持）
       if (navigator.share && navigator.canShare({ files: [file] })) {
         await navigator.share({
-          title: "Luckyscan 占卜分析报告",
+          title: "LuckyScan 占卜分析报告",
           text: "查看我的加密货币玄学分析报告",
           files: [file],
         });

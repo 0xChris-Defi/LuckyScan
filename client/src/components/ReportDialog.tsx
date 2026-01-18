@@ -46,7 +46,7 @@ export function ReportDialog({ open, onOpenChange, data }: ReportDialogProps) {
       });
 
       const link = document.createElement("a");
-      link.download = `luckyscan-${data.token_info.symbol}-${Date.now()}.png`;
+      link.download = `LuckyScan-${data.token_info.symbol}-${Date.now()}.png`;
       link.href = dataUrl;
       link.click();
       toast.success("长图已保存");
@@ -71,7 +71,7 @@ export function ReportDialog({ open, onOpenChange, data }: ReportDialogProps) {
         return fetch(dataUrl).then((res) => res.blob());
       });
 
-      const file = new File([blob], `luckyscan-${data.token_info.symbol}.png`, {
+      const file = new File([blob], `LuckyScan-${data.token_info.symbol}.png`, {
         type: "image/png",
       });
 
@@ -340,7 +340,7 @@ export function ReportDialog({ open, onOpenChange, data }: ReportDialogProps) {
               </p>
               <div className="mt-4">
                 <span className="text-accent font-semibold text-sm tracking-wide">
-                  Luckyscan
+                  LuckyScan
                 </span>
                 <p className="text-xs text-muted-foreground mt-1">
                   分数仅供参考，不构成投资建议

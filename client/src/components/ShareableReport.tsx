@@ -211,7 +211,7 @@ export default function ShareableReport({ data }: ShareableReportProps) {
       <div className="p-8 border-t border-border/50 text-center">
         <div className="flex items-center justify-center gap-2 mb-4">
           <span className="text-3xl">✨</span>
-          <span className="text-2xl font-bold glow-text">Luckyscan</span>
+          <span className="text-2xl font-bold glow-text">LuckyScan</span>
         </div>
         <p className="text-sm text-muted-foreground mb-2">
           加密货币玄学分析平台

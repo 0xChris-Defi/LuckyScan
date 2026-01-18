@@ -36,7 +36,7 @@ export function useWalletAuth() {
       });
 
       // 2. 签名消息
-      const message = `Luckyscan 登录验证\n\n钱包地址: ${evmAddress}\nNonce: ${nonce}\n\n请签名以验证您的钱包所有权。`;
+      const message = `LuckyScan 登录验证\n\n钱包地址: ${evmAddress}\nNonce: ${nonce}\n\n请签名以验证您的钱包所有权。`;
       const signature = await signEvmMessage({ message });
 
       // 3. 验证签名并登录
@@ -48,7 +48,7 @@ export function useWalletAuth() {
       });
 
       if (result.success) {
-        toast.success('登录成功，欢迎使用Luckyscan！');
+        toast.success('登录成功，欢迎使用LuckyScan！');
         // 刷新页面以更新认证状态
         window.location.reload();
       }
@@ -78,7 +78,7 @@ export function useWalletAuth() {
       });
 
       // 2. 签名消息
-      const message = `Luckyscan 登录验证\n\n钱包地址: ${walletAddress}\nNonce: ${nonce}\n\n请签名以验证您的钱包所有权。`;
+      const message = `LuckyScan 登录验证\n\n钱包地址: ${walletAddress}\nNonce: ${nonce}\n\n请签名以验证您的钱包所有权。`;
       const messageBytes = new TextEncoder().encode(message);
       const signatureBytes = await signSolanaMessage(messageBytes);
       const signature = bs58.encode(signatureBytes);
@@ -92,7 +92,7 @@ export function useWalletAuth() {
       });
 
       if (result.success) {
-        toast.success('登录成功，欢迎使用Luckyscan！');
+        toast.success('登录成功，欢迎使用LuckyScan！');
         // 刷新页面以更新认证状态
         window.location.reload();
       }

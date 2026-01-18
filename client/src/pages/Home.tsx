@@ -118,7 +118,7 @@ export default function Home() {
       >
         <div className="container py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="text-2xl font-bold glow-text">✨ Luckyscan</div>
+            <div className="text-2xl font-bold glow-text">✨ LuckyScan</div>
           </div>
           <div className="flex items-center gap-4">
             {isAuthenticated ? (
@@ -162,7 +162,7 @@ export default function Home() {
                   onClick={() => window.location.href = getLoginUrl()}
                   className="bg-accent hover:bg-accent/90 text-accent-foreground"
                 >
-                  登录
+                  邮箱登录
                 </Button>
               </>
             )}
@@ -380,7 +380,7 @@ export default function Home() {
           className="text-center py-8"
         >
           <p className="text-xs text-muted-foreground">
-            © 2024 Luckyscan · Powered by Manus AI
+            © 2024 LuckyScan · 加密货币玄学分析平台
           </p>
         </motion.div>
       </div>
