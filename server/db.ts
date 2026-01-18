@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, divinationCache, InsertDivinationCache, priceCache, InsertPriceCache, userFavorites, InsertUserFavorite } from "../drizzle/schema";
+import { InsertUser, users, divinationCache, InsertDivinationCache, priceCache, InsertPriceCache, userFavorites, InsertUserFavorite, walletAccounts, InsertWalletAccount } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -268,4 +268,139 @@ export async function checkFavorite(userId: number, contractAddress: string): Pr
     .limit(1);
 
   return result.length > 0;
+}
+
+// ==================== 钱包账号相关操作 ====================
+
+/**
+ * 根据钱包地址查找用户
+ */
+export async function getUserByWallet(walletAddress: string, chainType: 'evm' | 'solana') {
+  const db = await getDb();
+  if (!db) return null;
+
+  const [walletAccount] = await db
+    .select()
+    .from(walletAccounts)
+    .where(sql`${walletAccounts.chainType} = ${chainType} AND ${walletAccounts.walletAddress} = ${walletAddress}`)
+    .limit(1);
+
+  if (!walletAccount) return null;
+
+  const [user] = await db
+    .select()
+    .from(users)
+    .where(eq(users.id, walletAccount.userId))
+    .limit(1);
+
+  return user || null;
+}
+
+/**
+ * 创建钱包用户（钱包登录时自动创建用户）
+ */
+export async function createUserFromWallet(data: {
+  walletAddress: string;
+  chainType: 'evm' | 'solana';
+  walletType?: string;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  // 1. 创建用户（使用钱包地址作为openId）
+  const openId = `wallet_${data.chainType}_${data.walletAddress}`;
+  const [insertResult] = await db.insert(users).values({
+    openId,
+    name: `${data.chainType.toUpperCase()} User`,
+    loginMethod: 'wallet',
+  });
+
+  const userId = Number(insertResult.insertId);
+
+  // 2. 绑定钱包
+  await db.insert(walletAccounts).values({
+    userId,
+    chainType: data.chainType,
+    walletAddress: data.walletAddress,
+    walletType: data.walletType,
+    lastLoginAt: new Date(),
+  });
+
+  // 3. 返回用户信息
+  const [user] = await db
+    .select()
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+
+  return user;
+}
+
+/**
+ * 绑定钱包到现有用户
+ */
+export async function bindWalletToUser(userId: number, data: {
+  walletAddress: string;
+  chainType: 'evm' | 'solana';
+  walletType?: string;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  // 检查钱包是否已被绑定
+  const [existing] = await db
+    .select()
+    .from(walletAccounts)
+    .where(sql`${walletAccounts.chainType} = ${data.chainType} AND ${walletAccounts.walletAddress} = ${data.walletAddress}`)
+    .limit(1);
+
+  if (existing) {
+    throw new Error("Wallet already bound to another user");
+  }
+
+  await db.insert(walletAccounts).values({
+    userId,
+    chainType: data.chainType,
+    walletAddress: data.walletAddress,
+    walletType: data.walletType,
+    lastLoginAt: new Date(),
+  });
+}
+
+/**
+ * 解绑钱包
+ */
+export async function unbindWallet(userId: number, walletAddress: string, chainType: 'evm' | 'solana') {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db
+    .delete(walletAccounts)
+    .where(sql`${walletAccounts.userId} = ${userId} AND ${walletAccounts.chainType} = ${chainType} AND ${walletAccounts.walletAddress} = ${walletAddress}`);
+}
+
+/**
+ * 获取用户绑定的所有钱包
+ */
+export async function getUserWallets(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+
+  return await db
+    .select()
+    .from(walletAccounts)
+    .where(eq(walletAccounts.userId, userId));
+}
+
+/**
+ * 更新钱包最后登录时间
+ */
+export async function updateWalletLoginTime(walletAddress: string, chainType: 'evm' | 'solana') {
+  const db = await getDb();
+  if (!db) return;
+
+  await db
+    .update(walletAccounts)
+    .set({ lastLoginAt: new Date() })
+    .where(sql`${walletAccounts.chainType} = ${chainType} AND ${walletAccounts.walletAddress} = ${walletAddress}`);
 }

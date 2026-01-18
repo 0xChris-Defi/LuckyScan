@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, unique } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, unique, index } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -155,3 +155,31 @@ export const userFavorites = mysqlTable("user_favorites", {
 
 export type UserFavorite = typeof userFavorites.$inferSelect;
 export type InsertUserFavorite = typeof userFavorites.$inferInsert;
+
+/**
+ * 钱包账号绑定表
+ * 存储用户绑定的Web3钱包地址
+ */
+export const walletAccounts = mysqlTable("wallet_accounts", {
+  id: int("id").autoincrement().primaryKey(),
+  /** 用户ID */
+  userId: int("userId").notNull(),
+  /** 链类型（EVM或Solana） */
+  chainType: mysqlEnum("chainType", ["evm", "solana"]).notNull(),
+  /** 钱包地址 */
+  walletAddress: varchar("walletAddress", { length: 255 }).notNull(),
+  /** 钱包类型（metamask, phantom, walletconnect等） */
+  walletType: varchar("walletType", { length: 50 }),
+  /** 创建时间 */
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  /** 最后登录时间 */
+  lastLoginAt: timestamp("lastLoginAt"),
+}, (table) => ({
+  // 唯一索引：同一个钱包地址只能绑定一个用户
+  uniqueWallet: unique().on(table.chainType, table.walletAddress),
+  // 用户ID索引
+  userIdIdx: index("userIdIdx").on(table.userId),
+}));
+
+export type WalletAccount = typeof walletAccounts.$inferSelect;
+export type InsertWalletAccount = typeof walletAccounts.$inferInsert;

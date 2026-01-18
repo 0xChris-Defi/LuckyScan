@@ -427,3 +427,49 @@
 - [x] 测试不同代币的K线图显示效果（成功，波动明显）
 - [x] 验证数据加载性能（正常）
 - [x] 保存检查点
+
+## 新功能：Web3钱包登录（RainbowKit + Solana Wallet Adapter）
+
+### 阶段一：基础架构搭建和数据库设计
+- [x] 安装RainbowKit相关依赖（@rainbow-me/rainbowkit、wagmi、viem）
+- [x] 安装Solana Wallet Adapter相关依赖
+- [ ] 获取WalletConnect Project ID（开发阶段可用默认值）
+- [x] 创建wallet_accounts表（钱包账号绑定）
+- [x] 运行数据库迁移
+
+###### 阶段二：后端API实现签名验证
+- [x] 实现getWalletNonce接口（生成登录nonce）
+- [x] 实现walletLogin接口（EVM签名验证）
+- [x] 实现walletLogin接口（Solana签名验证）
+- [x] 实现bindWallet接口（绑定钱包）
+- [x] 实现unbindWallet接口（解绑钱包）
+- [x] 实现getUserWallets接口（获取用户钱包列表）
+- [x] 添加nonce管理机制（防重放攻击）（防重放攻击）
+
+### 阶段三：EVM钱包集成RainbowKit
+- [ ] 配置RainbowKit Provider
+- [ ] 自定义RainbowKit主题匹配Luckyscan风格
+- [ ] 实现钱包连接后的自动登录流程
+- [ ] 处理钱包切换和断开连接
+- [ ] 添加EVM钱包登录按钮到登录页面
+
+### 阶段四：Solana钱包集成
+- [ ] 配置Solana Wallet Adapter Provider
+- [ ] 实现Solana钱包登录流程
+- [ ] 添加Solana钱包登录按钮到登录页面
+- [ ] 统一EVM和Solana的登录UI
+
+### 阶段五：用户体验优化和钱包管理
+- [ ] 在设置页面添加钱包管理功能
+- [ ] 显示已绑定钱包列表
+- [ ] 实现钱包绑定功能
+- [ ] 实现钱包解绑功能
+- [ ] 优化错误处理和用户提示
+- [ ] 添加钱包未安装检测和引导
+
+### 阶段六：测试验证
+- [ ] 单元测试（签名验证逻辑）
+- [ ] 集成测试（MetaMask登录流程）
+- [ ] 集成测试（Phantom登录流程）
+- [ ] 移动端测试（WalletConnect）
+- [ ] 保存检查点
