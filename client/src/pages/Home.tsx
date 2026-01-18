@@ -211,14 +211,17 @@ export default function Home() {
               {hotTokensData && hotTokensData.length ? '🔥 热门代币' : '📊 示例代币'}
             </h3>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 max-w-4xl mx-auto">
-              {hotTokensData && hotTokensData.length ? (
+               {hotTokensData && hotTokensData.length > 0 ? (
                 hotTokensData.map((token) => (
                   <TokenCard
                     key={token.contractAddress}
                     token={token}
                     onClick={() => {
-                      setCa(token.contractAddress);
-                      setSearchAddress(token.contractAddress);
+                      setDialogOpen(false); // 关闭弹窗
+                      setCa(token.contractAddress); // 更新输入框
+                      setTimeout(() => {
+                        setSearchAddress(token.contractAddress); // 延迟触发查询
+                      }, 100);
                     }}
                   />
                 ))
@@ -391,10 +394,11 @@ interface TokenCardProps {
 }
 
 function TokenCard({ token, onClick }: TokenCardProps) {
-  // 解析价格历史数据
-  const priceHistory = token.priceData?.priceHistory 
-    ? JSON.parse(token.priceData.priceHistory) 
-    : null;
+  // 获取价格历史数据（用于K线图）
+  const { data: priceHistoryData } = trpc.history.getTokenPriceHistory.useQuery(
+    { contractAddress: token.contractAddress },
+    { staleTime: 5 * 60 * 1000, enabled: !!token.contractAddress } // 5分钟缓存
+  );
 
   return (
     <button
@@ -414,9 +418,9 @@ function TokenCard({ token, onClick }: TokenCardProps) {
       </div>
 
       {/* 价格趋势图 */}
-      {priceHistory && priceHistory.prices && priceHistory.prices.length > 0 ? (
+      {priceHistoryData?.prices && priceHistoryData.prices.length > 0 ? (
         <div>
-          <MiniPriceChart prices={priceHistory.prices} width={140} height={50} />
+          <MiniPriceChart prices={priceHistoryData.prices} width={140} height={50} />
           {/* 价格信息 */}
           <div className="flex items-center justify-between mt-1">
             <div className="text-[10px] text-muted-foreground">
