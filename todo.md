@@ -543,3 +543,58 @@
 - [x] 测试登出功能
 - [x] 测试连接钱包按钮显示（未登录状态）
 - [ ] 保存检查点
+
+## 钱包登录系统重构（2026-01-18）
+
+### Phase 1: 更新开发文档
+- [x] 创建完整的系统设计文档
+- [x] 确认用户功能模块设计
+- [x] 更新文档补充用户功能入口设计
+
+### Phase 2: 清理Solana相关代码
+- [x] 删除 client/src/lib/solana.ts
+- [x] 删除 client/src/hooks/useWalletAuth.ts
+- [x] 删除 client/src/components/WalletConnectButton.tsx
+- [x] 删除 server/walletAuthRouter.ts
+- [x] 保留 server/db.ts 中的钱包函数（通用性）
+- [x] 数据库备份
+- [x] 创建 wallet_nonces 表
+- [x] 移除 main.tsx 中的Solana Provider
+- [x] 移除 Home.tsx 中的旧组件引用
+- [x] 暂时删除 WalletManagement.tsx（Phase 4重建）
+- [x] 重启服务器清除缓存
+
+### Phase 3: 重写后端API
+- [ ] 创建简化版 server/walletAuth.ts
+- [ ] 实现 getNonce(address) API
+- [ ] 实现 login(address, signature, message) API
+- [ ] 实现签名验证逻辑（viem）
+- [ ] 单元测试
+
+### Phase 4: 重写前端组件
+- [ ] 创建 client/src/hooks/useWalletLogin.ts
+- [ ] 创建 client/src/components/Navbar.tsx
+- [ ] 更新 client/src/pages/Home.tsx 使用新Navbar
+- [ ] 简化 client/src/lib/wagmi.ts 配置
+- [ ] 测试钱包连接和签名登录流程
+
+### Phase 5: 实现收藏夹功能
+- [ ] 创建 favorites 数据库表
+- [ ] 实现后端API（添加/删除/查询收藏）
+- [ ] 创建 client/src/pages/Favorites.tsx
+- [ ] 在报告页面添加收藏按钮
+- [ ] 添加路由
+
+### Phase 6: 实现个人设置功能
+- [ ] 实现后端API（更新用户名称）
+- [ ] 创建 client/src/pages/Settings.tsx
+- [ ] 显示用户信息（钱包地址、注册时间等）
+- [ ] 实现修改显示名称功能
+- [ ] 添加路由
+
+### Phase 7: 测试和交付
+- [ ] 测试完整登录流程
+- [ ] 测试收藏夹功能
+- [ ] 测试个人设置功能
+- [ ] 测试移动端体验
+- [ ] 保存检查点

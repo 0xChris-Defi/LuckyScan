@@ -183,3 +183,27 @@ export const walletAccounts = mysqlTable("wallet_accounts", {
 
 export type WalletAccount = typeof walletAccounts.$inferSelect;
 export type InsertWalletAccount = typeof walletAccounts.$inferInsert;
+
+/**
+ * 钱包签名 Nonce 临时表
+ * 用于防重放攻击，存储签名时使用的临时nonce
+ */
+export const walletNonces = mysqlTable("wallet_nonces", {
+  id: int("id").autoincrement().primaryKey(),
+  /** 钱包地址 */
+  walletAddress: varchar("walletAddress", { length: 255 }).notNull(),
+  /** 随机Nonce字符串 */
+  nonce: varchar("nonce", { length: 64 }).notNull(),
+  /** 过期时间（5分钟后） */
+  expiresAt: timestamp("expiresAt").notNull(),
+  /** 创建时间 */
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  // 索引：根据钱包地址和nonce查询
+  walletNonceIdx: index("walletNonceIdx").on(table.walletAddress, table.nonce),
+  // 索引：根据过期时间清理
+  expiresIdx: index("expiresIdx").on(table.expiresAt),
+}));
+
+export type WalletNonce = typeof walletNonces.$inferSelect;
+export type InsertWalletNonce = typeof walletNonces.$inferInsert;

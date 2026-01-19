@@ -7,18 +7,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import ReportDialogV2 from "@/components/ReportDialogV2";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { useWalletAuth } from "@/hooks/useWalletAuth";
+
 import { getLoginUrl } from "@/const";
 import MiniPriceChart from "@/components/MiniPriceChart";
-import { WalletConnectButton } from "@/components/WalletConnectButton";
+
 
 export default function Home() {
   // The u  // The userAuth hooks provides authentication state
   // To implement login/logout functionality, simply call logout() or redirect to getLoginUrl()
   let { user, loading, error, isAuthenticated, logout } = useAuth();
   
-  // Wallet authentication hook - handles automatic sign-in after wallet connection
-  const { isLoggingIn } = useWalletAuth();
+
   const [, setLocation] = useLocation();
 
    const [ca, setCa] = useState("");
@@ -125,7 +124,7 @@ export default function Home() {
             <div className="text-2xl font-bold glow-text">✨ LuckyScan</div>
           </div>
           <div className="flex items-center gap-4">
-            <WalletConnectButton />
+            {/* WalletConnectButton will be recreated in Phase 4 */}
           </div>
         </div>
       </motion.nav>
