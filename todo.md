@@ -706,3 +706,38 @@
 - [ ] 测试移动端OAuth体验
 - [ ] 编写单元测试
 - [ ] 保存检查点
+
+
+## 新功能：统一登录模块（2026-01-20）
+
+### Phase 1: 后端API开发
+- [x] 实现auth.getOAuthAccounts接口（获取用户绑定的OAuth账号）
+- [x] 实现auth.unbindOAuth接口（解绑OAuth账号）
+- [ ] 扩展auth.me接口返回avatarUrl和oauthAccounts
+
+### Phase 2: LoginDialog登录方式选择弹窗
+- [x] 创建LoginDialog.tsx组件
+- [x] 实现钱包登录选项（集成RainbowKit）
+- [x] 实现Google登录选项（重定向到/auth/google）
+- [x] 实现X登录选项（重定向到/auth/twitter）
+- [x] 添加弹窗动画和样式
+
+### Phase 3: UserProfileButton用户资料栏
+- [x] 创建UserProfileButton.tsx组件
+- [x] 实现用户头像显示（OAuth头像/钱包Identicon/默认头像）
+- [x] 实现用户名显示（displayName/OAuth name/钱包地址）
+- [x] 实现下拉菜单（个人信息、快捷导航、已绑定账号、登出）
+- [x] 实现绑定账号状态显示
+- [x] 实现登出功能（根据登录方式调用不同API）
+
+### Phase 4: 页面集成
+- [x] 在Home.tsx替换现有登录按钮为统一登录模块
+- [ ] 测试三种登录方式
+- [ ] 测试登出功能
+- [ ] 移动端适配
+
+### Phase 5: 用户体验优化
+- [ ] 添加登录loading状态
+- [ ] 添加登录成功toast提示
+- [ ] 添加错误处理和重试机制
+- [ ] 优化动画效果

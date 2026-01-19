@@ -1,7 +1,11 @@
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router } from "./_core/trpc";
+import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import { z } from "zod";
+import { eq, and } from "drizzle-orm";
+import { getDb } from "./db";
+import { oauthAccounts } from "../drizzle/schema";
 import { divinationRouter } from "./divinationRouter";
 import { historyRouter } from "./historyRouter";
 import { favoritesRouter } from "./favoritesRouter";
@@ -25,6 +29,49 @@ export const appRouter = router({
         success: true,
       } as const;
     }),
+    
+    // 获取当前用户绑定的OAuth账号
+    getOAuthAccounts: protectedProcedure.query(async ({ ctx }) => {
+      const db = await getDb();
+      if (!db) return [];
+      
+      const accounts = await db
+        .select({
+          provider: oauthAccounts.provider,
+          email: oauthAccounts.email,
+          name: oauthAccounts.name,
+          avatarUrl: oauthAccounts.avatarUrl,
+        })
+        .from(oauthAccounts)
+        .where(eq(oauthAccounts.userId, ctx.user.id));
+      
+      return accounts;
+    }),
+    
+    // 解绑OAuth账号
+    unbindOAuth: protectedProcedure
+      .input(
+        z.object({
+          provider: z.enum(["google", "twitter"]),
+        })
+      )
+      .mutation(async ({ ctx, input }) => {
+        const db = await getDb();
+        if (!db) {
+          throw new Error("Database not available");
+        }
+        
+        await db
+          .delete(oauthAccounts)
+          .where(
+            and(
+              eq(oauthAccounts.userId, ctx.user.id),
+              eq(oauthAccounts.provider, input.provider)
+            )
+          );
+        
+        return { success: true };
+      }),
   }),
 
   // TODO: add feature routers here, e.g.
