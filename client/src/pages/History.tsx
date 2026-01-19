@@ -5,7 +5,7 @@ import { Clock, Trash2, ChevronLeft, BarChart3, List, Check, Search, Filter, Arr
 import { Button } from "@/components/ui/button";
 import ReportDialogV2 from "@/components/ReportDialogV2";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { getLoginUrl } from "@/const";
+
 import { useLocation } from "wouter";
 import type { DivinationReport } from "@shared/divination-types";
 import {

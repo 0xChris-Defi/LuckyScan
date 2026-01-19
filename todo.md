@@ -598,3 +598,16 @@
 - [ ] 测试个人设置功能
 - [ ] 测试移动端体验
 - [ ] 保存检查点
+
+## 用户反馈修复（2026-01-19）
+
+### 移除邮箱和Manus OAuth登录
+- [x] 删除ManusDialog组件
+- [x] 移除getLoginUrl相关代码（const.ts, main.tsx, useAuth.ts, DashboardLayout.tsx, History.tsx, Home.tsx）
+- [x] 更新main.tsx中的OAuth错误处理（改为console.warn）
+- [x] 重启服务器清除缓存
+
+### 添加钱包登录入口
+- [ ] 在Home.tsx导航栏添加"Connect Wallet"按钮
+- [ ] 实现RainbowKit ConnectButton集成
+- [ ] 测试钱包连接功能

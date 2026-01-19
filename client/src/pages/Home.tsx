@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import ReportDialogV2 from "@/components/ReportDialogV2";
 import { useAuth } from "@/_core/hooks/useAuth";
 
-import { getLoginUrl } from "@/const";
+
 import MiniPriceChart from "@/components/MiniPriceChart";
 
 
