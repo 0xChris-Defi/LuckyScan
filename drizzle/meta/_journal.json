@@ -50,6 +50,13 @@
       "when": 1768841539198,
       "tag": "0006_omniscient_frank_castle",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "5",
+      "when": 1768843308213,
+      "tag": "0007_hard_logan",
+      "breakpoints": true
     }
   ]
 }

@@ -213,3 +213,39 @@ export const walletNonces = mysqlTable("wallet_nonces", {
 
 export type WalletNonce = typeof walletNonces.$inferSelect;
 export type InsertWalletNonce = typeof walletNonces.$inferInsert;
+
+/**
+ * OAuth账号绑定表
+ * 存储用户绑定的第三方OAuth账号（Google、X等）
+ */
+export const oauthAccounts = mysqlTable("oauth_accounts", {
+  id: int("id").autoincrement().primaryKey(),
+  /** 用户ID */
+  userId: int("userId").notNull(),
+  /** OAuth提供商（google, twitter） */
+  provider: mysqlEnum("provider", ["google", "twitter"]).notNull(),
+  /** OAuth提供商的用户ID */
+  providerId: varchar("providerId", { length: 255 }).notNull(),
+  /** 邮箱地址 */
+  email: varchar("email", { length: 320 }),
+  /** 用户名称 */
+  name: varchar("name", { length: 255 }),
+  /** 头像URL */
+  avatarUrl: text("avatarUrl"),
+  /** Access Token（加密存储） */
+  accessToken: text("accessToken"),
+  /** Refresh Token（加密存储） */
+  refreshToken: text("refreshToken"),
+  /** 创建时间 */
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  /** 最后更新时间 */
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  // 唯一索引：同一个OAuth账号只能绑定一个用户
+  uniqueProviderAccount: unique().on(table.provider, table.providerId),
+  // 用户ID索引
+  userIdIdx: index("userIdIdx_oauth").on(table.userId),
+}));
+
+export type OAuthAccount = typeof oauthAccounts.$inferSelect;
+export type InsertOAuthAccount = typeof oauthAccounts.$inferInsert;

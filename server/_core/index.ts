@@ -2,11 +2,14 @@ import "dotenv/config";
 import express from "express";
 import { createServer } from "http";
 import net from "net";
+import session from "express-session";
+import passport from "passport";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
+import oauthRouter from "../oauthRouter";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -33,7 +36,29 @@ async function startServer() {
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
-  // OAuth callback under /api/oauth/callback
+  
+  // Session configuration for Passport.js OAuth
+  app.use(
+    session({
+      secret: process.env.SESSION_SECRET || "luckyscan-oauth-secret-change-in-production",
+      resave: false,
+      saveUninitialized: false,
+      cookie: {
+        secure: process.env.NODE_ENV === "production",
+        httpOnly: true,
+        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+      },
+    })
+  );
+  
+  // Initialize Passport.js
+  app.use(passport.initialize());
+  app.use(passport.session());
+  
+  // OAuth routes (Google, Twitter)
+  app.use("/auth", oauthRouter);
+  
+  // Manus OAuth callback under /api/oauth/callback
   registerOAuthRoutes(app);
   // tRPC API
   app.use(

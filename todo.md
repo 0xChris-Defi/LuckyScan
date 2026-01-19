@@ -655,3 +655,54 @@
 - [ ] 测试所有功能完整流程
 - [ ] 检查移动端适配
 - [ ] 保存最终检查点
+
+## 新功能：集成Google OAuth和X (Twitter) OAuth登录（2026-01-20）
+
+### Phase 1: 技术方案设计
+- [x] 研究OAuth 2.0标准流程
+- [x] 设计数据库schema（oauth_accounts表）
+- [x] 设计后端API架构（auth/google/callback, auth/twitter/callback）
+- [x] 设计前端UI（登录按钮布局）
+- [x] 创建技术方案文档
+
+### Phase 2: 数据库设计
+- [x] 创建oauth_accounts表（provider, providerId, email, name, avatar）
+- [x] 更新users表schema（添加email字段）
+- [x] 添加唯一索引（provider + providerId）
+- [x] 运行数据库迁移
+
+### Phase 3: 后端Google OAuth实现
+- [x] 安装passport.js和passport-google-oauth20
+- [x] 配置Google OAuth策略
+- [x] 实现/auth/google路由（重定向到Google）
+- [x] 实现/auth/google/callback路由（处理回调）
+- [x] 实现用户创建/绑定逻辑
+- [x] 添加session管理
+
+### Phase 4: 后端X (Twitter) OAuth实现
+- [x] 安装passport-twitter
+- [x] 配置Twitter OAuth策略
+- [x] 实现/auth/twitter路由（重定向到Twitter）
+- [x] 实现/auth/twitter/callback路由（处理回调）
+- [x] 实现用户创建/绑定逻辑
+
+### Phase 5: 前端OAuth登录UI
+- [x] 在Home.tsx导航栏添加"Login with Google"按钮
+- [x] 在Home.tsx导航栏添加"Login with X"按钮
+- [x] 优化登录按钮布局（钱包登录 + OAuth登录）
+- [ ] 添加OAuth登录的loading状态
+- [ ] 添加OAuth登录的错误处理
+
+### Phase 6: 账号绑定功能
+- [ ] 在Settings页面添加"绑定Google账号"功能
+- [ ] 在Settings页面添加"绑定X账号"功能
+- [ ] 显示已绑定的OAuth账号列表
+- [ ] 实现解绑功能
+
+### Phase 7: 测试和优化
+- [ ] 测试Google OAuth登录流程
+- [ ] 测试X OAuth登录流程
+- [ ] 测试账号绑定/解绑功能
+- [ ] 测试移动端OAuth体验
+- [ ] 编写单元测试
+- [ ] 保存检查点
