@@ -611,3 +611,47 @@
 - [ ] 在Home.tsx导航栏添加"Connect Wallet"按钮
 - [ ] 实现RainbowKit ConnectButton集成
 - [ ] 测试钱包连接功能
+
+## RainbowKit钱包登录系统实现（2026-01-19）
+
+### Phase 1: 后端钱包认证API
+- [x] 创建 server/walletAuth.ts（简化版）
+- [x] 实现 getNonce API（生成随机nonce）
+- [x] 实现 login API（验证签名并创建session）
+- [x] 实现 logout API（清除session）
+- [x] 更新users表schema（添加walletAddress、displayName、lastLoginAt）
+- [x] 推送数据库变更（pnpm db:push）
+- [x] 在 server/routers.ts 中注册walletAuth路由
+- [ ] 编写单元测试
+
+### Phase 2: 前端钱包登录组件
+- [ ] 创建 client/src/hooks/useWalletLogin.ts
+- [ ] 创建 client/src/components/Navbar.tsx（包含RainbowKit ConnectButton）
+- [ ] 在 Home.tsx 中使用Navbar组件
+- [ ] 实现自动签名登录流程
+- [ ] 添加loading和错误状态提示
+
+### Phase 3: 测试钱包登录
+- [ ] 测试连接钱包流程
+- [ ] 测试签名登录流程
+- [ ] 测试登出功能
+- [ ] 测试用户菜单显示
+- [ ] 保存检查点
+
+### Phase 4: 收藏夹功能
+- [ ] 创建后端API（addFavorite, removeFavorite, getFavorites）
+- [ ] 在报告页面添加"收藏"按钮
+- [ ] 创建 /favorites 页面显示收藏列表
+- [ ] 在用户菜单添加"我的收藏"入口
+
+### Phase 5: 个人设置页面
+- [ ] 创建 /settings 页面
+- [ ] 显示用户信息（钱包地址、注册时间）
+- [ ] 实现修改显示名称功能
+- [ ] 添加偏好设置（默认占卜方法）
+- [ ] 在用户菜单添加"个人设置"入口
+
+### Phase 6: 最终测试
+- [ ] 测试所有功能完整流程
+- [ ] 检查移动端适配
+- [ ] 保存最终检查点

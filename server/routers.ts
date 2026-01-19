@@ -5,6 +5,7 @@ import { publicProcedure, router } from "./_core/trpc";
 import { divinationRouter } from "./divinationRouter";
 import { historyRouter } from "./historyRouter";
 import { favoritesRouter } from "./favoritesRouter";
+import { walletAuthRouter } from "./walletAuth";
 
 
 export const appRouter = router({
@@ -13,6 +14,7 @@ export const appRouter = router({
   divination: divinationRouter,
   history: historyRouter,
   favorites: favoritesRouter,
+  walletAuth: walletAuthRouter,
 
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
