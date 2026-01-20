@@ -46,13 +46,23 @@ export default function MiniPriceChart({
       return { x, y, price };
     });
 
-    // 生成SVG路径字符串
-    const pathData = points
-      .map((point, index) => {
-        const command = index === 0 ? 'M' : 'L';
-        return `${command} ${point.x},${point.y}`;
-      })
-      .join(' ');
+    // 生成SVG路径字符串（使用贝塞尔曲线平滑）
+    let pathData = `M ${points[0].x},${points[0].y}`;
+    
+    for (let i = 0; i < points.length - 1; i++) {
+      const current = points[i];
+      const next = points[i + 1];
+      
+      // 计算控制点（使用Catmull-Rom样条曲线的简化版本）
+      const tension = 0.3; // 张力系数，越小越平滑
+      const cp1x = current.x + (next.x - current.x) * tension;
+      const cp1y = current.y;
+      const cp2x = next.x - (next.x - current.x) * tension;
+      const cp2y = next.y;
+      
+      // 使用三次贝塞尔曲线
+      pathData += ` C ${cp1x},${cp1y} ${cp2x},${cp2y} ${next.x},${next.y}`;
+    }
 
     return {
       pathData,
