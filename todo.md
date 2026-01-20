@@ -855,3 +855,15 @@
 - [x] 移除K线图中的涨跌幅标签
 - [x] 测试验证（所有卡片现在只显示一个涨跌幅）
 - [x] 保存checkpoint
+
+
+## 同步分析报告 K线图与首页卡片效果（2026-01-20）
+
+- [x] 检查/report/:ca页面的K线图组件（原本没有）
+- [x] 添加PriceChartSection组件
+- [x] 使用MiniPriceChart组件（与首页一致）
+- [x] 同步平滑算法（移动平均+插值+Cardinal Spline）
+- [x] 不显示K线图内部的涨跌幅标签（已移除）
+- [x] 将K线图高度设置为50px
+- [x] 测试不同代币的显示效果（PsyopAnime测试通过）
+- [x] 验证并保存checkpoint
