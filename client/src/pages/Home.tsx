@@ -116,11 +116,8 @@ export default function Home() {
       </div>
 
       {/* 导航栏 */}
-      <motion.nav
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="relative z-10 border-b border-border/50 backdrop-blur-sm sticky top-0"
+      <nav
+        className="sticky top-0 z-50 border-b border-border/50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80"
       >
         <div className="container py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -140,7 +137,7 @@ export default function Home() {
             )}
           </div>
         </div>
-      </motion.nav>
+      </nav>
 
       {/* 主容器 */}
       <div className="relative z-10 container py-16">
