@@ -272,7 +272,7 @@ function TokenHeader({
           24小时价格走势
         </h3>
         {priceData?.prices && priceData.prices.length > 0 ? (
-          <MiniPriceChart prices={priceData.prices} width={336} height={80} />
+          <MiniPriceChart prices={priceData.prices} width={350} height={80} />
         ) : (
           <div className="flex items-center justify-center h-[80px] text-white/40 text-xs">
             加载中...
