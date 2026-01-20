@@ -1063,3 +1063,19 @@
 ### 用户需求
 - [x] 将K线图宽度从336px调整为350px
 - [x] 测试验证新宽度的显示效果
+
+## Bug修复：弹窗关闭后无法再次打开（2026-01-20）
+
+### 问题描述
+- [x] 点击热门代币打开分析报告弹窗
+- [x] 关闭弹窗
+- [x] 再次点击同一个代币，弹窗无法打开
+
+### 排查步骤
+- [x] 重现问题：Close按钮无法关闭弹窗
+- [x] 检查弹窗状态管理逻辑：Home.tsx中的onClick逻辑有问题
+- [x] 检查关闭按钮的事件处理：DialogClose组件无法正常工作
+- [x] 分析根本原因：Home.tsx中点击代币时设置了setDialogOpen(false)
+- [x] 修复bug：移除setDialogOpen(false)，添加setDialogOpen(true)
+- [x] 修复Close按钮：移除DialogClose包装，直接使用onClick={onClose}
+- [x] 测试验证：弹窗可以正常打开、关闭、再次打开

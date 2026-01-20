@@ -1,4 +1,4 @@
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogClose } from "@/components/ui/dialog";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { useRef, useState } from "react";
 import { Camera, Loader2, X, Star } from "lucide-react";
@@ -89,7 +89,7 @@ export default function ReportDialogV2({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-[420px] h-[90vh] p-0 bg-transparent border-none overflow-hidden">
+      <DialogContent showCloseButton={false} className="max-w-[420px] h-[90vh] p-0 bg-transparent border-none overflow-hidden">
         <VisuallyHidden>
           <DialogTitle>{data?.token_info.symbol} 占卜分析报告</DialogTitle>
         </VisuallyHidden>
@@ -126,7 +126,7 @@ export default function ReportDialogV2({
               onClick={onClose}
               className="p-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors"
             >
-              <X className="w-4 h-4 text-white" />
+              <X className="w-4 h-4 text-white pointer-events-none" />
             </button>
           </div>
 
