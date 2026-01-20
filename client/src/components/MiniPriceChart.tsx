@@ -204,18 +204,6 @@ export default function MiniPriceChart({
           strokeWidth="1"
         />
       </svg>
-
-      {/* 涨跌幅标签 */}
-      <div
-        className={`absolute top-0 right-0 text-[10px] font-medium px-1 py-0.5 rounded ${
-          isPositive
-            ? 'text-green-400 bg-green-400/10'
-            : 'text-red-400 bg-red-400/10'
-        }`}
-      >
-        {isPositive ? '+' : ''}
-        {priceChange.toFixed(1)}%
-      </div>
     </div>
   );
 }
