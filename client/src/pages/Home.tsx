@@ -99,12 +99,7 @@ export default function Home() {
   ];
 
   // 获取热门代币（使用新的divination.getHotTokens接口）
-  const { data: hotTokensData } = trpc.divination.getHotTokens.useQuery();
-  
-  // 如果没有热门代币，使用默认示例
-  const examples = hotTokensData && hotTokensData.length 
-    ? hotTokensData.map(t => `$${t.tokenSymbol}`)
-    : ["$AOGSTR", "$SOL", "$USDC", "$BONK"];
+  const { data: hotTokensData, isLoading: isLoadingHotTokens } = trpc.divination.getHotTokens.useQuery();
 
   return (
     <div className="min-h-screen bg-background bg-grid">
@@ -194,19 +189,19 @@ export default function Home() {
             </div>
           </motion.form>
 
-          {/* 热门代币卡片 */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.5, delay: 0.3 }}
-            className="mb-8"
-          >
-            <h3 className="text-lg font-semibold text-center mb-4">
-              {hotTokensData && hotTokensData.length ? '🔥 热门代币' : '📊 示例代币'}
-            </h3>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 max-w-4xl mx-auto">
-               {hotTokensData && hotTokensData.length > 0 ? (
-                hotTokensData.map((token) => (
+          {/* 热门代币卡片 - 只在数据加载完成后显示 */}
+          {!isLoadingHotTokens && hotTokensData && hotTokensData.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.5, delay: 0.3 }}
+              className="mb-8"
+            >
+              <h3 className="text-lg font-semibold text-center mb-4">
+                🔥 热门代币
+              </h3>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 max-w-4xl mx-auto">
+                {hotTokensData.map((token) => (
                   <TokenCard
                     key={token.contractAddress}
                     token={token}
@@ -218,24 +213,10 @@ export default function Home() {
                       }, 100);
                     }}
                   />
-                ))
-              ) : (
-                examples.map((example) => (
-                  <button
-                    key={example}
-                    onClick={() => {
-                      setCa(example);
-                      setSearchAddress(example);
-                    }}
-                    className="card-glow rounded-lg p-3 backdrop-blur-sm hover:shadow-lg hover:shadow-accent/20 transition-all text-left"
-                  >
-                    <div className="text-sm font-bold text-accent mb-1">{example}</div>
-                    <div className="text-xs text-muted-foreground">点击分析</div>
-                  </button>
-                ))
-              )}
-            </div>
-          </motion.div>
+                ))}
+              </div>
+            </motion.div>
+          )}
         </motion.div>
 
         {/* 功能介绍 */}
