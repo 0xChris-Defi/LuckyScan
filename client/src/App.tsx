@@ -16,6 +16,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/report/:ca" component={Report} />
       <Route path="/history" component={History} />
+      <Route path="/favorites" component={History} />
 
       <Route path="/404" component={NotFound} />
       {/* Final fallback route */}

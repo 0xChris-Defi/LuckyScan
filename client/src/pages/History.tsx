@@ -21,7 +21,7 @@ import {
 
 export default function History() {
   const { user, isAuthenticated } = useAuth();
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
   const [selectedReport, setSelectedReport] = useState<DivinationReport | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [tokenHistoryDialogOpen, setTokenHistoryDialogOpen] = useState(false);
@@ -39,7 +39,19 @@ export default function History() {
   const [sortBy, setSortBy] = useState<"time-desc" | "time-asc" | "score-desc" | "score-asc">("time-desc");
   
   // 标签页状态：history 或 favorites
-  const [activeTab, setActiveTab] = useState<"history" | "favorites">("history");
+  // 根据URL自动切换标签页
+  const [activeTab, setActiveTab] = useState<"history" | "favorites">(
+    location === "/favorites" ? "favorites" : "history"
+  );
+  
+  // 监听URL变化，自动切换标签页
+  React.useEffect(() => {
+    if (location === "/favorites") {
+      setActiveTab("favorites");
+    } else if (location === "/history") {
+      setActiveTab("history");
+    }
+  }, [location]);
 
   // 获取历史记录列表
   const { data, isLoading, refetch } = trpc.history.getHistory.useQuery(
