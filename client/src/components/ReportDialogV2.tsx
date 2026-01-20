@@ -265,31 +265,8 @@ function TokenHeader({
         </div>
       </div>
 
-      {/* Tab Bar */}
-      <div className="flex gap-4 px-3 border-b border-white/5">
-        <button className="text-xs text-white/40 py-2">图表</button>
-        <button className="text-xs text-white py-2 border-b-2 border-green-500">
-          概况
-        </button>
-        <button className="text-xs text-white/40 py-2">风险</button>
-        <button className="text-xs text-white/40 py-2">动态</button>
-      </div>
-      {/* Price Chart */}
-      <div className="p-3">
-        {priceData?.prices && priceData.prices.length > 0 ? (
-          <div className="space-y-2">
-            <div className="text-xs text-white/60">📈 24小时价格走势</div>
-            <MiniPriceChart prices={priceData.prices} height={120} />
-          </div>
-        ) : (
-          <div className="flex items-center justify-center h-32 text-white/40 text-sm">
-            {priceData?.useMockData ? '使用模拟数据' : '加载价格数据中...'}
-          </div>
-        )}
-      </div>
-
-      {/* Stats Row */}
-      <div className="grid grid-cols-4 gap-2 px-3 py-2 border-t border-white/5 text-[10px]">
+      {/* Stats Row with embedded K-line chart */}
+      <div className="grid grid-cols-5 gap-2 px-3 py-2 border-t border-white/5 text-[10px]">
         <div>
           <div className="text-white/40">持币地址数</div>
           <div className="text-white font-mono">789.00</div>
@@ -305,6 +282,16 @@ function TokenHeader({
         <div>
           <div className="text-white/40">平均持币金额</div>
           <div className="text-white font-mono">$0.00</div>
+        </div>
+        <div className="col-span-1">
+          <div className="text-white/40 mb-1">24h走势</div>
+          {priceData?.prices && priceData.prices.length > 0 ? (
+            <MiniPriceChart prices={priceData.prices} height={60} />
+          ) : (
+            <div className="flex items-center justify-center h-[60px] text-white/40 text-[9px]">
+              加载中...
+            </div>
+          )}
         </div>
       </div>
     </div>
