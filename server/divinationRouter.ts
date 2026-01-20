@@ -391,7 +391,7 @@ export const divinationRouter = router({
    * 获取热门代币列表
    */
   getHotTokens: publicProcedure.query(async () => {
-    const hotTokens = await getHotTokens(10);
+    const hotTokens = await getHotTokens(8);
 
     // 批量查询价格缓存
     const tokensWithPrice = await Promise.all(
