@@ -268,11 +268,11 @@ function TokenHeader({
 
       {/* 24h Price Chart */}
       <div className="px-3 pb-3 pt-1 border-t border-white/5">
-        <h3 className="text-center text-xs font-medium text-white/60 -mb-2">
+        <h3 className="text-center text-xs font-medium text-white/60 -mb-4">
           24小时价格走势
         </h3>
         {priceData?.prices && priceData.prices.length > 0 ? (
-          <MiniPriceChart prices={priceData.prices} height={80} />
+          <MiniPriceChart prices={priceData.prices} width={400} height={80} />
         ) : (
           <div className="flex items-center justify-center h-[80px] text-white/40 text-xs">
             加载中...

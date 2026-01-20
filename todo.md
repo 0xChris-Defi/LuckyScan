@@ -1022,3 +1022,19 @@
 - [x] 浏览器开发者工具确认负margin生效
 - [x] 截图保存到/home/ubuntu/spacing_comparison/after_negative_margin.webp
 - [x] 视觉效果：间距缩小约8px，布局更紧凑
+
+## Bug修复：ReportDialogV2弹窗K线图显示问题（2026-01-20）
+
+### 问题1：标题与K线图间距仍然过大
+- [x] 用户反馈负margin修复后间距仍然没有变化
+- [x] 检查是否有其他CSS覆盖了-mb-2设置
+- [x] 检查是否需要更大的负margin值
+- [x] 将负margin从-mb-2增加到-mb-4（-16px）
+
+### 问题2：K线图只显示左半部分，右侧空白
+- [x] 用户截图显示K线图只占据左半部分
+- [x] 检查MiniPriceChart组件的width属性（默认120px）
+- [x] 发现ReportDialogV2没有传递width属性
+- [x] 添加width={400}使K线图填充整个容器
+- [x] 浏览器开发者工具确认：SVG宽度400px，高度80px
+- [x] 测试验证：K线图完美填充，无右侧空白
