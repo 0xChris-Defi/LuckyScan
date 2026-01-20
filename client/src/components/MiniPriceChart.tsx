@@ -1,6 +1,7 @@
 /**
  * 迷你价格图表组件
  * 显示24小时价格趋势，并标注最高点和最低点
+ * 使用Cardinal Spline算法实现超平滑曲线
  */
 
 import React, { useMemo } from 'react';
@@ -26,25 +27,6 @@ export default function MiniPriceChart({
     // 提取价格数据
     const priceValues = prices.map(([_, price]) => price);
     
-    // 计算变异系数(CV)来衡量波动性
-    const mean = priceValues.reduce((sum, p) => sum + p, 0) / priceValues.length;
-    const variance = priceValues.reduce((sum, p) => sum + Math.pow(p - mean, 2), 0) / priceValues.length;
-    const stdDev = Math.sqrt(variance);
-    const cv = (stdDev / mean) * 100; // 变异系数（百分比）
-    
-    // 根据CV动态计算张力系数
-    let tension: number;
-    if (cv < 5) {
-      tension = 0.5;  // 极低波动：非常平滑
-    } else if (cv < 15) {
-      tension = 0.4;  // 低波动：较平滑
-    } else if (cv < 30) {
-      tension = 0.3;  // 中等波动：平衡
-    } else if (cv < 50) {
-      tension = 0.2;  // 高波动：保留更多细节
-    } else {
-      tension = 0.1;  // 极高波动：几乎保留原始形状
-    }
     const minPrice = Math.min(...priceValues);
     const maxPrice = Math.max(...priceValues);
     const priceRange = maxPrice - minPrice || 1; // 避免除以0
@@ -66,21 +48,27 @@ export default function MiniPriceChart({
       return { x, y, price };
     });
 
-    // 生成SVG路径字符串（使用贝塞尔曲线平滑，张力系数根据波动性动态调整）
+    // 使用Cardinal Spline算法生成超平滑曲线
+    // 张力系数设置为0.05，实现极致平滑效果
+    const tension = 0.05;
+    
     let pathData = `M ${points[0].x},${points[0].y}`;
     
     for (let i = 0; i < points.length - 1; i++) {
-      const current = points[i];
-      const next = points[i + 1];
+      const p0 = points[Math.max(0, i - 1)];
+      const p1 = points[i];
+      const p2 = points[i + 1];
+      const p3 = points[Math.min(points.length - 1, i + 2)];
       
-      // 计算控制点（使用Catmull-Rom样条曲线，张力系数根据CV动态调整）
-      const cp1x = current.x + (next.x - current.x) * tension;
-      const cp1y = current.y;
-      const cp2x = next.x - (next.x - current.x) * tension;
-      const cp2y = next.y;
+      // Cardinal Spline控制点计算
+      // 使用前后点信息计算更精确的控制点
+      const cp1x = p1.x + (p2.x - p0.x) * tension;
+      const cp1y = p1.y + (p2.y - p0.y) * tension;
+      const cp2x = p2.x - (p3.x - p1.x) * tension;
+      const cp2y = p2.y - (p3.y - p1.y) * tension;
       
       // 使用三次贝塞尔曲线
-      pathData += ` C ${cp1x},${cp1y} ${cp2x},${cp2y} ${next.x},${next.y}`;
+      pathData += ` C ${cp1x},${cp1y} ${cp2x},${cp2y} ${p2.x},${p2.y}`;
     }
 
     return {
@@ -92,8 +80,6 @@ export default function MiniPriceChart({
       isPositive,
       maxPrice,
       minPrice,
-      cv,
-      tension,
     };
   }, [prices, width, height]);
 
