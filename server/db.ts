@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq, sql, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { InsertUser, users, divinationCache, InsertDivinationCache, priceCache, InsertPriceCache, userFavorites, InsertUserFavorite, walletAccounts, InsertWalletAccount } from "../drizzle/schema";
 import { ENV } from './_core/env';
@@ -133,10 +133,7 @@ export async function getHotTokens(limit: number = 10) {
   const db = await getDb();
   if (!db) return [];
   
-  // 获取一周内的热门代币
-  const oneWeekAgo = new Date();
-  oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
-  
+  // 直接按查询次数排序，不限制时间范围
   const result = await db
     .select({
       contractAddress: divinationCache.contractAddress,
@@ -147,10 +144,10 @@ export async function getHotTokens(limit: number = 10) {
       rating: divinationCache.rating,
     })
     .from(divinationCache)
-    .where(sql`${divinationCache.createdAt} > ${oneWeekAgo}`)
-    .orderBy(sql`${divinationCache.queryCount} DESC`)
+    .orderBy(desc(divinationCache.queryCount))
     .limit(limit);
   
+  console.log(`[getHotTokens] 查询到 ${result.length} 个热门代币`);
   return result;
 }
 
