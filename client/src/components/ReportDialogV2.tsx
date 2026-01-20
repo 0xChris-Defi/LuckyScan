@@ -5,7 +5,7 @@ import { Camera, Loader2, X, Star } from "lucide-react";
 import { toPng } from "html-to-image";
 import type { DivinationReport, YaoLine, TarotCard, TokenInfo } from "@shared/divination-types";
 import { trpc } from "@/lib/trpc";
-import PriceChart from "@/components/PriceChart";
+import MiniPriceChart from "@/components/MiniPriceChart";
 
 type DivinationData = DivinationReport;
 
@@ -274,24 +274,18 @@ function TokenHeader({
         <button className="text-xs text-white/40 py-2">风险</button>
         <button className="text-xs text-white/40 py-2">动态</button>
       </div>
-
       {/* Price Chart */}
       <div className="p-3">
         {priceData?.prices && priceData.prices.length > 0 ? (
-          <PriceChart prices={priceData.prices} />
+          <div className="space-y-2">
+            <div className="text-xs text-white/60">📈 24小时价格走势</div>
+            <MiniPriceChart prices={priceData.prices} height={120} />
+          </div>
         ) : (
-          <div className="flex items-center justify-center h-64 text-white/40 text-sm">
+          <div className="flex items-center justify-center h-32 text-white/40 text-sm">
             {priceData?.useMockData ? '使用模拟数据' : '加载价格数据中...'}
           </div>
         )}
-
-        {/* Time labels */}
-        <div className="flex justify-between text-[8px] text-white/30 mt-1">
-          <span>14:57</span>
-          <span>13日</span>
-          <span>02:12</span>
-          <span>12:00</span>
-        </div>
       </div>
 
       {/* Stats Row */}

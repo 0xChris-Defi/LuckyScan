@@ -867,3 +867,13 @@
 - [x] 将K线图高度设置为50px
 - [x] 测试不同代币的显示效果（PsyopAnime测试通过）
 - [x] 验证并保存checkpoint
+
+## 修复ReportDialogV2弹窗K线图（2026-01-20）
+
+- [x] 检查ReportDialogV2组件中的K线图实现（使用PriceChart基于recharts）
+- [x] 确认当前使用的图表组件和算法（monotone曲线）
+- [x] 替换为MiniPriceChart组件
+- [x] 调整K线图高度为120px（弹窗适配）
+- [x] 添加标题"📈 24小时价格走势"
+- [x] 测试弹窗中的K线图效果（曲线已极致平滑）
+- [x] 验证并保存checkpoint
