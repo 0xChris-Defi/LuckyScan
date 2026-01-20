@@ -27,7 +27,6 @@ export default function ReportDialogV2({
 }: ReportDialogV2Props) {
   const reportRef = useRef<HTMLDivElement>(null);
   const [isCapturing, setIsCapturing] = useState(false);
-  const [activeTab, setActiveTab] = useState<'chart' | 'overview' | 'risk' | 'activity'>('overview');
   
   // 收藏功能
   const { data: favoriteCheck } = trpc.favorites.check.useQuery(
@@ -142,8 +141,6 @@ export default function ReportDialogV2({
                 queryCount={data.queryCount}
                 fromCache={data.fromCache}
                 cachedAt={data.cachedAt}
-                activeTab={activeTab}
-                setActiveTab={setActiveTab}
               />
 
               {/* Divination Content */}
@@ -216,16 +213,12 @@ function TokenHeader({
   token, 
   queryCount, 
   fromCache, 
-  cachedAt,
-  activeTab,
-  setActiveTab
+  cachedAt 
 }: { 
   token: TokenInfo;
   queryCount?: number;
   fromCache?: boolean;
   cachedAt?: number;
-  activeTab: 'chart' | 'overview' | 'risk' | 'activity';
-  setActiveTab: (tab: 'chart' | 'overview' | 'risk' | 'activity') => void;
 }) {
   const isPositive = token.price_change_24h >= 0;
   
@@ -274,112 +267,46 @@ function TokenHeader({
 
       {/* Tab Bar */}
       <div className="flex gap-4 px-3 border-b border-white/5">
-        <button 
-          onClick={() => setActiveTab('chart')}
-          className={`text-xs py-2 ${
-            activeTab === 'chart' 
-              ? 'text-white border-b-2 border-green-500' 
-              : 'text-white/40'
-          }`}
-        >
-          图表
-        </button>
-        <button 
-          onClick={() => setActiveTab('overview')}
-          className={`text-xs py-2 ${
-            activeTab === 'overview' 
-              ? 'text-white border-b-2 border-green-500' 
-              : 'text-white/40'
-          }`}
-        >
+        <button className="text-xs text-white/40 py-2">图表</button>
+        <button className="text-xs text-white py-2 border-b-2 border-green-500">
           概况
         </button>
-        <button 
-          onClick={() => setActiveTab('risk')}
-          className={`text-xs py-2 ${
-            activeTab === 'risk' 
-              ? 'text-white border-b-2 border-green-500' 
-              : 'text-white/40'
-          }`}
-        >
-          风险
-        </button>
-        <button 
-          onClick={() => setActiveTab('activity')}
-          className={`text-xs py-2 ${
-            activeTab === 'activity' 
-              ? 'text-white border-b-2 border-green-500' 
-              : 'text-white/40'
-          }`}
-        >
-          动态
-        </button>
+        <button className="text-xs text-white/40 py-2">风险</button>
+        <button className="text-xs text-white/40 py-2">动态</button>
       </div>
-      {/* Tab Content */}
-      {activeTab === 'chart' && (
-        <div className="p-3">
-          {priceData?.prices && priceData.prices.length > 0 ? (
-            <div className="space-y-2">
-              <div className="text-xs text-white/60">📈 24小时价格走势</div>
-              <MiniPriceChart prices={priceData.prices} height={200} />
-            </div>
-          ) : (
-            <div className="flex items-center justify-center h-32 text-white/40 text-sm">
-              {priceData?.useMockData ? '使用模拟数据' : '加载价格数据中...'}
-            </div>
-          )}
-        </div>
-      )}
-
-      {activeTab === 'overview' && (
-        <>
-          {/* Price Chart */}
-          <div className="p-3">
-            {priceData?.prices && priceData.prices.length > 0 ? (
-              <div className="space-y-2">
-                <div className="text-xs text-white/60">📈 24小时价格走势</div>
-                <MiniPriceChart prices={priceData.prices} height={120} />
-              </div>
-            ) : (
-              <div className="flex items-center justify-center h-32 text-white/40 text-sm">
-                {priceData?.useMockData ? '使用模拟数据' : '加载价格数据中...'}
-              </div>
-            )}
+      {/* Price Chart */}
+      <div className="p-3">
+        {priceData?.prices && priceData.prices.length > 0 ? (
+          <div className="space-y-2">
+            <div className="text-xs text-white/60">📈 24小时价格走势</div>
+            <MiniPriceChart prices={priceData.prices} height={120} />
           </div>
-
-          {/* Stats Row */}
-          <div className="grid grid-cols-4 gap-2 px-3 py-2 border-t border-white/5 text-[10px]">
-            <div>
-              <div className="text-white/40">持币地址数</div>
-              <div className="text-white font-mono">789.00</div>
-            </div>
-            <div>
-              <div className="text-white/40">Top100</div>
-              <div className="text-white font-mono">0.00%</div>
-            </div>
-            <div>
-              <div className="text-white/40">当前市值</div>
-              <div className="text-white font-mono">{token.market_cap}</div>
-            </div>
-            <div>
-              <div className="text-white/40">平均持币金额</div>
-              <div className="text-white font-mono">$0.00</div>
-            </div>
+        ) : (
+          <div className="flex items-center justify-center h-32 text-white/40 text-sm">
+            {priceData?.useMockData ? '使用模拟数据' : '加载价格数据中...'}
           </div>
-        </>
-      )}
+        )}
+      </div>
 
-      {activeTab === 'risk' && (
-        <div className="p-3 flex items-center justify-center h-32 text-white/40 text-sm">
-          风险分析功能开发中...
+      {/* Stats Row */}
+      <div className="grid grid-cols-4 gap-2 px-3 py-2 border-t border-white/5 text-[10px]">
+        <div>
+          <div className="text-white/40">持币地址数</div>
+          <div className="text-white font-mono">789.00</div>
         </div>
-      )}
-
-      {activeTab === 'activity' && (
-        <div className="p-3 flex items-center justify-center h-32 text-white/40 text-sm">
-          动态信息功能开发中...
+        <div>
+          <div className="text-white/40">Top100</div>
+          <div className="text-white font-mono">0.00%</div>
         </div>
-      )}
+        <div>
+          <div className="text-white/40">当前市值</div>
+          <div className="text-white font-mono">{token.market_cap}</div>
+        </div>
+        <div>
+          <div className="text-white/40">平均持币金额</div>
+          <div className="text-white font-mono">$0.00</div>
+        </div>
+      </div>
     </div>
   );
 }
