@@ -68,16 +68,47 @@ export const historyRouter = router({
         };
       }
 
+      // 使用窗口函数实现按contractAddress去重，只保留每个代币的最新记录
+      const subquery = db.$with('ranked').as(
+        db
+          .select({
+            id: divinationHistory.id,
+            userId: divinationHistory.userId,
+            contractAddress: divinationHistory.contractAddress,
+            tokenName: divinationHistory.tokenName,
+            tokenSymbol: divinationHistory.tokenSymbol,
+            reportData: divinationHistory.reportData,
+            totalScore: divinationHistory.totalScore,
+            level: divinationHistory.level,
+            createdAt: divinationHistory.createdAt,
+            rowNum: sql<number>`ROW_NUMBER() OVER (PARTITION BY ${divinationHistory.contractAddress} ORDER BY ${divinationHistory.createdAt} DESC)`.as('row_num'),
+          })
+          .from(divinationHistory)
+          .where(eq(divinationHistory.userId, userId))
+      );
+
       const records = await db
-        .select()
-        .from(divinationHistory)
-        .where(eq(divinationHistory.userId, userId))
-        .orderBy(desc(divinationHistory.createdAt))
+        .with(subquery)
+        .select({
+          id: subquery.id,
+          userId: subquery.userId,
+          contractAddress: subquery.contractAddress,
+          tokenName: subquery.tokenName,
+          tokenSymbol: subquery.tokenSymbol,
+          reportData: subquery.reportData,
+          totalScore: subquery.totalScore,
+          level: subquery.level,
+          createdAt: subquery.createdAt,
+        })
+        .from(subquery)
+        .where(eq(subquery.rowNum, 1))
+        .orderBy(desc(subquery.createdAt))
         .limit(input.limit)
         .offset(input.offset);
 
+      // 统计去重后的总数（不同的contractAddress数量）
       const [countResult] = await db
-        .select({ count: divinationHistory.id })
+        .select({ count: sql<number>`COUNT(DISTINCT ${divinationHistory.contractAddress})` })
         .from(divinationHistory)
         .where(eq(divinationHistory.userId, userId));
 
