@@ -268,7 +268,7 @@ function TokenHeader({
 
       {/* 24h Price Chart */}
       <div className="px-3 pb-3 pt-1 border-t border-white/5">
-        <h3 className="text-center text-xs font-medium text-white/60 mb-1">
+        <h3 className="text-center text-xs font-medium text-white/60 -mb-2">
           24小时价格走势
         </h3>
         {priceData?.prices && priceData.prices.length > 0 ? (

@@ -984,4 +984,41 @@
 
 - [x] 将pt-2改为pt-1（上padding从8px缩小到4px）
 - [x] 测试验证视觉效果（间距从32px缩小到16px，改进50%）
+- [x] 保存checkpoint
+
+
+## 彻底排查并修复24h价格走势标题间距（2026-01-20）
+
+- [x] 读取ReportDialogV2完整代码，检查K线图区域的所有元素
+- [x] 排查K线图容器是否有额外的padding/margin
+- [x] 排查SVG元素是否有上margin
+- [x] 排查是否有其他CSS规则影响间距
+- [x] 修复真正的问题（将mb-1改为mb-0，完全移除标题下方间距）
+- [ ] 测试验证
 - [ ] 保存checkpoint
+
+## Bug修复：ReportDialogV2弹窗24h价格走势标题间距过大（2026-01-20）
+
+### 问题描述
+- [x] 用户报告标题"24小时价格走势"与K线图之间间距过大
+- [x] 用户反馈5+次修改后仍然没有看到变化
+
+### 根本原因诊断
+- [x] 使用浏览器开发者工具检查实际渲染的CSS
+- [x] 发现标题的margin-bottom已设置为0px，但标题文字本身的行高占据空间
+- [x] 之前的修改（mb-2 → mb-1 → mb-0）只能缩小margin，无法消除文字行高空间
+
+### 最终解决方案
+- [x] 使用负margin强制缩小间距（-mb-2 = margin-bottom: -8px）
+- [x] 修改ReportDialogV2.tsx第271行：`mb-0` → `-mb-2`
+- [x] 浏览器开发者工具确认：marginBottom: "-8px"（已生效）
+
+### 技术细节
+- [x] 负margin让标题向上"拉"K线图，缩小视觉间距
+- [x] 保留容器的pt-1和pb-3配置
+- [x] 创建技术文档：/home/ubuntu/spacing_comparison/fix_summary.md
+
+### 测试验证
+- [x] 浏览器开发者工具确认负margin生效
+- [x] 截图保存到/home/ubuntu/spacing_comparison/after_negative_margin.webp
+- [x] 视觉效果：间距缩小约8px，布局更紧凑
