@@ -266,24 +266,16 @@ function TokenHeader({
       </div>
 
       {/* Stats Row with embedded K-line chart */}
-      <div className="grid grid-cols-5 gap-2 px-3 py-2 border-t border-white/5 text-[10px]">
+      <div className="grid grid-cols-4 gap-3 px-3 py-2 border-t border-white/5 text-[10px]">
         <div>
           <div className="text-white/40">持币地址数</div>
           <div className="text-white font-mono">789.00</div>
         </div>
         <div>
-          <div className="text-white/40">Top100</div>
-          <div className="text-white font-mono">0.00%</div>
-        </div>
-        <div>
           <div className="text-white/40">当前市值</div>
           <div className="text-white font-mono">{token.market_cap}</div>
         </div>
-        <div>
-          <div className="text-white/40">平均持币金额</div>
-          <div className="text-white font-mono">$0.00</div>
-        </div>
-        <div className="col-span-1">
+        <div className="col-span-2">
           <div className="text-white/40 mb-1">24h走势</div>
           {priceData?.prices && priceData.prices.length > 0 ? (
             <MiniPriceChart prices={priceData.prices} height={60} />
