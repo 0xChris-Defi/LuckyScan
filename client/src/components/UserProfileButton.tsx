@@ -27,7 +27,8 @@ export function UserProfileButton() {
   if (!user) return null;
 
   // 获取显示名称
-  const displayName = user.displayName || user.walletAddress?.slice(0, 6) + "..." + user.walletAddress?.slice(-4) || "用户";
+  const displayName = user.displayName || 
+    (user.walletAddress ? `${user.walletAddress.slice(0, 6)}...${user.walletAddress.slice(-4)}` : "用户");
   
   // 获取头像URL（优先OAuth头像）
   const avatarUrl = oauthAccounts.find(acc => acc.avatarUrl)?.avatarUrl;

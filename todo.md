@@ -812,3 +812,13 @@
 - [x] 修改MiniPriceChart组件，实现动态张力系数计算
 - [x] 测试不同波动性代币的曲线效果
 - [x] 验证并保存checkpoint
+
+
+## 修复导航栏用户信息显示问题（2026-01-20）
+
+- [x] 检查useAuth hook的auth.me接口返回数据结构
+- [x] 检查UserProfileButton组件的用户信息显示逻辑
+- [x] 检查后端auth.me接口的返回格式
+- [x] 修夏displayName字符串拼接逻辑（修夏undefined问题）
+- [x] 测试用户信息显示（现在显示为"用户"）
+- [x] 验证并保存checkpoint
