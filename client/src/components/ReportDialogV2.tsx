@@ -7,6 +7,7 @@ import type { DivinationReport, YaoLine, TarotCard, TokenInfo } from "@shared/di
 import { trpc } from "@/lib/trpc";
 import MiniPriceChart from "@/components/MiniPriceChart";
 
+
 type DivinationData = DivinationReport;
 
 interface ReportDialogV2Props {
@@ -265,26 +266,18 @@ function TokenHeader({
         </div>
       </div>
 
-      {/* Stats Row with embedded K-line chart */}
-      <div className="grid grid-cols-4 gap-3 px-3 py-2 border-t border-white/5 text-[10px]">
-        <div>
-          <div className="text-white/40">持币地址数</div>
-          <div className="text-white font-mono">789.00</div>
-        </div>
-        <div>
-          <div className="text-white/40">当前市值</div>
-          <div className="text-white font-mono">{token.market_cap}</div>
-        </div>
-        <div className="col-span-2">
-          <div className="text-white/40 mb-1">24h走势</div>
-          {priceData?.prices && priceData.prices.length > 0 ? (
-            <MiniPriceChart prices={priceData.prices} height={60} />
-          ) : (
-            <div className="flex items-center justify-center h-[60px] text-white/40 text-[9px]">
-              加载中...
-            </div>
-          )}
-        </div>
+      {/* 24h Price Chart */}
+      <div className="px-3 py-3 border-t border-white/5">
+        <h3 className="text-center text-xs font-medium text-white/60 mb-2">
+          24小时价格走势
+        </h3>
+        {priceData?.prices && priceData.prices.length > 0 ? (
+          <MiniPriceChart prices={priceData.prices} height={80} />
+        ) : (
+          <div className="flex items-center justify-center h-[80px] text-white/40 text-xs">
+            加载中...
+          </div>
+        )}
       </div>
     </div>
   );
