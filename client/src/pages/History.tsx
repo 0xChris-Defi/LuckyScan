@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Clock, Trash2, ChevronLeft, BarChart3, List, Check, Search, Filter, ArrowUpDown, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ReportDialogV2 from "@/components/ReportDialogV2";
+import TokenHistoryDialog from "@/components/TokenHistoryDialog";
 import { useAuth } from "@/_core/hooks/useAuth";
 
 import { useLocation } from "wouter";
@@ -23,6 +24,8 @@ export default function History() {
   const [, setLocation] = useLocation();
   const [selectedReport, setSelectedReport] = useState<DivinationReport | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [tokenHistoryDialogOpen, setTokenHistoryDialogOpen] = useState(false);
+  const [selectedToken, setSelectedToken] = useState<{ contractAddress: string; tokenSymbol: string } | null>(null);
   const [compareMode, setCompareMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   
@@ -777,9 +780,27 @@ export default function History() {
                     {/* 代币信息 */}
                     <div className="flex items-center justify-between mb-3">
                       <div>
-                        <h3 className="text-lg font-bold text-white">
-                          {record.tokenSymbol}
-                        </h3>
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-lg font-bold text-white">
+                            {record.tokenSymbol}
+                          </h3>
+                          {/* 查询次数标签 */}
+                          {record.queryCount && record.queryCount > 1 && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedToken({
+                                  contractAddress: record.contractAddress || "",
+                                  tokenSymbol: record.tokenSymbol || "",
+                                });
+                                setTokenHistoryDialogOpen(true);
+                              }}
+                              className="px-2 py-0.5 text-xs rounded-full bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 hover:bg-cyan-500/30 transition-colors"
+                            >
+                              查询{record.queryCount}次
+                            </button>
+                          )}
+                        </div>
                         <p className="text-xs text-muted-foreground">
                           {record.tokenName}
                         </p>
@@ -837,6 +858,16 @@ export default function History() {
         }}
         data={selectedReport}
       />
+
+      {/* 代币历史记录弹窗 */}
+      {selectedToken && (
+        <TokenHistoryDialog
+          open={tokenHistoryDialogOpen}
+          onOpenChange={setTokenHistoryDialogOpen}
+          contractAddress={selectedToken.contractAddress}
+          tokenSymbol={selectedToken.tokenSymbol}
+        />
+      )}
     </div>
   );
 }

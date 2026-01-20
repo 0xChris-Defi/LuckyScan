@@ -68,24 +68,29 @@ export const historyRouter = router({
         };
       }
 
-      // 使用窗口函数实现按contractAddress去重，只保留每个代币的最新记录
-      const subquery = db.$with('ranked').as(
-        db
-          .select({
-            id: divinationHistory.id,
-            userId: divinationHistory.userId,
-            contractAddress: divinationHistory.contractAddress,
-            tokenName: divinationHistory.tokenName,
-            tokenSymbol: divinationHistory.tokenSymbol,
-            reportData: divinationHistory.reportData,
-            totalScore: divinationHistory.totalScore,
-            level: divinationHistory.level,
-            createdAt: divinationHistory.createdAt,
-            rowNum: sql<number>`ROW_NUMBER() OVER (PARTITION BY ${divinationHistory.contractAddress} ORDER BY ${divinationHistory.createdAt} DESC)`.as('row_num'),
-          })
-          .from(divinationHistory)
-          .where(eq(divinationHistory.userId, userId))
-      );
+        // 使用窗口函数ROW_NUMBER()为每个contractAddress的记录编号，并统计查询次数
+    const subquery = db.$with("ranked").as(
+      db
+        .select({
+          id: divinationHistory.id,
+          userId: divinationHistory.userId,
+          contractAddress: divinationHistory.contractAddress,
+          tokenName: divinationHistory.tokenName,
+          tokenSymbol: divinationHistory.tokenSymbol,
+          reportData: divinationHistory.reportData,
+          totalScore: divinationHistory.totalScore,
+          level: divinationHistory.level,
+          createdAt: divinationHistory.createdAt,
+          rowNum: sql<number>`ROW_NUMBER() OVER (PARTITION BY ${divinationHistory.contractAddress} ORDER BY ${divinationHistory.createdAt} DESC)`.as(
+            "row_num"
+          ),
+          queryCount: sql<number>`COUNT(*) OVER (PARTITION BY ${divinationHistory.contractAddress})`.as(
+            "query_count"
+          ),
+        })
+        .from(divinationHistory)
+        .where(eq(divinationHistory.userId, userId))
+    );
 
       const records = await db
         .with(subquery)
@@ -99,6 +104,7 @@ export const historyRouter = router({
           totalScore: subquery.totalScore,
           level: subquery.level,
           createdAt: subquery.createdAt,
+          queryCount: subquery.queryCount,
         })
         .from(subquery)
         .where(eq(subquery.rowNum, 1))
