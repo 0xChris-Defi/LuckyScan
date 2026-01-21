@@ -1497,3 +1497,14 @@
   - [x] width: 800 → 400px
   - [x] deviceScaleFactor: 2 → 3
 - [ ] 测试验证Telegram Bot截图质量
+
+
+## Telegram Bot极致高清优化（2026-01-21 16:20）
+
+### 问题
+- [ ] 用户反馈Telegram Bot返回的图片仍不够清晰
+- [ ] 需要进一步提升截图质量
+
+### 解决方案
+- [x] 将deviceScaleFactor从3提升到5（2000px宽度）
+- [ ] 测试验证极致高清效果
