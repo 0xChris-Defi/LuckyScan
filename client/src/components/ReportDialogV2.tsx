@@ -67,18 +67,53 @@ export default function ReportDialogV2({
     if (!reportRef.current || isCapturing) return;
 
     setIsCapturing(true);
+    let clone: HTMLElement | null = null;
+    
     try {
-      console.log("[ReportDialogV2] 开始DOM快照截图");
+      console.log("[ReportDialogV2] 开始DOM快照截图（克隆节点方案）");
       
-      // 使用html-to-image直接截取DOM（所见即所得）
-      const dataUrl = await toPng(reportRef.current, {
-        cacheBust: true,
-        pixelRatio: 2, // 2倍分辨率，提高清晰度
-        backgroundColor: "#0a0a0a",
-        quality: 1.0,
+      // 步骤1：克隆目标DOM节点
+      clone = reportRef.current.cloneNode(true) as HTMLElement;
+      
+      // 步骤2：清除偏移样式，将克隆节点放在固定位置
+      Object.assign(clone.style, {
+        position: 'fixed',
+        top: '0',
+        left: '0',
+        transform: 'none',
+        margin: '0',
+        padding: '0',
+        zIndex: '-9999',
+        visibility: 'hidden', // 隐藏但保持渲染
       });
       
-      // 下载图片
+      // 步骤3：挂载到body
+      document.body.appendChild(clone);
+      
+      // 等待浏览器渲染完成
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
+      // 步骤4：获取实际尺寸
+      const width = clone.scrollWidth;
+      const height = clone.scrollHeight;
+      
+      console.log(`[ReportDialogV2] 克隆节点尺寸: ${width}x${height}`);
+      
+      // 步骤5：对干净的克隆节点进行截图
+      const dataUrl = await toPng(clone, {
+        cacheBust: true,
+        pixelRatio: 3, // 3倍分辨率，提高清晰度
+        backgroundColor: "#0a0a0a",
+        quality: 1.0,
+        width,
+        height,
+        style: {
+          transform: 'scale(1)',
+          transformOrigin: 'top left',
+        },
+      });
+      
+      // 步骤6：下载图片
       const link = document.createElement("a");
       link.download = `LuckyScan-${data?.token_info.symbol || 'Unknown'}-${Date.now()}.png`;
       link.href = dataUrl;
@@ -88,6 +123,10 @@ export default function ReportDialogV2({
     } catch (error) {
       console.error("[ReportDialogV2] Screenshot error:", error);
     } finally {
+      // 步骤7：清理克隆节点
+      if (clone && clone.parentNode) {
+        document.body.removeChild(clone);
+      }
       setIsCapturing(false);
     }
   };

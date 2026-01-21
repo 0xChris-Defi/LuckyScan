@@ -14,25 +14,64 @@ export default function ExportImage({ targetRef, filename = "LuckyScan-report", 
   const [isExporting, setIsExporting] = useState(false);
 
   const captureImage = async (): Promise<string | null> => {
-    console.log("[ExportImage] 开始DOM快照截图");
+    console.log("[ExportImage] 开始DOM快照截图（克隆节点方案）");
     if (!targetRef?.current) {
       toast.error("无法导出图片，请稍后重试");
       return null;
     }
 
+    let clone: HTMLElement | null = null;
+    
     try {
-      // 使用html-to-image直接截取DOM（所见即所得）
-      const dataUrl = await toPng(targetRef.current, {
+      // 步骤1：克隆目标DOM节点
+      clone = targetRef.current.cloneNode(true) as HTMLElement;
+      
+      // 步骤2：清除偏移样式
+      Object.assign(clone.style, {
+        position: 'fixed',
+        top: '0',
+        left: '0',
+        transform: 'none',
+        margin: '0',
+        padding: '0',
+        zIndex: '-9999',
+        visibility: 'hidden',
+      });
+      
+      // 步骤3：挂载到body
+      document.body.appendChild(clone);
+      
+      // 等待渲染
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
+      // 步骤4：获取尺寸
+      const width = clone.scrollWidth;
+      const height = clone.scrollHeight;
+      
+      // 步骤5：截图
+      const dataUrl = await toPng(clone, {
         cacheBust: true,
-        pixelRatio: 2,
+        pixelRatio: 3,
         backgroundColor: "#0a0a0a",
         quality: 1.0,
+        width,
+        height,
+        style: {
+          transform: 'scale(1)',
+          transformOrigin: 'top left',
+        },
       });
+      
       console.log("[ExportImage] DOM快照截图生成成功");
       return dataUrl;
     } catch (error) {
       console.error("[ExportImage] 生成截图失败:", error);
       throw error;
+    } finally {
+      // 步骤6：清理克隆节点
+      if (clone && clone.parentNode) {
+        document.body.removeChild(clone);
+      }
     }
   };
 

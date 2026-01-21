@@ -1317,3 +1317,23 @@
 - [x] 从server/routers.ts中删除screenshot路由
 - [x] 修改ExportImage.tsx使用html-to-image
 - [x] 测试DOM快照截图效果：服务器启动正常，无TypeScript错误
+
+
+## Bug修复：DOM快照偏移与裁剪问题（2026-01-21 15:05）
+
+### 问题描述
+- [ ] 截图歪了，受到弹窗transform: translate(-50%, -50%)干扰
+- [ ] toPng绘制起始点偏移不为零
+- [ ] 需要采用"克隆节点"隔离方案
+
+### 修复清单
+- [x] 实现克隆节点方案：cloneNode(true)
+- [x] 将克隆节点挂载到临时容器，清除偏移样式
+- [x] 强制画布边界对齐：指定width和height
+- [x] 设置transform: scale(1), transformOrigin: top left
+- [x] 处理高分辨率偏移（pixelRatio: 3）
+- [x] 修改ReportDialogV2.tsx实现克隆节点方案
+- [x] 修改ExportImage.tsx实现克隆节点方案
+- [ ] 测试验证截图是否仍然偏移
+- [ ] （如需）使用canvas drawImage进行二次裁剪
+- [ ] （如需）检查图片crossOrigin设置
