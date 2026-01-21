@@ -84,7 +84,8 @@ export default function ReportDialogV2({
         margin: '0',
         padding: '0',
         zIndex: '-9999',
-        visibility: 'hidden', // 隐藏但保持渲染
+        opacity: '0', // 使用opacity代替visibility，确保元素渲染
+        pointerEvents: 'none', // 禁用鼠标事件
       });
       
       // 步骤3：挂载到body

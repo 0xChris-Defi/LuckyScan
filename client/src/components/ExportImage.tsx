@@ -35,7 +35,8 @@ export default function ExportImage({ targetRef, filename = "LuckyScan-report", 
         margin: '0',
         padding: '0',
         zIndex: '-9999',
-        visibility: 'hidden',
+        opacity: '0',
+        pointerEvents: 'none',
       });
       
       // 步骤3：挂载到body
