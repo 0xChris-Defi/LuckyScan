@@ -1471,3 +1471,15 @@
 - [x] 在App.tsx中注册/screenshot/:ca路由
 - [x] 修改screenshot.ts访问新的截图路由
 - [ ] 测试验证Telegram Bot截图效果
+
+
+## 截图清晰度优化（2026-01-21 16:00）
+
+### 需求
+- [ ] 提升DOM快照截图的清晰度
+- [ ] 优化图片质量，确保文字和图表清晰可读
+
+### 实施方案
+- [x] 提升pixelRatio从2到3（高清模式）
+- [x] 保持quality: 1.0和backgroundColor: #0a0a0a
+- [ ] 测试验证截图清晰度

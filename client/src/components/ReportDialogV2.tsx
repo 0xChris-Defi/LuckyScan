@@ -98,10 +98,10 @@ export default function ReportDialogV2({
       // 等待样式生效
       await new Promise(resolve => setTimeout(resolve, 100));
       
-      // 截图
+      // 截图（高清模式）
       const dataUrl = await toPng(element, {
         cacheBust: true,
-        pixelRatio: 2, // 2倍分辨率
+        pixelRatio: 3, // 3倍分辨率（高清）
         backgroundColor: "#0a0a0a",
         quality: 1.0,
         width: 400,
