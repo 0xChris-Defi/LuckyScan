@@ -52,25 +52,62 @@ interface ShareableReportProps {
 }
 
 export default function ShareableReport({ data }: ShareableReportProps) {
+  const containerStyle: React.CSSProperties = {
+    width: "750px",
+    minWidth: "750px",
+    maxWidth: "750px",
+    backgroundColor: "#0a0a0a",
+    color: "#ffffff",
+    fontFamily: "system-ui, -apple-system, sans-serif",
+    boxSizing: "border-box",
+    overflow: "hidden",
+  };
+
+  const headerStyle: React.CSSProperties = {
+    padding: "32px 24px",
+    borderBottom: "1px solid rgba(255,255,255,0.1)",
+  };
+
+  const sectionStyle: React.CSSProperties = {
+    padding: "24px",
+  };
+
+  const cardStyle: React.CSSProperties = {
+    padding: "20px",
+    backgroundColor: "rgba(255,255,255,0.03)",
+    borderRadius: "12px",
+    border: "1px solid rgba(255,255,255,0.1)",
+    marginBottom: "16px",
+  };
+
+  const footerStyle: React.CSSProperties = {
+    padding: "24px",
+    borderTop: "1px solid rgba(255,255,255,0.1)",
+    textAlign: "center",
+  };
+
   return (
-    <div className="w-[800px] bg-gradient-to-b from-background via-background to-background/95 text-foreground">
+    <div style={containerStyle}>
       {/* 头部 */}
-      <div className="p-8 border-b border-border/50">
-        <div className="flex items-center justify-between mb-6">
+      <div style={headerStyle}>
+        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "24px" }}>
           <div>
-            <h1 className="text-5xl font-bold glow-text mb-2">
+            <h1 style={{ fontSize: "36px", fontWeight: "bold", color: "#00ff00", marginBottom: "8px", margin: 0 }}>
               {data.token_info.symbol}
             </h1>
-            <p className="text-xl text-muted-foreground">
+            <p style={{ fontSize: "16px", color: "rgba(255,255,255,0.6)", margin: 0 }}>
               {data.token_info.name}
             </p>
           </div>
-          <div className="text-right">
-            <p className="text-sm text-muted-foreground mb-1">综合评分</p>
-            <div className="text-6xl font-bold text-accent">
+          <div style={{ textAlign: "right" }}>
+            <p style={{ fontSize: "12px", color: "rgba(255,255,255,0.6)", margin: "0 0 4px 0" }}>综合评分</p>
+            <div style={{ fontSize: "48px", fontWeight: "bold", color: "#00ff00", margin: 0 }}>
               {data.scores.total_score}
             </div>
-            <p className="text-2xl font-bold mt-2" style={{
+            <p style={{ 
+              fontSize: "20px", 
+              fontWeight: "bold", 
+              margin: "8px 0 0 0",
               color: data.scores.level === "大吉" || data.scores.level === "吉" ? "#00ff00" :
                      data.scores.level === "中平" ? "#ffff00" :
                      data.scores.level === "凶" ? "#ff9900" : "#ff0000"
@@ -81,126 +118,116 @@ export default function ShareableReport({ data }: ShareableReportProps) {
         </div>
 
         {/* 代币信息 */}
-        <div className="grid grid-cols-4 gap-4">
-          <div className="p-4 bg-muted/30 rounded">
-            <p className="text-sm text-muted-foreground mb-1">当前价格</p>
-            <p className="text-xl font-bold text-accent">
-              ${data.token_info.price.toFixed(8)}
-            </p>
-          </div>
-          <div className="p-4 bg-muted/30 rounded">
-            <p className="text-sm text-muted-foreground mb-1">24h 涨幅</p>
-            <p
-              className={`text-xl font-bold ${
-                data.token_info.price_change_24h > 0
-                  ? "text-green-400"
-                  : "text-red-400"
-              }`}
-            >
-              {data.token_info.price_change_24h > 0 ? "+" : ""}
-              {data.token_info.price_change_24h.toFixed(2)}%
-            </p>
-          </div>
-          <div className="p-4 bg-muted/30 rounded">
-            <p className="text-sm text-muted-foreground mb-1">市值</p>
-            <p className="text-xl font-bold text-secondary">
-              ${(data.token_info.market_cap / 1000000).toFixed(2)}M
-            </p>
-          </div>
-          <div className="p-4 bg-muted/30 rounded">
-            <p className="text-sm text-muted-foreground mb-1">流动性</p>
-            <p className="text-xl font-bold text-cyan-400">
-              ${(data.token_info.liquidity / 1000).toFixed(2)}K
-            </p>
-          </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+          {[
+            { label: "当前价格", value: `$${data.token_info.price.toFixed(8)}`, color: "#00ff00" },
+            { label: "24h 涨幅", value: `${data.token_info.price_change_24h > 0 ? "+" : ""}${data.token_info.price_change_24h.toFixed(2)}%`, color: data.token_info.price_change_24h > 0 ? "#00ff00" : "#ff0000" },
+            { label: "市值", value: `$${(data.token_info.market_cap / 1000000).toFixed(2)}M`, color: "#a855f7" },
+            { label: "流动性", value: `$${(data.token_info.liquidity / 1000).toFixed(2)}K`, color: "#06b6d4" },
+          ].map((item, idx) => (
+            <div key={idx} style={{ padding: "16px", backgroundColor: "rgba(255,255,255,0.05)", borderRadius: "8px" }}>
+              <p style={{ fontSize: "12px", color: "rgba(255,255,255,0.6)", margin: "0 0 4px 0" }}>{item.label}</p>
+              <p style={{ fontSize: "16px", fontWeight: "bold", color: item.color, margin: 0 }}>{item.value}</p>
+            </div>
+          ))}
         </div>
       </div>
 
       {/* 占卜分析 */}
-      <div className="p-8 space-y-6">
+      <div style={sectionStyle}>
         {/* 六爻 */}
-        <div className="p-6 bg-muted/20 rounded-lg border border-border/50">
-          <h3 className="text-2xl font-bold glow-text mb-4">六爻排盘</h3>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-3xl font-bold text-accent mb-2">
-                {data.liuyao.bengua.name}
-              </p>
-              <div className="flex gap-2">
-                {data.liuyao.bengua.lines.map((line, idx) => (
-                  <div key={idx} className="text-center">
-                    <div className={`w-12 h-3 rounded ${line.type === "阳" ? "bg-accent" : "bg-muted"} ${line.moving ? "animate-pulse" : ""}`} />
-                    <p className="text-xs text-muted-foreground mt-1">{line.position}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="text-right">
-              <p className="text-sm text-muted-foreground">评分</p>
-              <p className="text-4xl font-bold text-accent">
+        <div style={cardStyle}>
+          <h3 style={{ fontSize: "20px", fontWeight: "bold", color: "#00ff00", margin: "0 0 16px 0" }}>
+            🔮 六爻排盘
+          </h3>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <p style={{ fontSize: "24px", fontWeight: "bold", color: "#00ff00", margin: 0 }}>
+              {data.liuyao.bengua.name}
+            </p>
+            <div style={{ textAlign: "right" }}>
+              <p style={{ fontSize: "12px", color: "rgba(255,255,255,0.6)", margin: 0 }}>评分</p>
+              <p style={{ fontSize: "32px", fontWeight: "bold", color: "#00ff00", margin: 0 }}>
                 {data.scores.individual_scores.liuyao.score}
+              </p>
+              <p style={{ fontSize: "14px", color: "rgba(255,255,255,0.8)", margin: 0 }}>
+                ({data.scores.individual_scores.liuyao.level})
               </p>
             </div>
           </div>
         </div>
 
         {/* 梅花易数 */}
-        <div className="p-6 bg-muted/20 rounded-lg border border-border/50">
-          <h3 className="text-2xl font-bold glow-text mb-4">梅花易数</h3>
-          <div className="flex items-center justify-between">
+        <div style={cardStyle}>
+          <h3 style={{ fontSize: "20px", fontWeight: "bold", color: "#00ff00", margin: "0 0 16px 0" }}>
+            🌸 梅花易数
+          </h3>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <div>
-              <p className="text-3xl font-bold text-accent mb-2">
+              <p style={{ fontSize: "24px", fontWeight: "bold", color: "#00ff00", margin: "0 0 8px 0" }}>
                 {data.meihua.bengua.name}
               </p>
-              <p className="text-lg text-muted-foreground">
+              <p style={{ fontSize: "14px", color: "rgba(255,255,255,0.6)", margin: 0 }}>
                 {data.meihua.relationship}
               </p>
             </div>
-            <div className="text-right">
-              <p className="text-sm text-muted-foreground">评分</p>
-              <p className="text-4xl font-bold text-accent">
+            <div style={{ textAlign: "right" }}>
+              <p style={{ fontSize: "12px", color: "rgba(255,255,255,0.6)", margin: 0 }}>评分</p>
+              <p style={{ fontSize: "32px", fontWeight: "bold", color: "#00ff00", margin: 0 }}>
                 {data.scores.individual_scores.meihua.score}
+              </p>
+              <p style={{ fontSize: "14px", color: "rgba(255,255,255,0.8)", margin: 0 }}>
+                ({data.scores.individual_scores.meihua.level})
               </p>
             </div>
           </div>
         </div>
 
         {/* 塔罗牌 */}
-        <div className="p-6 bg-muted/20 rounded-lg border border-border/50">
-          <h3 className="text-2xl font-bold glow-text mb-4">塔罗牌</h3>
-          <div className="grid grid-cols-3 gap-4 mb-4">
+        <div style={cardStyle}>
+          <h3 style={{ fontSize: "20px", fontWeight: "bold", color: "#00ff00", margin: "0 0 16px 0" }}>
+            🃏 塔罗牌
+          </h3>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "12px", marginBottom: "12px" }}>
             {data.tarot.map((card, idx) => (
-              <div key={idx} className="text-center p-4 bg-muted/30 rounded">
-                <p className="text-sm text-muted-foreground mb-2">{card.position}</p>
-                <p className="text-xl font-bold text-accent mb-1">{card.name_cn}</p>
-                <p className="text-sm text-muted-foreground">{card.orientation}</p>
+              <div key={idx} style={{ textAlign: "center", padding: "12px", backgroundColor: "rgba(255,255,255,0.05)", borderRadius: "8px" }}>
+                <p style={{ fontSize: "11px", color: "rgba(255,255,255,0.6)", margin: "0 0 6px 0" }}>{card.position}</p>
+                <p style={{ fontSize: "16px", fontWeight: "bold", color: "#00ff00", margin: "0 0 4px 0" }}>{card.name_cn}</p>
+                <p style={{ fontSize: "12px", color: "rgba(255,255,255,0.6)", margin: 0 }}>{card.orientation}</p>
               </div>
             ))}
           </div>
-          <div className="text-right">
-            <p className="text-sm text-muted-foreground">评分</p>
-            <p className="text-4xl font-bold text-accent">
+          <div style={{ textAlign: "right" }}>
+            <p style={{ fontSize: "12px", color: "rgba(255,255,255,0.6)", margin: 0 }}>评分</p>
+            <p style={{ fontSize: "32px", fontWeight: "bold", color: "#00ff00", margin: 0 }}>
               {data.scores.individual_scores.tarot.score}
+            </p>
+            <p style={{ fontSize: "14px", color: "rgba(255,255,255,0.8)", margin: 0 }}>
+              ({data.scores.individual_scores.tarot.level})
             </p>
           </div>
         </div>
 
         {/* 占星骰子 */}
-        <div className="p-6 bg-muted/20 rounded-lg border border-border/50">
-          <h3 className="text-2xl font-bold glow-text mb-4">占星骰子</h3>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-2xl font-bold text-accent mb-2">
+        <div style={cardStyle}>
+          <h3 style={{ fontSize: "20px", fontWeight: "bold", color: "#00ff00", margin: "0 0 16px 0" }}>
+            🎲 占星骰子
+          </h3>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ flex: 1 }}>
+              <p style={{ fontSize: "18px", fontWeight: "bold", color: "#00ff00", margin: "0 0 8px 0" }}>
                 {data.dice.planet.name_cn} · {data.dice.zodiac.name_cn} · {data.dice.house.name_cn}
               </p>
-              <p className="text-sm text-muted-foreground">
-                {data.dice.interpretation}
+              <p style={{ fontSize: "12px", color: "rgba(255,255,255,0.6)", margin: 0, lineHeight: "1.5" }}>
+                {data.dice.interpretation.slice(0, 60)}...
               </p>
             </div>
-            <div className="text-right">
-              <p className="text-sm text-muted-foreground">评分</p>
-              <p className="text-4xl font-bold text-accent">
+            <div style={{ textAlign: "right", marginLeft: "16px" }}>
+              <p style={{ fontSize: "12px", color: "rgba(255,255,255,0.6)", margin: 0 }}>评分</p>
+              <p style={{ fontSize: "32px", fontWeight: "bold", color: "#00ff00", margin: 0 }}>
                 {data.scores.individual_scores.dice.score}
+              </p>
+              <p style={{ fontSize: "14px", color: "rgba(255,255,255,0.8)", margin: 0 }}>
+                ({data.scores.individual_scores.dice.level})
               </p>
             </div>
           </div>
@@ -208,18 +235,18 @@ export default function ShareableReport({ data }: ShareableReportProps) {
       </div>
 
       {/* 页脚 */}
-      <div className="p-8 border-t border-border/50 text-center">
-        <div className="flex items-center justify-center gap-2 mb-4">
-          <span className="text-3xl">✨</span>
-          <span className="text-2xl font-bold glow-text">LuckyScan</span>
+      <div style={footerStyle}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", marginBottom: "12px" }}>
+          <span style={{ fontSize: "24px" }}>✨</span>
+          <span style={{ fontSize: "20px", fontWeight: "bold", color: "#00ff00" }}>LuckyScan</span>
         </div>
-        <p className="text-sm text-muted-foreground mb-2">
+        <p style={{ fontSize: "12px", color: "rgba(255,255,255,0.6)", margin: "0 0 8px 0" }}>
           加密货币玄学分析平台
         </p>
-        <p className="text-xs text-muted-foreground">
+        <p style={{ fontSize: "11px", color: "rgba(255,255,255,0.5)", margin: 0 }}>
           融合古今智慧 · 分析加密未来
         </p>
-        <p className="text-xs text-muted-foreground mt-4">
+        <p style={{ fontSize: "10px", color: "rgba(255,255,255,0.4)", margin: "12px 0 0 0" }}>
           ⚠️ 本报告仅供参考，不构成投资建议
         </p>
       </div>
