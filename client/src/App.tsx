@@ -1,14 +1,13 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "./pages/NotFound";
-import Settings from "./pages/Settings";
+import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
 import Report from "./pages/Report";
 import History from "./pages/History";
-import ToastTest from "./pages/ToastTest";
+import Settings from "./pages/Settings";
 
 
 function Router() {
@@ -18,9 +17,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/report/:ca" component={Report} />
       <Route path="/history" component={History} />
-      <Route path="/favorites" component={History} />
       <Route path="/settings" component={Settings} />
-      <Route path="/toast-test" component={ToastTest} />
 
       <Route path="/404" component={NotFound} />
       {/* Final fallback route */}

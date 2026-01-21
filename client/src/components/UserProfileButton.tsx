@@ -96,10 +96,10 @@ export function UserProfileButton() {
           <History className="w-4 h-4 mr-2" />
           历史记录
         </DropdownMenuItem>
-        {/* <DropdownMenuItem onClick={() => setLocation("/favorites")}>
+        <DropdownMenuItem onClick={() => setLocation("/favorites")}>
           <Star className="w-4 h-4 mr-2" />
           我的收藏
-        </DropdownMenuItem> */}
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={() => setLocation("/settings")}>
           <Settings className="w-4 h-4 mr-2" />
           账号设置

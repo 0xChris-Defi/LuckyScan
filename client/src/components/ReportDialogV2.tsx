@@ -1,12 +1,11 @@
-import { Dialog, DialogContent, DialogTitle, DialogClose } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { useRef, useState } from "react";
 import { Camera, Loader2, X, Star } from "lucide-react";
 import { toPng } from "html-to-image";
 import type { DivinationReport, YaoLine, TarotCard, TokenInfo } from "@shared/divination-types";
 import { trpc } from "@/lib/trpc";
-import MiniPriceChart from "@/components/MiniPriceChart";
-
+import PriceChart from "@/components/PriceChart";
 
 type DivinationData = DivinationReport;
 
@@ -89,7 +88,7 @@ export default function ReportDialogV2({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent showCloseButton={false} className="max-w-[420px] h-[90vh] p-0 bg-transparent border-none overflow-hidden">
+      <DialogContent className="max-w-[420px] h-[90vh] p-0 bg-transparent border-none overflow-hidden">
         <VisuallyHidden>
           <DialogTitle>{data?.token_info.symbol} 占卜分析报告</DialogTitle>
         </VisuallyHidden>
@@ -126,7 +125,7 @@ export default function ReportDialogV2({
               onClick={onClose}
               className="p-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors"
             >
-              <X className="w-4 h-4 text-white pointer-events-none" />
+              <X className="w-4 h-4 text-white" />
             </button>
           </div>
 
@@ -266,18 +265,53 @@ function TokenHeader({
         </div>
       </div>
 
-      {/* 24h Price Chart */}
-      <div className="px-3 pb-3 pt-1 border-t border-white/5">
-        <h3 className="text-center text-xs font-medium text-white/60 -mb-4">
-          24小时价格走势
-        </h3>
+      {/* Tab Bar */}
+      <div className="flex gap-4 px-3 border-b border-white/5">
+        <button className="text-xs text-white/40 py-2">图表</button>
+        <button className="text-xs text-white py-2 border-b-2 border-green-500">
+          概况
+        </button>
+        <button className="text-xs text-white/40 py-2">风险</button>
+        <button className="text-xs text-white/40 py-2">动态</button>
+      </div>
+
+      {/* Price Chart */}
+      <div className="p-3">
         {priceData?.prices && priceData.prices.length > 0 ? (
-          <MiniPriceChart prices={priceData.prices} width={350} height={80} />
+          <PriceChart prices={priceData.prices} />
         ) : (
-          <div className="flex items-center justify-center h-[80px] text-white/40 text-xs">
-            加载中...
+          <div className="flex items-center justify-center h-64 text-white/40 text-sm">
+            {priceData?.useMockData ? '使用模拟数据' : '加载价格数据中...'}
           </div>
         )}
+
+        {/* Time labels */}
+        <div className="flex justify-between text-[8px] text-white/30 mt-1">
+          <span>14:57</span>
+          <span>13日</span>
+          <span>02:12</span>
+          <span>12:00</span>
+        </div>
+      </div>
+
+      {/* Stats Row */}
+      <div className="grid grid-cols-4 gap-2 px-3 py-2 border-t border-white/5 text-[10px]">
+        <div>
+          <div className="text-white/40">持币地址数</div>
+          <div className="text-white font-mono">789.00</div>
+        </div>
+        <div>
+          <div className="text-white/40">Top100</div>
+          <div className="text-white font-mono">0.00%</div>
+        </div>
+        <div>
+          <div className="text-white/40">当前市值</div>
+          <div className="text-white font-mono">{token.market_cap}</div>
+        </div>
+        <div>
+          <div className="text-white/40">平均持币金额</div>
+          <div className="text-white font-mono">$0.00</div>
+        </div>
       </div>
     </div>
   );

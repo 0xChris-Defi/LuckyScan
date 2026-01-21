@@ -10,7 +10,8 @@ import { divinationRouter } from "./divinationRouter";
 import { historyRouter } from "./historyRouter";
 import { favoritesRouter } from "./favoritesRouter";
 import { walletAuthRouter } from "./walletAuth";
-import { getOKXTokenData } from "./_core/okx";
+import { settingsRouter } from "./settingsRouter";
+import { walletBindingRouter } from "./walletBindingRouter";
 
 
 export const appRouter = router({
@@ -20,27 +21,8 @@ export const appRouter = router({
   history: historyRouter,
   favorites: favoritesRouter,
   walletAuth: walletAuthRouter,
-  
-  token: router({
-    // 获取代币链上数据（持币地址数、市值等）
-    getOnchainData: publicProcedure
-      .input(z.object({ contractAddress: z.string() }))
-      .query(async ({ input }) => {
-        try {
-          const data = await getOKXTokenData(input.contractAddress);
-          return {
-            success: true,
-            data,
-          };
-        } catch (error) {
-          console.error('Failed to fetch token data from OKX:', error);
-          return {
-            success: false,
-            error: error instanceof Error ? error.message : 'Unknown error',
-          };
-        }
-      }),
-  }),
+  settings: settingsRouter,
+  walletBinding: walletBindingRouter,
 
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),

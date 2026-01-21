@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, unique, index } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, unique, index, tinyint } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -249,3 +249,36 @@ export const oauthAccounts = mysqlTable("oauth_accounts", {
 
 export type OAuthAccount = typeof oauthAccounts.$inferSelect;
 export type InsertOAuthAccount = typeof oauthAccounts.$inferInsert;
+
+
+/**
+ * 用户设置表
+ * 存储用户的个性化设置（通知、隐私等）
+ */
+export const userSettings = mysqlTable("user_settings", {
+  id: int("id").autoincrement().primaryKey(),
+  /** 用户ID */
+  userId: int("userId").notNull().unique(),
+  /** 昵称 */
+  nickname: varchar("nickname", { length: 100 }),
+  /** 通知设置 - 占卜结果通知 */
+  notifyDivination: tinyint("notifyDivination").default(1).notNull(),
+  /** 通知设置 - 热门代币提醒 */
+  notifyHotTokens: tinyint("notifyHotTokens").default(1).notNull(),
+  /** 通知设置 - 系统消息通知 */
+  notifySystem: tinyint("notifySystem").default(1).notNull(),
+  /** 隐私设置 - 公开历史记录 */
+  publicHistory: tinyint("publicHistory").default(0).notNull(),
+  /** 隐私设置 - 允许数据分析 */
+  allowAnalytics: tinyint("allowAnalytics").default(1).notNull(),
+  /** 创建时间 */
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  /** 最后更新时间 */
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  // 用户ID索引
+  userIdIdx: index("userIdIdx_settings").on(table.userId),
+}));
+
+export type UserSettings = typeof userSettings.$inferSelect;
+export type InsertUserSettings = typeof userSettings.$inferInsert;
