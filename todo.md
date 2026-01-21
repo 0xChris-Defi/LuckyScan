@@ -1269,3 +1269,35 @@
 - [x] 检查下载的图片尺寸（1600x2742）
 - [x] 确认截图内容完整、居中、美观
 - [x] 保存检查点
+
+## Bug修复：Web前端下载图片宽度仍然错误（2026-01-21 13:59）
+
+### 问题描述
+- [x] 用户反馈重启服务器后，下载的截图宽度仍然是565px（WEBP格式）
+- [x] 之前的修复（清除缓存+重启服务器）没有生效
+- [x] 即使在无痕浏览器中也是565px，说明不是浏览器缓存问题
+- [x] 需要检查ExportImage组件是否真的被编译到了前端代码中
+- [x] 发现问题：ReportDialogV2（弹窗）仍在使用html-to-image库
+- [x] ExportImage组件只在Report.tsx（独立页面）中使用
+- [x] 用户实际使用的是首页弹窗（ReportDialogV2）
+- [x] 修改ReportDialogV2.tsx使用后端Puppeteer API
+
+### 诊断步骤
+- [x] 检查ExportImage.tsx组件的实际代码
+- [x] 检查前端是否真的调用了后端Puppeteer API
+- [x] 检查浏览器是否缓存了旧的JavaScript代码
+- [x] 检查tRPC路由配置是否正确
+- [x] 搜索所有使用下载功能的组件
+- [x] 发现ReportDialogV2才是真正被使用的组件
+
+### 根本原因
+- [x] ReportDialogV2组件仍在使用html-to-image库的toPng函数
+- [x] ExportImage组件（调用后端API）只在Report.tsx中使用
+- [x] 用户实际使用的是首页弹窗（ReportDialogV2）
+- [x] 两个组件使用了不同的截图方法
+
+### 解决方案
+- [x] 修改ReportDialogV2.tsx使用trpc.screenshot.generate API
+- [x] 注释掉html-to-image的导入
+- [x] 使用与ExportImage相同的后端API调用逻辑
+- [x] 测试验证修复效果：1600x2742 PNG，问题完全解决

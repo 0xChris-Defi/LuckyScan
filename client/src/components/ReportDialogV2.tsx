@@ -2,7 +2,7 @@ import { Dialog, DialogContent, DialogTitle, DialogClose } from "@/components/ui
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { useRef, useState } from "react";
 import { Camera, Loader2, X, Star } from "lucide-react";
-import { toPng } from "html-to-image";
+// import { toPng } from "html-to-image"; // 已弃用，改用后端Puppeteer API
 import type { DivinationReport, YaoLine, TarotCard, TokenInfo } from "@shared/divination-types";
 import { trpc } from "@/lib/trpc";
 import MiniPriceChart from "@/components/MiniPriceChart";
@@ -63,23 +63,33 @@ export default function ReportDialogV2({
     }
   };
 
+  const generateScreenshot = trpc.screenshot.generate.useMutation();
+
   const handleScreenshot = async () => {
-    if (!reportRef.current || isCapturing) return;
+    if (!data || isCapturing) return;
 
     setIsCapturing(true);
     try {
-      const dataUrl = await toPng(reportRef.current, {
-        quality: 1,
-        pixelRatio: 2,
-        backgroundColor: "#0a0a0a",
-      });
-
-      const link = document.createElement("a");
-      link.download = `LuckyScan-${data?.token_info.symbol}-${Date.now()}.png`;
-      link.href = dataUrl;
-      link.click();
+      console.log("[ReportDialogV2] 开始生成截图，使用后端API");
+      const result = await generateScreenshot.mutateAsync({ data });
+      console.log("[ReportDialogV2] 后端API返回:", result);
+      
+      if (result.success && result.url) {
+        // 下载图片
+        const response = await fetch(result.url);
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        
+        const link = document.createElement("a");
+        link.download = `LuckyScan-${data.token_info.symbol}-${Date.now()}.png`;
+        link.href = url;
+        link.click();
+        
+        URL.revokeObjectURL(url);
+        console.log("[ReportDialogV2] 截图下载成功");
+      }
     } catch (error) {
-      console.error("Screenshot error:", error);
+      console.error("[ReportDialogV2] Screenshot error:", error);
     } finally {
       setIsCapturing(false);
     }
