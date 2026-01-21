@@ -2,13 +2,13 @@
  * 迷你价格图表组件
  * 显示24小时价格趋势，并标注最高点和最低点
  * 使用移动平均+插值+Cardinal Spline实现超平滑曲线
+ * 支持自适应父容器宽度
  */
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef, useEffect, useState } from 'react';
 
 interface MiniPriceChartProps {
   prices: [number, number][]; // [timestamp, price]
-  width?: number;
   height?: number;
   className?: string;
 }
@@ -78,10 +78,34 @@ function interpolateData(data: { x: number; y: number; price: number }[], target
 
 export default function MiniPriceChart({
   prices,
-  width = 120,
   height = 40,
   className = '',
 }: MiniPriceChartProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(200); // 默认宽度
+
+  // 监听容器宽度变化
+  useEffect(() => {
+    if (!containerRef.current) return;
+
+    const updateWidth = () => {
+      if (containerRef.current) {
+        setWidth(containerRef.current.offsetWidth);
+      }
+    };
+
+    // 初始化宽度
+    updateWidth();
+
+    // 监听窗口大小变化
+    const resizeObserver = new ResizeObserver(updateWidth);
+    resizeObserver.observe(containerRef.current);
+
+    return () => {
+      resizeObserver.disconnect();
+    };
+  }, []);
+
   const chartData = useMemo(() => {
     if (!prices || prices.length === 0) {
       return null;
@@ -155,8 +179,9 @@ export default function MiniPriceChart({
   if (!chartData) {
     return (
       <div
-        className={`flex items-center justify-center ${className}`}
-        style={{ width, height }}
+        ref={containerRef}
+        className={`flex items-center justify-center w-full ${className}`}
+        style={{ height }}
       >
         <span className="text-xs text-muted-foreground">无数据</span>
       </div>
@@ -167,10 +192,12 @@ export default function MiniPriceChart({
     chartData;
 
   return (
-    <div className={`relative ${className}`} style={{ width, height }}>
+    <div ref={containerRef} className={`relative w-full ${className}`} style={{ height }}>
       <svg
-        width={width}
+        width="100%"
         height={height}
+        viewBox={`0 0 ${width} ${height}`}
+        preserveAspectRatio="none"
         className="overflow-visible"
         style={{ display: 'block' }}
       >
@@ -182,6 +209,7 @@ export default function MiniPriceChart({
           strokeWidth="1.5"
           strokeLinecap="round"
           strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
         />
 
         {/* 最高点标记 */}
@@ -192,6 +220,7 @@ export default function MiniPriceChart({
           fill="#10b981"
           stroke="#fff"
           strokeWidth="1"
+          vectorEffect="non-scaling-stroke"
         />
 
         {/* 最低点标记 */}
@@ -202,6 +231,7 @@ export default function MiniPriceChart({
           fill="#ef4444"
           stroke="#fff"
           strokeWidth="1"
+          vectorEffect="non-scaling-stroke"
         />
       </svg>
     </div>

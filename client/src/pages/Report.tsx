@@ -36,7 +36,7 @@ function PriceChartSection({ contractAddress }: { contractAddress: string }) {
 
   return (
     <div className="w-full">
-      <MiniPriceChart prices={priceHistoryData.prices} width={800} height={50} className="mx-auto" />
+      <MiniPriceChart prices={priceHistoryData.prices} height={50} className="mx-auto" />
     </div>
   );
 }

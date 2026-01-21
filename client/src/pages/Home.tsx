@@ -403,7 +403,7 @@ function TokenCard({ token, onClick }: TokenCardProps) {
       {/* 价格趋势图 */}
       {priceHistoryData?.prices && priceHistoryData.prices.length > 0 ? (
         <div>
-          <MiniPriceChart prices={priceHistoryData.prices} width={140} height={50} />
+          <MiniPriceChart prices={priceHistoryData.prices} height={50} />
           {/* 价格信息 */}
           <div className="flex items-center justify-between mt-1">
             <div className="text-[10px] text-muted-foreground">
