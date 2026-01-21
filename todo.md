@@ -1483,3 +1483,17 @@
 - [x] 提升pixelRatio从2到3（高清模式）
 - [x] 保持quality: 1.0和backgroundColor: #0a0a0a
 - [ ] 测试验证截图清晰度
+
+
+## Telegram Bot截图超清优化（2026-01-21 16:15）
+
+### 需求
+- [ ] 提升Telegram Bot截图质量到与Web前端一致的超清模式
+- [ ] deviceScaleFactor从2提升到3
+- [ ] 视口宽度从800px调整为400px（与Web前端一致）
+
+### 实施步骤
+- [x] 修改screenshot.ts的Puppeteer配置
+  - [x] width: 800 → 400px
+  - [x] deviceScaleFactor: 2 → 3
+- [ ] 测试验证Telegram Bot截图质量

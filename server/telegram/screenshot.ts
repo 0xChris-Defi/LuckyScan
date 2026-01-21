@@ -29,11 +29,11 @@ export async function generateReportScreenshot(ca: string): Promise<Buffer> {
   const page = await browser.newPage();
   
   try {
-    // 设置视口大小（适合移动端查看）
+    // 设置视口大小（与Web前端一致）
     await page.setViewport({
-      width: 800,
+      width: 400,  // 与/screenshot/:ca页面宽度一致
       height: 1200,
-      deviceScaleFactor: 2, // 高清截图
+      deviceScaleFactor: 3, // 3倍分辨率（超清，与Web前端一致）
     });
     
     // 访问专门的截图页面（与Web前端弹窗内容完全相同）
