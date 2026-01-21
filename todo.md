@@ -857,39 +857,225 @@
 - [x] 保存checkpoint
 
 
+## 同步分析报告 K线图与首页卡片效果（2026-01-20）
 
-## 账号设置后端API和第三方绑定（2026-01-20）
+- [x] 检查/report/:ca页面的K线图组件（原本没有）
+- [x] 添加PriceChartSection组件
+- [x] 使用MiniPriceChart组件（与首页一致）
+- [x] 同步平滑算法（移动平均+插值+Cardinal Spline）
+- [x] 不显示K线图内部的涨跌幅标签（已移除）
+- [x] 将K线图高度设置为50px
+- [x] 测试不同代币的显示效果（PsyopAnime测试通过）
+- [x] 验证并保存checkpoint
 
-### Phase 1: 数据库设计
-- [x] 设计用户设置表结构(user_settings)
-- [x] 设计第三方账号绑定表结构(oauth_accounts)
-- [x] 运行数据库迁移
+## 修复ReportDialogV2弹窗K线图（2026-01-20）
 
-### Phase 2: 后端API实现
-- [x] 实现用户设置的CRUD tRPC procedures
-- [x] 实现getUserSettings接口
-- [x] 实现updateUserSettings接口
-- [x] 编写单元测试
+- [x] 检查ReportDialogV2组件中的K线图实现（使用PriceChart基于recharts）
+- [x] 确认当前使用的图表组件和算法（monotone曲线）
+- [x] 替换为MiniPriceChart组件
+- [x] 调整K线图高度为120px（弹窗适配）
+- [x] 添加标题"📈 24小时价格走势"
+- [x] 测试弹窗中的K线图效果（曲线已极致平滑）
+- [x] 验证并保存checkpoint
 
-### Phase 3: Web3钱包连接功能
-- [x] 实现钱包绑定API（bindWallet）
-- [x] 实现钱包解绑API（unbindWallet）
-- [x] 实现获取用户钱包列表API（getUserWallets）
-- [x] 编写单元测试
-- [x] 前端集成钱包连接UI
+## 实现方案B：K线图嵌入代币信息卡（2026-01-20）
 
-### Phase 4: X/Twitter OAuth认证
-- [ ] 配置Twitter OAuth应用（需要用户提供API密钥）
-- [ ] 实现Twitter OAuth回调处理
-- [ ] 前端集成Twitter绑定按钮
+- [x] 回滚到394fc933 checkpoint（移除标签切换功能）
+- [x] 移除Tab Bar（图表/概况/风险/动态）
+- [x] 移除独立的K线图区域（第268-289行）
+- [x] 将Stats Row从4列改为5列（grid-cols-4 → grid-cols-5）
+- [x] 添加K线图作为第5个格子（24h走势）
+- [x] 设置K线图高度为60px（适配格子大小）
+- [x] 使用MiniPriceChart组件（与首页一致）
+- [x] 测试验证布局效果（5列布局正确，K线图正常显示）
+- [ ] 保存checkpoint
 
-### Phase 5: 前端集成和测试
-- [x] 创建Settings页面组件
-- [x] 集成tRPC API调用
-- [x] 实现设置保存功能
-- [x] 验证数据持久化
-- [x] 测试前端交互逻辑
-- [ ] 实现设置保存和加载
-- [ ] 测试所有绑定功能
-- [ ] 测试移动端体验
-- [ ] 保存检查点
+## 修复K线图溢出bug并优化布局（2026-01-20）
+
+- [x] 诊断K线图溢出问题（5列布局空间不足）
+- [x] 移除"Top100"列
+- [x] 移除"平均持币金额"列
+- [x] 将Stats Row改为4列布局（持币地址数 | 当前市值 | 24h走势占2列）
+- [x] 给K线图分配更多空间（col-span-2占2列宽度）
+- [x] 测试验证K线图不再溢出
+- [ ] 保存checkpoint
+
+## 集成真实链上数据并修复排版（2026-01-20）
+
+### 阶段一：技术文档输出
+- [ ] 输出API集成方案文档（持币地址数、市值格式化）
+- [ ] 输出数据库设计文档（链上数据缓存表）
+- [ ] 输出排版修复方案（24h走势对称问题）
+- [ ] 输出完整实施计划
+
+### 阶段二：持币地址数和市值数据集成
+- [ ] 研究Solana链上数据API（Solscan/Helius/Birdeye）
+- [ ] 实现持币地址数获取函数（取整显示）
+- [ ] 实现市值格式化函数（65k、323K、3.5M、500M格式）
+- [ ] 创建链上数据缓存表（token_onchain_data）
+- [ ] 实现数据缓存逻辑（24小时TTL）
+- [ ] 集成到ReportDialogV2组件
+- [ ] 编写单元测试
+
+### 阶段三：修复24h走势排版对称问题
+- [ ] 诊断排版不对称的原因（文字对齐、间距问题）
+- [ ] 调整CSS样式确保垂直居中对齐
+- [ ] 测试验证排版效果
+
+### 阶段四：测试验证
+- [ ] 测试持币地址数显示（真实数据+取整）
+- [ ] 测试市值格式化显示（K/M单位）
+- [ ] 测试24h走势排版对称性
+- [ ] 测试数据缓存逻辑
+- [ ] 保存checkpoint
+
+
+## 集成OKX API获取真实链上数据（2026-01-20）
+
+- [x] 创建安全的API密钥输入表单（webdev_request_secrets）
+- [x] 实现OKX API签名逻辑（HMAC SHA256）
+- [x] 实现OKX API请求函数（server/_core/okx.ts）
+- [x] 编写测试验证API密钥有效性
+- [x] 创建tRPC端点获取链上数据（server/routers.ts）
+- [x] 实现市值格式化函数（65k、3.5M、500M格式）
+- [x] 前端集成：ReportDialogV2调用tRPC端点
+- [x] 修复24h走势排版对称问题（标题居中对齐）
+- [ ] 测试验证数据显示正确
+- [ ] 保存checkpoint
+
+
+## 切换到Birdeye API（2026-01-20）
+
+- [ ] 创建Birdeye API集成模块（server/_core/birdeye.ts）
+- [ ] 实现Birdeye API请求函数（获取代币数据）
+- [ ] 更新tRPC端点使用Birdeye API
+- [ ] 编写测试验证Birdeye API
+- [ ] 前端测试验证数据显示
+- [ ] 保存checkpoint
+
+
+## 移除Stats Row数据列（2026-01-20）
+
+- [x] 输出技术文档（移除持币地址数和市值的原因和方案）
+- [x] 修改ReportDialogV2移除Stats Row整个区域
+- [x] 保留24h走势 K线图作为独立区域
+- [x] 修复K线图标题对称问题
+- [x] 测试验证弹窗显示
+- [x] 保存checkpoint
+
+
+## 修复24h价格走势图标题间距（2026-01-20）
+
+- [x] 将标题与图表间距从mb-2改为mb-1
+- [x] 测试验证视觉效果
+- [x] 保存checkpoint
+
+
+## 彻底修复24h价格走势标题间距（2026-01-20）
+
+- [x] 检查ReportDialogV2中24h价格走势区域的完整代码
+- [x] 诊断标题间距过大的真正原因（py-3导致上方有12px padding）
+- [x] 修复间距问题（将py-3改为pb-3 pt-2）
+- [x] 测试验证视觉效果（间距从32px缩小到20px，改进37.5%）
+- [x] 保存checkpoint
+
+
+## 进一步缩小24h价格走势标题间距（2026-01-20）
+
+- [x] 将pt-2改为pt-1（上padding从8px缩小到4px）
+- [x] 测试验证视觉效果（间距从32px缩小到16px，改进50%）
+- [x] 保存checkpoint
+
+
+## 彻底排查并修复24h价格走势标题间距（2026-01-20）
+
+- [x] 读取ReportDialogV2完整代码，检查K线图区域的所有元素
+- [x] 排查K线图容器是否有额外的padding/margin
+- [x] 排查SVG元素是否有上margin
+- [x] 排查是否有其他CSS规则影响间距
+- [x] 修复真正的问题（将mb-1改为mb-0，完全移除标题下方间距）
+- [ ] 测试验证
+- [ ] 保存checkpoint
+
+## Bug修复：ReportDialogV2弹窗24h价格走势标题间距过大（2026-01-20）
+
+### 问题描述
+- [x] 用户报告标题"24小时价格走势"与K线图之间间距过大
+- [x] 用户反馈5+次修改后仍然没有看到变化
+
+### 根本原因诊断
+- [x] 使用浏览器开发者工具检查实际渲染的CSS
+- [x] 发现标题的margin-bottom已设置为0px，但标题文字本身的行高占据空间
+- [x] 之前的修改（mb-2 → mb-1 → mb-0）只能缩小margin，无法消除文字行高空间
+
+### 最终解决方案
+- [x] 使用负margin强制缩小间距（-mb-2 = margin-bottom: -8px）
+- [x] 修改ReportDialogV2.tsx第271行：`mb-0` → `-mb-2`
+- [x] 浏览器开发者工具确认：marginBottom: "-8px"（已生效）
+
+### 技术细节
+- [x] 负margin让标题向上"拉"K线图，缩小视觉间距
+- [x] 保留容器的pt-1和pb-3配置
+- [x] 创建技术文档：/home/ubuntu/spacing_comparison/fix_summary.md
+
+### 测试验证
+- [x] 浏览器开发者工具确认负margin生效
+- [x] 截图保存到/home/ubuntu/spacing_comparison/after_negative_margin.webp
+- [x] 视觉效果：间距缩小约8px，布局更紧凑
+
+## Bug修复：ReportDialogV2弹窗K线图显示问题（2026-01-20）
+
+### 问题1：标题与K线图间距仍然过大
+- [x] 用户反馈负margin修复后间距仍然没有变化
+- [x] 检查是否有其他CSS覆盖了-mb-2设置
+- [x] 检查是否需要更大的负margin值
+- [x] 将负margin从-mb-2增加到-mb-4（-16px）
+
+### 问题2：K线图只显示左半部分，右侧空白
+- [x] 用户截图显示K线图只占据左半部分
+- [x] 检查MiniPriceChart组件的width属性（默认120px）
+- [x] 发现ReportDialogV2没有传递width属性
+- [x] 添加width={400}使K线图填充整个容器
+- [x] 浏览器开发者工具确认：SVG宽度400px，高度80px
+- [x] 测试验证：K线图完美填充，无右侧空白
+
+## Bug修复：K线图宽度溢出容器边界（2026-01-20）
+
+### 问题描述
+- [x] K线图右侧超出容器边界，出现溢出
+- [x] 原因：设置了固定宽度400px，但没有考虑容器的padding（px-3 = 左右各12px）
+
+### 解决方案
+- [x] 计算正确的K线图宽度：400px - 12px - 12px = 376px
+- [x] 修改MiniPriceChart的width属性从400改为376
+- [x] 浏览器开发者工具确认：SVG宽度376px，overflow: false
+- [x] 测试验证K线图不再溢出，完美对齐
+
+## 调整K线图宽度（2026-01-20）
+
+### 用户需求
+- [x] 将K线图宽度从376px调整为336px
+- [x] 浏览器开发者工具确认：SVG宽度336px，左右留白各20px
+- [x] 测试验证新宽度的显示效果，完美
+
+## 调整K线图宽度为350px（2026-01-20）
+
+### 用户需求
+- [x] 将K线图宽度从336px调整为350px
+- [x] 测试验证新宽度的显示效果
+
+## Bug修复：弹窗关闭后无法再次打开（2026-01-20）
+
+### 问题描述
+- [x] 点击热门代币打开分析报告弹窗
+- [x] 关闭弹窗
+- [x] 再次点击同一个代币，弹窗无法打开
+
+### 排查步骤
+- [x] 重现问题：Close按钮无法关闭弹窗
+- [x] 检查弹窗状态管理逻辑：Home.tsx中的onClick逻辑有问题
+- [x] 检查关闭按钮的事件处理：DialogClose组件无法正常工作
+- [x] 分析根本原因：Home.tsx中点击代币时设置了setDialogOpen(false)
+- [x] 修复bug：移除setDialogOpen(false)，添加setDialogOpen(true)
+- [x] 修复Close按钮：移除DialogClose包装，直接使用onClick={onClose}
+- [x] 测试验证：弹窗可以正常打开、关闭、再次打开

@@ -206,11 +206,9 @@ export default function Home() {
                     key={token.contractAddress}
                     token={token}
                     onClick={() => {
-                      setDialogOpen(false); // 关闭弹窗
                       setCa(token.contractAddress); // 更新输入框
-                      setTimeout(() => {
-                        setSearchAddress(token.contractAddress); // 延迟触发查询
-                      }, 100);
+                      setSearchAddress(token.contractAddress); // 触发查询
+                      setDialogOpen(true); // 强制打开弹窗
                     }}
                   />
                 ))}

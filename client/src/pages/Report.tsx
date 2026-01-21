@@ -9,6 +9,37 @@ import TarotCardDisplay from "@/components/TarotCardDisplay";
 import ScoreGauge from "@/components/ScoreGauge";
 import ExportImage from "@/components/ExportImage";
 import { Button } from "@/components/ui/button";
+import MiniPriceChart from "@/components/MiniPriceChart";
+
+// K线图组件
+function PriceChartSection({ contractAddress }: { contractAddress: string }) {
+  const { data: priceHistoryData, isLoading } = trpc.history.getTokenPriceHistory.useQuery(
+    { contractAddress },
+    { staleTime: 5 * 60 * 1000, enabled: !!contractAddress }
+  );
+
+  if (isLoading) {
+    return (
+      <div className="h-[50px] flex items-center justify-center">
+        <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (!priceHistoryData?.prices || priceHistoryData.prices.length === 0) {
+    return (
+      <div className="h-[50px] flex items-center justify-center">
+        <span className="text-xs text-muted-foreground">暂无价格数据</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full">
+      <MiniPriceChart prices={priceHistoryData.prices} width={800} height={50} className="mx-auto" />
+    </div>
+  );
+}
 
 export default function Report() {
   const [, params] = useRoute("/report/:ca");
@@ -114,6 +145,19 @@ export default function Report() {
               </p>
             </div>
           </div>
+
+          {/* 24小时价格走势 */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.2 }}
+            className="card-glow rounded-lg p-4 backdrop-blur-sm mt-6"
+          >
+            <h3 className="text-sm font-semibold text-muted-foreground mb-3">
+              📈 24小时价格走势
+            </h3>
+            <PriceChartSection contractAddress={params?.ca || ""} />
+          </motion.div>
         </motion.div>
 
         {/* 占卜分析区域 */}

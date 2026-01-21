@@ -7,7 +7,6 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
 import Report from "./pages/Report";
 import History from "./pages/History";
-import Settings from "./pages/Settings";
 
 
 function Router() {
@@ -17,7 +16,6 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/report/:ca" component={Report} />
       <Route path="/history" component={History} />
-      <Route path="/settings" component={Settings} />
 
       <Route path="/404" component={NotFound} />
       {/* Final fallback route */}
