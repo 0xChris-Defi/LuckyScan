@@ -2,7 +2,7 @@ import { Dialog, DialogContent, DialogTitle, DialogClose } from "@/components/ui
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { useRef, useState } from "react";
 import { Camera, Loader2, X, Star } from "lucide-react";
-// import { toPng } from "html-to-image"; // 已弃用，改用后端Puppeteer API
+import { toPng } from "html-to-image";
 import type { DivinationReport, YaoLine, TarotCard, TokenInfo } from "@shared/divination-types";
 import { trpc } from "@/lib/trpc";
 import MiniPriceChart from "@/components/MiniPriceChart";
@@ -63,34 +63,52 @@ export default function ReportDialogV2({
     }
   };
 
-  const generateScreenshot = trpc.screenshot.generate.useMutation();
-
   const handleScreenshot = async () => {
-    if (!data || isCapturing) return;
+    if (!reportRef.current || isCapturing) return;
 
     setIsCapturing(true);
+    
+    // 保存原始样式
+    const originalWidth = reportRef.current.style.width;
+    const originalMaxWidth = reportRef.current.style.maxWidth;
+    const originalTransform = reportRef.current.style.transform;
+    const originalTransformOrigin = reportRef.current.style.transformOrigin;
+    
     try {
-      console.log("[ReportDialogV2] 开始生成截图，使用后端API");
-      const result = await generateScreenshot.mutateAsync({ data });
-      console.log("[ReportDialogV2] 后端API返回:", result);
+      console.log("[ReportDialogV2] 开始生成DOM截图");
       
-      if (result.success && result.url) {
-        // 下载图片
-        const response = await fetch(result.url);
-        const blob = await response.blob();
-        const url = URL.createObjectURL(blob);
-        
-        const link = document.createElement("a");
-        link.download = `LuckyScan-${data.token_info.symbol}-${Date.now()}.png`;
-        link.href = url;
-        link.click();
-        
-        URL.revokeObjectURL(url);
-        console.log("[ReportDialogV2] 截图下载成功");
-      }
+      // 临时放大DOM元素到1600px宽度
+      reportRef.current.style.width = "1600px";
+      reportRef.current.style.maxWidth = "1600px";
+      reportRef.current.style.transform = "scale(1)";
+      reportRef.current.style.transformOrigin = "top left";
+      
+      // 等待样式应用
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
+      // 使用html-to-image直接截取DOM
+      const dataUrl = await toPng(reportRef.current, {
+        cacheBust: true,
+        pixelRatio: 1, // 使用1倍，因为已经放大到目标宽度
+        backgroundColor: "#0a0a0a",
+      });
+      
+      // 下载图片
+      const link = document.createElement("a");
+      link.download = `LuckyScan-${data?.token_info.symbol || 'Unknown'}-${Date.now()}.png`;
+      link.href = dataUrl;
+      link.click();
+      
+      console.log("[ReportDialogV2] DOM截图下载成功");
     } catch (error) {
       console.error("[ReportDialogV2] Screenshot error:", error);
     } finally {
+      // 恢复原始样式
+      reportRef.current.style.width = originalWidth;
+      reportRef.current.style.maxWidth = originalMaxWidth;
+      reportRef.current.style.transform = originalTransform;
+      reportRef.current.style.transformOrigin = originalTransformOrigin;
+      
       setIsCapturing(false);
     }
   };
