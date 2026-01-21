@@ -1097,4 +1097,20 @@
 - [x] 调整SVG viewBox和preserveAspectRatio属性
 - [x] 测试不同屏幕尺寸下的显示效果
 - [x] 修复所有使用MiniPriceChart的文件
+- [x] 保存检查点
+
+
+## 移动端社交媒体栏优化（2026-01-21）
+- [ ] 修改FloatingSocialBar组件，添加移动端底部固定栏样式
+- [ ] 大屏幕（≥1024px）显示右侧垂直栏
+- [ ] 小屏幕（<1024px）显示底部水平栏
+- [ ] 测试不同屏幕尺寸下的显示效果
+- [ ] 保存检查点
+
+
+## 导航栏社交媒体图标 + 底部极简图标条（2026-01-21）
+- [x] 在Home.tsx导航栏添加社交媒体图标（X、Telegram、GitHub）
+- [x] 创建BottomSocialBar组件（极简图标条）
+- [x] 移除FloatingSocialBar组件
+- [x] 测试响应式布局
 - [ ] 保存检查点

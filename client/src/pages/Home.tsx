@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { motion } from "framer-motion";
-import { Search, Sparkles, Zap, Eye, Dice6 } from "lucide-react";
+import { Search, Sparkles, Zap, Eye, Dice6, Twitter, Send, Github } from "lucide-react";
 import { LoginDialog } from "@/components/LoginDialog";
 import { UserProfileButton } from "@/components/UserProfileButton";
 import { useLocation } from "wouter";
@@ -12,7 +12,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 
 
 import MiniPriceChart from "@/components/MiniPriceChart";
-import FloatingSocialBar from "@/components/FloatingSocialBar";
+import BottomSocialBar from "@/components/BottomSocialBar";
 
 
 export default function Home() {
@@ -104,7 +104,7 @@ export default function Home() {
 
   return (
     <>
-      <FloatingSocialBar />
+      <BottomSocialBar />
       <div className="min-h-screen bg-background bg-grid">
       {/* 背景装饰 */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
@@ -122,6 +122,37 @@ export default function Home() {
             <div className="text-2xl font-bold glow-text">✨ LuckyScan</div>
           </div>
           <div className="flex items-center gap-4">
+            {/* 社交媒体图标 */}
+            <div className="hidden md:flex items-center gap-3">
+              <a
+                href="https://twitter.com/luckyscan"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#00ff88]/70 hover:text-[#00ff88] transition-colors"
+                aria-label="X / Twitter"
+              >
+                <Twitter className="w-5 h-5" />
+              </a>
+              <a
+                href="https://t.me/luckyscan"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#00ff88]/70 hover:text-[#00ff88] transition-colors"
+                aria-label="Telegram"
+              >
+                <Send className="w-5 h-5" />
+              </a>
+              <a
+                href="https://github.com/luckyscan"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#00ff88]/70 hover:text-[#00ff88] transition-colors"
+                aria-label="GitHub"
+              >
+                <Github className="w-5 h-5" />
+              </a>
+            </div>
+            
             {isAuthenticated && user ? (
               <UserProfileButton />
             ) : (
