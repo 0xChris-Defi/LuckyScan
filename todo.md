@@ -1508,3 +1508,22 @@
 ### 解决方案
 - [x] 将deviceScaleFactor从3提升到5（2000px宽度）
 - [ ] 测试验证极致高清效果
+
+
+## Telegram Bot截图模糊问题修复（2026-01-21 16:30）
+
+### 问题分析
+- [ ] 用户下载的图片是JPEG格式而不是PNG
+- [ ] 图片非常模糊，说明被Telegram压缩了
+- [ ] 需要检查Bot发送图片的方式
+
+### 可能原因
+- [ ] 使用了sendPhoto而不是sendDocument
+- [ ] Telegram会自动压缩sendPhoto发送的图片
+- [ ] 需要改用sendDocument以文档形式发送，避免压缩
+
+### 解决方案
+- [x] 检查Bot发送截图的代码（bot.ts第142行）
+- [x] 将replyWithPhoto改为replyWithDocument
+- [x] 添加文件名和caption提示
+- [ ] 测试验证图片不再被压缩

@@ -138,15 +138,19 @@ bot.on(message('text'), async (ctx) => {
     // 删除"分析中"提示
     await ctx.telegram.deleteMessage(ctx.chat.id, loadingMsg.message_id);
     
-    // 发送图片
-    await ctx.replyWithPhoto(
-      { source: screenshot },
+    // 以文档形式发送高清PNG（避免Telegram压缩）
+    await ctx.replyWithDocument(
+      { 
+        source: screenshot,
+        filename: `LuckyScan-${reportData.tokenName || ca.slice(0, 6)}-${Date.now()}.png`
+      },
       {
         caption:
           `✨ ${reportData.tokenName || '代币'} 玄学分析报告\n\n` +
           `📊 综合评分：${reportData.finalScore}/100\n` +
           `🎯 评级：${reportData.rating}\n\n` +
           `🔗 查看详情：https://luckyscan.com/report/${ca}\n\n` +
+          `💼 高清PNG格式，点击下载原图\n` +
           `⚠️ 免责声明：分析结果仅供参考，不构成投资建议`,
       }
     );
