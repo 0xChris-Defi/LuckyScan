@@ -1156,3 +1156,17 @@
 - [ ] 测试报告截图生成（需要在Telegram中实际测试）
 - [ ] 测试错误处理（需要在Telegram中实际测试）
 - [ ] 保存检查点
+
+## Bug修复：Telegram Bot截图生成失败
+
+### 问题描述
+- [x] Bot收到CA地址后显示"❌ 分析失败，请稍后重试"
+- [x] 错误日志显示Puppeteer相关的超时错误："Could not find Chrome (ver. 143.0.7499.192)"
+- [x] 原因：Puppeteer安装时build scripts被忽略，Chrome浏览器未下载
+
+### 修复步骤
+- [x] 诊断错误原因（Chrome浏览器缺失）
+- [x] 手动安装Chrome浏览器：`pnpm exec puppeteer browsers install chrome`
+- [x] 重启服务器应用修复
+- [x] 测试修复后的Bot功能（成功！Bot返回了完整的报告截图）
+- [ ] 保存检查点
