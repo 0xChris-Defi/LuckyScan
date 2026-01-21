@@ -13,10 +13,135 @@ function randomSuffix() {
   return Math.random().toString(36).substring(2, 10);
 }
 
+// 五行颜色映射
+function getWuxingColor(wuxing: string): string {
+  const colors: Record<string, string> = {
+    "金": "#fbbf24", // amber-400
+    "木": "#4ade80", // green-400
+    "水": "#60a5fa", // blue-400
+    "火": "#f87171", // red-400
+    "土": "#ca8a04", // yellow-600
+  };
+  return colors[wuxing] || "#ffffff";
+}
+
+// 六神颜色映射
+function getLiushenColor(liushen: string): string {
+  const colors: Record<string, string> = {
+    "青龙": "#4ade80",
+    "朱雀": "#f87171",
+    "勾陈": "#ca8a04",
+    "腾蛇": "#a855f7",
+    "白虎": "#ffffff",
+    "玄武": "#3b82f6",
+  };
+  return colors[liushen] || "rgba(255,255,255,0.6)";
+}
+
 // 生成HTML页面内容
 function generateReportHTML(data: any): string {
   const { token_info, liuyao, meihua, tarot, dice, scores } = data;
   
+  // 生成六爻HTML
+  const liuyaoHTML = `
+    <div class="liuyao-header">
+      <div class="gua-name">
+        <span>${liuyao.bengua.name}</span>
+        <span class="gua-trigram">(${liuyao.bengua.trigram || "兑"})</span>
+      </div>
+      ${liuyao.biangua ? `
+        <div class="gua-name">
+          <span>${liuyao.biangua.name}</span>
+          <span class="gua-trigram">(${liuyao.biangua.trigram || "坎"})</span>
+        </div>
+      ` : ''}
+    </div>
+    <div class="liuyao-lines">
+      ${liuyao.bengua.lines.map((line: any, i: number) => `
+        <div class="yao-line-row">
+          <!-- 本卦左侧信息 -->
+          <div class="yao-info-left">
+            <span class="yao-position" style="color: ${['初', '二', '三'].includes(line.position) ? '#f87171' : '#60a5fa'}">${line.position}</span>
+            <span class="yao-liushen" style="color: ${getLiushenColor(line.liushen || '')}">${line.liushen || ''}</span>
+            <span class="yao-liuqin">${line.liuqin}</span>
+            <span class="yao-dizhi" style="color: ${getWuxingColor(line.wuxing)}">${line.dizhi}${line.wuxing}</span>
+          </div>
+          <!-- 本卦爻象 -->
+          <div class="yao-line-center">
+            <div class="yao-line ${line.type === '阳' ? 'yang' : 'yin'} ${line.moving ? 'moving' : ''}"></div>
+            <span class="yao-marker">${line.marker || ''}</span>
+            <span class="yao-moving">${line.moving ? '○' : ''}</span>
+          </div>
+          <!-- 变卦爻象和信息 -->
+          ${liuyao.biangua ? `
+            <div class="yao-line-center">
+              <div class="yao-line ${liuyao.biangua.lines[i].type === '阳' ? 'yang' : 'yin'}"></div>
+              <span class="yao-moving">${line.moving ? '○' : ''}</span>
+            </div>
+            <div class="yao-info-right">
+              <span class="yao-dizhi" style="color: ${getWuxingColor(liuyao.biangua.lines[i].wuxing)}">${liuyao.biangua.lines[i].dizhi}${liuyao.biangua.lines[i].wuxing}</span>
+              <span class="yao-liuqin">${liuyao.biangua.lines[i].liuqin}</span>
+            </div>
+          ` : ''}
+        </div>
+      `).join('')}
+    </div>
+    <div class="liuyao-footer">
+      <span>本卦</span>
+      ${liuyao.biangua ? '<span>变卦</span>' : ''}
+    </div>
+  `;
+
+  // 生成梅花易数HTML
+  const meihuaHTML = `
+    <div class="meihua-guas">
+      <div class="meihua-gua">
+        <div class="meihua-gua-name">${meihua.bengua.name}</div>
+        <div class="meihua-gua-trigrams">
+          <span>${meihua.bengua.upper}</span>
+          <span>${meihua.bengua.lower}</span>
+        </div>
+        <div class="meihua-gua-label">【本卦】</div>
+      </div>
+      ${meihua.hugua ? `
+        <div class="meihua-gua">
+          <div class="meihua-gua-name">${meihua.hugua.name}</div>
+          <div class="meihua-gua-trigrams">
+            <span>${meihua.hugua.upper}</span>
+            <span>${meihua.hugua.lower}</span>
+          </div>
+          <div class="meihua-gua-label">【互卦】</div>
+        </div>
+      ` : ''}
+      ${meihua.biangua ? `
+        <div class="meihua-gua">
+          <div class="meihua-gua-name">${meihua.biangua.name}</div>
+          <div class="meihua-gua-trigrams">
+            <span>${meihua.biangua.upper}</span>
+            <span>${meihua.biangua.lower}</span>
+          </div>
+          <div class="meihua-gua-label">【变卦】</div>
+        </div>
+      ` : ''}
+    </div>
+    <div class="meihua-relationship">
+      <span class="relationship-label">体用关系：</span>
+      <span class="relationship-value">${meihua.relationship}</span>
+    </div>
+  `;
+
+  // 生成塔罗牌HTML
+  const tarotHTML = tarot.map((card: any) => `
+    <div class="tarot-card-detail">
+      <div class="tarot-card-header">
+        <span class="tarot-position">${card.position}</span>
+        <span class="tarot-name">${card.name_cn}</span>
+        <span class="tarot-orientation ${card.orientation === '正位' ? 'upright' : 'reversed'}">${card.orientation}</span>
+      </div>
+      <div class="tarot-card-meaning">${card.meaning}</div>
+    </div>
+  `).join('');
+
   return `
 <!DOCTYPE html>
 <html>
@@ -29,6 +154,7 @@ function generateReportHTML(data: any): string {
       background-color: #0a0a0a;
       color: #ffffff;
       font-family: system-ui, -apple-system, sans-serif;
+      padding-bottom: 20px;
     }
     .header {
       padding: 32px 24px;
@@ -102,23 +228,9 @@ function generateReportHTML(data: any): string {
       color: #00ff00;
       margin-bottom: 16px;
     }
-    .card-content {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .card-main-text {
-      font-size: 24px;
-      font-weight: bold;
-      color: #00ff00;
-    }
-    .card-sub-text {
-      font-size: 14px;
-      color: rgba(255,255,255,0.6);
-      margin-top: 8px;
-    }
     .card-score {
       text-align: right;
+      margin-top: 12px;
     }
     .card-score-label {
       font-size: 12px;
@@ -128,52 +240,206 @@ function generateReportHTML(data: any): string {
       font-size: 32px;
       font-weight: bold;
       color: #00ff00;
+      margin: 4px 0;
     }
     .card-score-level {
       font-size: 14px;
       color: rgba(255,255,255,0.8);
     }
-    .tarot-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 12px;
+    
+    /* 六爻样式 */
+    .liuyao-header {
+      display: flex;
+      justify-content: space-around;
+      margin-bottom: 16px;
     }
-    .tarot-card {
+    .gua-name {
+      text-align: center;
+      font-size: 16px;
+      font-weight: bold;
+      color: #ffffff;
+    }
+    .gua-trigram {
+      font-size: 12px;
+      color: rgba(255,255,255,0.4);
+      margin-left: 4px;
+    }
+    .liuyao-lines {
+      margin: 16px 0;
+    }
+    .yao-line-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 8px;
+      font-size: 11px;
+      gap: 8px;
+    }
+    .yao-info-left, .yao-info-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .yao-position {
+      width: 12px;
+      font-weight: bold;
+    }
+    .yao-liushen {
+      width: 12px;
+      font-size: 10px;
+    }
+    .yao-liuqin {
+      width: 12px;
+      color: rgba(255,255,255,0.6);
+    }
+    .yao-dizhi {
+      width: 40px;
+      font-size: 10px;
+    }
+    .yao-line-center {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .yao-line {
+      width: 48px;
+      height: 6px;
+      border-radius: 3px;
+      background-color: rgba(255,255,255,0.6);
+    }
+    .yao-line.yang {
+      width: 48px;
+    }
+    .yao-line.yin {
+      width: 20px;
+      margin: 0 4px;
+    }
+    .yao-line.moving {
+      background-color: #fbbf24;
+      box-shadow: 0 0 6px rgba(251,191,36,0.5);
+    }
+    .yao-marker {
+      width: 16px;
+      font-size: 10px;
+      color: rgba(255,255,255,0.4);
+    }
+    .yao-moving {
+      width: 16px;
+      font-size: 10px;
+      color: #fbbf24;
+      text-align: center;
+    }
+    .liuyao-footer {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 12px;
+      font-size: 10px;
+      color: #00ff00;
+    }
+    
+    /* 梅花易数样式 */
+    .meihua-guas {
+      display: flex;
+      justify-content: space-around;
+      margin-bottom: 16px;
+    }
+    .meihua-gua {
+      text-align: center;
+    }
+    .meihua-gua-name {
+      font-size: 18px;
+      font-weight: bold;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+    .meihua-gua-trigrams {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 8px;
+      font-size: 14px;
+      color: rgba(255,255,255,0.6);
+    }
+    .meihua-gua-label {
+      font-size: 11px;
+      color: #00ff00;
+    }
+    .meihua-relationship {
       text-align: center;
       padding: 12px;
       background-color: rgba(255,255,255,0.05);
       border-radius: 8px;
+      font-size: 14px;
+    }
+    .relationship-label {
+      color: rgba(255,255,255,0.6);
+    }
+    .relationship-value {
+      color: #ffffff;
+      font-weight: bold;
+      margin-left: 8px;
+    }
+    
+    /* 塔罗牌样式 */
+    .tarot-card-detail {
+      padding: 12px;
+      background-color: rgba(255,255,255,0.05);
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+    .tarot-card-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
     }
     .tarot-position {
       font-size: 11px;
       color: rgba(255,255,255,0.6);
-      margin-bottom: 6px;
     }
     .tarot-name {
       font-size: 16px;
       font-weight: bold;
       color: #00ff00;
-      margin-bottom: 4px;
     }
     .tarot-orientation {
       font-size: 12px;
-      color: rgba(255,255,255,0.6);
+      padding: 2px 8px;
+      border-radius: 4px;
     }
-    .dice-info {
-      flex: 1;
+    .tarot-orientation.upright {
+      background-color: rgba(34,197,94,0.2);
+      color: #22c55e;
+    }
+    .tarot-orientation.reversed {
+      background-color: rgba(239,68,68,0.2);
+      color: #ef4444;
+    }
+    .tarot-card-meaning {
+      font-size: 12px;
+      color: rgba(255,255,255,0.8);
+      line-height: 1.6;
+    }
+    
+    /* 占星骰子样式 */
+    .dice-detail {
+      padding: 16px;
+      background-color: rgba(255,255,255,0.05);
+      border-radius: 8px;
     }
     .dice-title {
       font-size: 18px;
       font-weight: bold;
       color: #00ff00;
-      margin-bottom: 8px;
+      margin-bottom: 12px;
     }
-    .dice-text {
-      font-size: 12px;
-      color: rgba(255,255,255,0.6);
-      line-height: 1.5;
+    .dice-interpretation {
+      font-size: 13px;
+      color: rgba(255,255,255,0.8);
+      line-height: 1.8;
     }
+    
     .footer {
       padding: 24px;
       border-top: 1px solid rgba(255,255,255,0.1);
@@ -249,42 +515,27 @@ function generateReportHTML(data: any): string {
   <div class="section">
     <div class="card">
       <div class="card-title">🔮 六爻排盘</div>
-      <div class="card-content">
-        <div class="card-main-text">${liuyao.bengua.name}</div>
-        <div class="card-score">
-          <div class="card-score-label">评分</div>
-          <div class="card-score-value">${scores.individual_scores.liuyao.score}</div>
-          <div class="card-score-level">(${scores.individual_scores.liuyao.level})</div>
-        </div>
+      ${liuyaoHTML}
+      <div class="card-score">
+        <div class="card-score-label">评分</div>
+        <div class="card-score-value">${scores.individual_scores.liuyao.score}</div>
+        <div class="card-score-level">(${scores.individual_scores.liuyao.level})</div>
       </div>
     </div>
     
     <div class="card">
       <div class="card-title">🌸 梅花易数</div>
-      <div class="card-content">
-        <div>
-          <div class="card-main-text">${meihua.bengua.name}</div>
-          <div class="card-sub-text">${meihua.relationship}</div>
-        </div>
-        <div class="card-score">
-          <div class="card-score-label">评分</div>
-          <div class="card-score-value">${scores.individual_scores.meihua.score}</div>
-          <div class="card-score-level">(${scores.individual_scores.meihua.level})</div>
-        </div>
+      ${meihuaHTML}
+      <div class="card-score">
+        <div class="card-score-label">评分</div>
+        <div class="card-score-value">${scores.individual_scores.meihua.score}</div>
+        <div class="card-score-level">(${scores.individual_scores.meihua.level})</div>
       </div>
     </div>
     
     <div class="card">
       <div class="card-title">🃏 塔罗牌</div>
-      <div class="tarot-grid">
-        ${tarot.map((card: any) => `
-          <div class="tarot-card">
-            <div class="tarot-position">${card.position}</div>
-            <div class="tarot-name">${card.name_cn}</div>
-            <div class="tarot-orientation">${card.orientation}</div>
-          </div>
-        `).join('')}
-      </div>
+      ${tarotHTML}
       <div class="card-score">
         <div class="card-score-label">评分</div>
         <div class="card-score-value">${scores.individual_scores.tarot.score}</div>
@@ -294,16 +545,14 @@ function generateReportHTML(data: any): string {
     
     <div class="card">
       <div class="card-title">🎲 占星骰子</div>
-      <div class="card-content">
-        <div class="dice-info">
-          <div class="dice-title">${dice.planet.name_cn} · ${dice.zodiac.name_cn} · ${dice.house.name_cn}</div>
-          <div class="dice-text">${dice.interpretation.slice(0, 60)}...</div>
-        </div>
-        <div class="card-score">
-          <div class="card-score-label">评分</div>
-          <div class="card-score-value">${scores.individual_scores.dice.score}</div>
-          <div class="card-score-level">(${scores.individual_scores.dice.level})</div>
-        </div>
+      <div class="dice-detail">
+        <div class="dice-title">${dice.planet.name_cn} · ${dice.zodiac.name_cn} · ${dice.house.name_cn}</div>
+        <div class="dice-interpretation">${dice.interpretation}</div>
+      </div>
+      <div class="card-score">
+        <div class="card-score-label">评分</div>
+        <div class="card-score-value">${scores.individual_scores.dice.score}</div>
+        <div class="card-score-level">(${scores.individual_scores.dice.level})</div>
       </div>
     </div>
   </div>
@@ -370,25 +619,30 @@ async function generateReportScreenshot(data: any): Promise<{ url: string; key: 
   }
 }
 
+// 定义tRPC路由
 export const screenshotRouter = router({
-  // 生成报告截图
   generate: publicProcedure
     .input(
       z.object({
-        data: z.any(), // 完整的报告数据
+        data: z.any(), // DivinationReport类型
       })
     )
     .mutation(async ({ input }) => {
       try {
-        const { url, key } = await generateReportScreenshot(input.data);
+        console.log("[Screenshot] 开始生成截图");
+        const result = await generateReportScreenshot(input.data);
+        console.log("[Screenshot] 截图生成成功:", result.url);
         return {
           success: true,
-          url,
-          key,
+          url: result.url,
+          key: result.key,
         };
       } catch (error) {
-        console.error("[Screenshot] 生成失败:", error);
-        throw new Error("截图生成失败，请稍后重试");
+        console.error("[Screenshot] 截图生成失败:", error);
+        return {
+          success: false,
+          error: error instanceof Error ? error.message : "Unknown error",
+        };
       }
     }),
 });
