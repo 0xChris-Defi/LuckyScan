@@ -2,7 +2,7 @@ import { Dialog, DialogContent, DialogTitle, DialogClose } from "@/components/ui
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { useRef, useState } from "react";
 import { Camera, Loader2, X, Star } from "lucide-react";
-// import { toPng } from "html-to-image"; // 已弃用，改用后端Puppeteer API
+import { toPng } from "html-to-image";
 import type { DivinationReport, YaoLine, TarotCard, TokenInfo } from "@shared/divination-types";
 import { trpc } from "@/lib/trpc";
 import MiniPriceChart from "@/components/MiniPriceChart";
@@ -63,31 +63,28 @@ export default function ReportDialogV2({
     }
   };
 
-  const generateScreenshot = trpc.screenshot.generate.useMutation();
-
   const handleScreenshot = async () => {
-    if (!data || isCapturing) return;
+    if (!reportRef.current || isCapturing) return;
 
     setIsCapturing(true);
     try {
-      console.log("[ReportDialogV2] 开始生成截图，使用后端API");
-      const result = await generateScreenshot.mutateAsync({ data });
-      console.log("[ReportDialogV2] 后端API返回:", result);
+      console.log("[ReportDialogV2] 开始DOM快照截图");
       
-      if (result.success && result.url) {
-        // 下载图片
-        const response = await fetch(result.url);
-        const blob = await response.blob();
-        const url = URL.createObjectURL(blob);
-        
-        const link = document.createElement("a");
-        link.download = `LuckyScan-${data.token_info.symbol}-${Date.now()}.png`;
-        link.href = url;
-        link.click();
-        
-        URL.revokeObjectURL(url);
-        console.log("[ReportDialogV2] 截图下载成功");
-      }
+      // 使用html-to-image直接截取DOM（所见即所得）
+      const dataUrl = await toPng(reportRef.current, {
+        cacheBust: true,
+        pixelRatio: 2, // 2倍分辨率，提高清晰度
+        backgroundColor: "#0a0a0a",
+        quality: 1.0,
+      });
+      
+      // 下载图片
+      const link = document.createElement("a");
+      link.download = `LuckyScan-${data?.token_info.symbol || 'Unknown'}-${Date.now()}.png`;
+      link.href = dataUrl;
+      link.click();
+      
+      console.log("[ReportDialogV2] DOM快照截图下载成功");
     } catch (error) {
       console.error("[ReportDialogV2] Screenshot error:", error);
     } finally {

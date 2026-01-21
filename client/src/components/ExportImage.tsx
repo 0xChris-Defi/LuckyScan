@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Download, Share2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { trpc } from "@/lib/trpc";
+import { toPng } from "html-to-image";
 
 interface ExportImageProps {
   targetRef?: React.RefObject<HTMLElement | null>;
@@ -12,24 +12,24 @@ interface ExportImageProps {
 
 export default function ExportImage({ targetRef, filename = "LuckyScan-report", data }: ExportImageProps) {
   const [isExporting, setIsExporting] = useState(false);
-  const generateScreenshot = trpc.screenshot.generate.useMutation();
 
   const captureImage = async (): Promise<string | null> => {
-    console.log("[ExportImage] 开始生成截图，使用后端API");
-    if (!data) {
+    console.log("[ExportImage] 开始DOM快照截图");
+    if (!targetRef?.current) {
       toast.error("无法导出图片，请稍后重试");
       return null;
     }
 
     try {
-      console.log("[ExportImage] 调用 trpc.screenshot.generate.mutateAsync");
-      const result = await generateScreenshot.mutateAsync({ data });
-      console.log("[ExportImage] 后端API返回:", result);
-      if (result.success && result.url) {
-        console.log("[ExportImage] 截图生成成功，URL:", result.url);
-        return result.url;
-      }
-      return null;
+      // 使用html-to-image直接截取DOM（所见即所得）
+      const dataUrl = await toPng(targetRef.current, {
+        cacheBust: true,
+        pixelRatio: 2,
+        backgroundColor: "#0a0a0a",
+        quality: 1.0,
+      });
+      console.log("[ExportImage] DOM快照截图生成成功");
+      return dataUrl;
     } catch (error) {
       console.error("[ExportImage] 生成截图失败:", error);
       throw error;

@@ -1301,3 +1301,19 @@
 - [x] 注释掉html-to-image的导入
 - [x] 使用与ExportImage相同的后端API调用逻辑
 - [x] 测试验证修复效果：1600x2742 PNG，问题完全解决
+
+
+## 功能重构：截图改为DOM快照（所见即所得）（2026-01-21 14:56）
+
+### 需求描述
+- [ ] 用户要求截图功能使用DOM快照（所见即所得）
+- [ ] 删除所有后端Puppeteer渲染代码
+- [ ] 前端使用html-to-image直接截取弹窗DOM
+
+### 实施步骤
+- [x] 修改ReportDialogV2.tsx，使用html-to-image的toPng
+- [x] 优化截图参数（pixelRatio: 2, quality: 1.0）
+- [x] 删除server/screenshot.ts文件
+- [x] 从server/routers.ts中删除screenshot路由
+- [x] 修改ExportImage.tsx使用html-to-image
+- [x] 测试DOM快照截图效果：服务器启动正常，无TypeScript错误

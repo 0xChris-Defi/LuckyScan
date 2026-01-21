@@ -10,7 +10,7 @@ import { divinationRouter } from "./divinationRouter";
 import { historyRouter } from "./historyRouter";
 import { favoritesRouter } from "./favoritesRouter";
 import { walletAuthRouter } from "./walletAuth";
-import { screenshotRouter } from "./screenshot";
+
 import { getOKXTokenData } from "./_core/okx";
 
 
@@ -21,7 +21,7 @@ export const appRouter = router({
   history: historyRouter,
   favorites: favoritesRouter,
   walletAuth: walletAuthRouter,
-  screenshot: screenshotRouter,
+
   
   token: router({
     // 获取代币链上数据（持币地址数、市值等）
