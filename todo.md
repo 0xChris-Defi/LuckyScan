@@ -1384,3 +1384,90 @@
 - [x] 修改ReportDialogV2.tsx
 - [x] 修改ExportImage.tsx
 - [ ] 测试截图是否正常显示内容
+
+
+## 深入分析：toPng黑屏和偏移的根本原因（2026-01-21 15:31）
+
+### 可能的原因分析
+- [x] 弹窗使用了`position: fixed`和`transform: translate(-50%, -50%)`居中
+- [x] toPng库可能无法正确处理transform属性
+- [x] 弹窗的`background-color`可能使用了CSS变量（如`bg-background`）
+- [x] 弹窗可能使用了`backdrop-filter`或`filter`属性
+- [x] 弹窗内的图片可能存在CORS问题
+- [x] 弹窗的`z-index`可能影响截图层级
+- [x] 弹窗可能使用了`overflow: auto`导致内容被裁剪
+
+### 诊断结果
+- [x] reportRef指向的div宽度固定为400px（第145行）
+- [x] reportRef的div背景是`bg-[#0a0a0a]`（正确）
+- [x] MiniPriceChart使用SVG渲染图表（不是Canvas）
+- [x] SVG使用了ResizeObserver监听宽度变化
+- [x] **关键发现**：MiniPriceChart的width state可能在截图时还未正确初始化
+
+### 诊断步骤
+- [x] 检查ReportDialogV2的Dialog组件CSS属性
+- [x] 检查reportRef指向的实际DOM元素
+- [x] 检查是否有CSS变量未正确解析
+- [x] 检查是否有外部图片的CORS设置
+- [x] 检查MiniPriceChart组件的实现
+
+### 可能的解决方案
+- [ ] 方案1：在截图前临时移除transform属性
+- [ ] 方案2：使用canvas手动裁剪偏移部分
+- [ ] 方案3：为所有外部图片添加crossOrigin="anonymous"
+- [ ] 方案4：在截图前临时将CSS变量转换为实际颜色值
+- [ ] 方案5：使用其他截图库（如dom-to-image-more）
+
+
+## 截图偏移问题修复（2026-01-21 15:45）
+
+### 问题描述
+- [ ] 截图内容向左上角偏移
+- [ ] 顶部代币信息和价格图表被裁剪
+- [ ] 右侧价格和涨跌幅信息显示不全
+- [ ] 截图可以生成但内容位置不正确
+
+### 诊断任务
+- [ ] 检查reportRef指向的DOM元素的实际位置
+- [ ] 检查Dialog组件的transform和position属性
+- [ ] 分析html-to-image库如何处理fixed定位元素
+- [ ] 检查是否需要调整截图的起始坐标
+
+### 修复方案：方案A - 临时调整样式
+- [x] 在截图前保存原始样式
+- [x] 临时设置 position: static, transform: none
+- [x] 移除 left, top, margin 属性
+- [x] 固定宽度为 400px
+- [x] 等待 100ms 让样式生效
+- [x] 调用 toPng 进行截图
+- [x] 截图完成后恢复原始样式
+- [ ] 测试验证截图是否仍有偏移
+
+
+## 截图优化：修复查询次数换行问题（2026-01-21 15:50）
+
+### 问题描述
+- [ ] 顶部代币信息栏的"已被查询 XX 次"出现换行
+- [ ] 需要调整样式让查询次数保持在同一行
+
+### 修复方案
+- [x] 检查TokenHeader组件的布局（第298行）
+- [x] 添加 whitespace-nowrap 防止查询次数换行
+- [x] 添加 flex-wrap 允许其他元素换行
+- [ ] 测试验证修复效果
+
+
+## Telegram Bot截图优化（2026-01-21 15:55）
+
+### 需求
+- [ ] Telegram Bot输出与Web前端相同格式的截图
+- [ ] 使用相同的DOM快照逻辑
+- [ ] 确保截图内容完整且无偏移
+
+### 实施步骤
+- [x] 检查Telegram Bot当前的截图实现（使用Puppeteer访问/report/:ca）
+- [x] 创建专门的截图页面 /screenshot/:ca
+- [x] 复制ReportDialogV2的所有子组件到Screenshot.tsx
+- [x] 在App.tsx中注册/screenshot/:ca路由
+- [x] 修改screenshot.ts访问新的截图路由
+- [ ] 测试验证Telegram Bot截图效果

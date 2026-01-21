@@ -36,22 +36,20 @@ export async function generateReportScreenshot(ca: string): Promise<Buffer> {
       deviceScaleFactor: 2, // 高清截图
     });
     
-    // 访问报告页面
-    const reportUrl = `http://localhost:3000/report/${ca}`;
-    console.log(`[Screenshot] Navigating to ${reportUrl}`);
+    // 访问专门的截图页面（与Web前端弹窗内容完全相同）
+    const screenshotUrl = `http://localhost:3000/screenshot/${ca}`;
+    console.log(`[Screenshot] Navigating to ${screenshotUrl}`);
     
-    await page.goto(reportUrl, {
+    await page.goto(screenshotUrl, {
       waitUntil: 'networkidle2',
       timeout: 30000,
     });
     
-    // 等待报告内容加载完成
-    await page.waitForSelector('.report-container', { timeout: 10000 }).catch(() => {
-      console.warn('[Screenshot] Report container not found, continuing anyway');
-    });
+    // 等待内容加载完成（等待白色文字出现）
+    await page.waitForSelector('.text-white', { timeout: 10000 });
     
-    // 额外等待确保所有内容渲染完成
-    await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 2000)));
+    // 额外等待确保所有内容渲染完成（包括SVG图表）
+    await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 1500)));
     
     // 截取整个页面
     const screenshot = await page.screenshot({

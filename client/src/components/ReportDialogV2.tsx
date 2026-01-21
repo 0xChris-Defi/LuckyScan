@@ -69,15 +69,54 @@ export default function ReportDialogV2({
     setIsCapturing(true);
     
     try {
-      console.log("[ReportDialogV2] 开始DOM快照截图（直接截取原始DOM）");
+      console.log("[ReportDialogV2] 开始DOM快照截图（方案A：临时调整样式）");
       
-      // 直接截取原始DOM，不克隆节点
-      const dataUrl = await toPng(reportRef.current, {
+      const element = reportRef.current;
+      
+      // 保存原始样式
+      const originalStyle = {
+        position: element.style.position,
+        transform: element.style.transform,
+        left: element.style.left,
+        top: element.style.top,
+        margin: element.style.margin,
+        width: element.style.width,
+      };
+      
+      console.log("[ReportDialogV2] 原始样式:", originalStyle);
+      
+      // 临时调整样式，移除可能导致偏移的属性
+      element.style.position = 'static';
+      element.style.transform = 'none';
+      element.style.left = 'auto';
+      element.style.top = 'auto';
+      element.style.margin = '0';
+      element.style.width = '400px'; // 固定宽度
+      
+      console.log("[ReportDialogV2] 临时样式已应用，准备截图");
+      
+      // 等待样式生效
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
+      // 截图
+      const dataUrl = await toPng(element, {
         cacheBust: true,
         pixelRatio: 2, // 2倍分辨率
         backgroundColor: "#0a0a0a",
         quality: 1.0,
+        width: 400,
+        height: element.scrollHeight,
       });
+      
+      console.log("[ReportDialogV2] 截图完成，恢复原始样式");
+      
+      // 恢复原始样式
+      element.style.position = originalStyle.position;
+      element.style.transform = originalStyle.transform;
+      element.style.left = originalStyle.left;
+      element.style.top = originalStyle.top;
+      element.style.margin = originalStyle.margin;
+      element.style.width = originalStyle.width;
       
       // 下载图片
       const link = document.createElement("a");
@@ -88,6 +127,16 @@ export default function ReportDialogV2({
       console.log("[ReportDialogV2] DOM快照截图下载成功");
     } catch (error) {
       console.error("[ReportDialogV2] Screenshot error:", error);
+      
+      // 确保恢复样式（即使出错）
+      if (reportRef.current) {
+        reportRef.current.style.position = '';
+        reportRef.current.style.transform = '';
+        reportRef.current.style.left = '';
+        reportRef.current.style.top = '';
+        reportRef.current.style.margin = '';
+        reportRef.current.style.width = '';
+      }
     } finally {
       setIsCapturing(false);
     }
@@ -246,7 +295,7 @@ function TokenHeader({
             <span className="text-[8px] font-bold text-white">R</span>
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className="font-semibold text-white text-sm">
                 {token.symbol}
               </span>
@@ -254,7 +303,7 @@ function TokenHeader({
                 {token.name.slice(0, 20)}...
               </span>
               {queryCount && queryCount > 0 && (
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-accent/20 text-accent font-semibold">
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-accent/20 text-accent font-semibold whitespace-nowrap">
                   🔥 已被查询 {queryCount.toLocaleString()} 次
                 </span>
               )}
