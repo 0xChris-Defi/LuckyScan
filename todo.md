@@ -1113,4 +1113,46 @@
 - [x] 创建BottomSocialBar组件（极简图标条）
 - [x] 移除FloatingSocialBar组件
 - [x] 测试响应式布局
+- [x] 保存检查点
+
+
+## Telegram机器人实现（2026-01-21）
+- [ ] 安装telegraf和puppeteer依赖
+- [ ] 配置TELEGRAM_BOT_TOKEN环境变量
+- [ ] 创建server/telegram/bot.ts主逻辑
+- [ ] 实现CA地址正则识别
+- [ ] 实现报告数据生成
+- [ ] 实现Puppeteer截图功能
+- [ ] 添加请求频率限制（防滥用）
+- [ ] 测试Bot功能
+- [ ] 部署到生产环境
+- [ ] 保存检查点
+
+## Telegram Bot功能开发
+
+### 阶段一：基础架构搭建
+- [x] 安装telegraf和puppeteer依赖
+- [x] 创建server/telegram/bot.ts主逻辑文件
+- [x] 创建server/telegram/screenshot.ts截图生成模块
+- [x] 配置TELEGRAM_BOT_TOKEN环境变量
+- [x] 集成Bot启动逻辑到server/_core/index.ts
+
+### 阶段二：核心功能实现
+- [x] 实现CA地址自动检测（Solana Base58格式）
+- [x] 实现频率限制（每分钟3次）
+- [x] 实现报告缓存查询（divinationCache表）
+- [x] 实现截图生成（Puppeteer）
+- [x] 实现图片发送和文字说明
+
+### 阶段三：Bot命令实现
+- [x] /start - 欢迎消息和使用说明
+- [x] /help - 帮助文档
+- [x] /about - 关于我们
+
+### 阶段四：测试验证
+- [x] 测试Bot启动和连接（成功，日志显示"✅ Telegram Bot started"）
+- [x] 测试CA地址自动识别（单元测试通过，7/7 tests passed）
+- [x] 测试频率限制（单元测试通过，4/4 tests passed）
+- [ ] 测试报告截图生成（需要在Telegram中实际测试）
+- [ ] 测试错误处理（需要在Telegram中实际测试）
 - [ ] 保存检查点

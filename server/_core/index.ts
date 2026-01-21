@@ -10,6 +10,7 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import oauthRouter from "../oauthRouter";
+import { startBot } from "../telegram/bot";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -84,6 +85,17 @@ async function startServer() {
 
   server.listen(port, () => {
     console.log(`Server running on http://localhost:${port}/`);
+    
+    // 启动Telegram Bot
+    if (process.env.TELEGRAM_BOT_TOKEN) {
+      try {
+        startBot();
+      } catch (error) {
+        console.error('Failed to start Telegram Bot:', error);
+      }
+    } else {
+      console.warn('TELEGRAM_BOT_TOKEN not set, Telegram Bot will not start');
+    }
   });
 }
 
