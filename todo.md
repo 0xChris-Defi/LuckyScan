@@ -1079,3 +1079,13 @@
 - [x] 修复bug：移除setDialogOpen(false)，添加setDialogOpen(true)
 - [x] 修复Close按钮：移除DialogClose包装，直接使用onClick={onClose}
 - [x] 测试验证：弹窗可以正常打开、关闭、再次打开
+
+
+## 悬浮社交媒体栏（2026-01-21）
+- [x] 创建FloatingSocialBar组件
+- [x] 添加X/Twitter、Telegram、GitHub图标
+- [x] 实现悬浮固定定位（右侧）
+- [x] 添加悬停提示效果
+- [x] 集成到Home页面
+- [x] 测试响应式布局（移动端隐藏或调整位置）
+- [ ] 保存检查点

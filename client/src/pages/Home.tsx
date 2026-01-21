@@ -12,6 +12,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 
 
 import MiniPriceChart from "@/components/MiniPriceChart";
+import FloatingSocialBar from "@/components/FloatingSocialBar";
 
 
 export default function Home() {
@@ -102,7 +103,9 @@ export default function Home() {
   const { data: hotTokensData, isLoading: isLoadingHotTokens } = trpc.divination.getHotTokens.useQuery();
 
   return (
-    <div className="min-h-screen bg-background bg-grid">
+    <>
+      <FloatingSocialBar />
+      <div className="min-h-screen bg-background bg-grid">
       {/* 背景装饰 */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         <div className="absolute top-0 left-1/4 w-96 h-96 bg-accent/10 rounded-full blur-3xl" />
@@ -348,6 +351,7 @@ export default function Home() {
         onOpenChange={setLoginDialogOpen}
       />
     </div>
+    </>
   );
 }
 
