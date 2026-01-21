@@ -1360,3 +1360,27 @@
 - [x] 修改ReportDialogV2.tsx
 - [x] 修改ExportImage.tsx
 - [ ] 测试验证截图是否正常
+
+
+## Bug修复：克隆节点方案仍然黑屏（2026-01-21 15:26）
+
+### 问题分析
+- [x] 用户反馈修改opacity后仍然是黑屏（565x2048 WEBP，2640B）
+- [x] 克隆节点方案的根本问题：克隆节点丢失了CSS样式表
+- [x] cloneNode(true)只克隆DOM结构，不克隆computed styles
+- [x] 弹窗中的样式来自外部CSS文件，克隆节点无法访问
+
+### 新方案：直接截取原始DOM
+- [ ] 放弃克隆节点方案
+- [ ] 直接对reportRef.current进行截图
+- [ ] 不修改DOM的position/transform等样式
+- [ ] 让html-to-image处理transform偏移问题
+- [ ] 如果仍有偏移，使用canvas裁剪
+
+### 实施步骤
+- [x] 简化handleScreenshot函数
+- [x] 移除克隆节点相关代码
+- [x] 直接调用toPng(reportRef.current)
+- [x] 修改ReportDialogV2.tsx
+- [x] 修改ExportImage.tsx
+- [ ] 测试截图是否正常显示内容
