@@ -35,6 +35,15 @@ export function LoginDialog({ open, onOpenChange }: LoginDialogProps) {
   // 记录是否正在连接钱包，用于自动重新打开Dialog
   const [isConnectingWallet, setIsConnectingWallet] = useState(false);
 
+  // ✅ 修复：当Dialog打开时，重置登录状态
+  useEffect(() => {
+    if (open) {
+      hasAttemptedLogin.current = false;
+      setIsLoggingIn(false);
+      setLoginError(null);
+    }
+  }, [open]);
+
   // 钱包连接后自动触发签名登录
   useEffect(() => {
     // 如果正在连接钱包且钱包已连接，重新打开Dialog
@@ -126,23 +135,7 @@ export function LoginDialog({ open, onOpenChange }: LoginDialogProps) {
               连接钱包登录
             </p>
 
-            {!isConnected ? (
-              <Button
-                variant="default"
-                className="w-full"
-                onClick={() => {
-                  // 标记正在连接钱包
-                  setIsConnectingWallet(true);
-                  // 临时关闭Dialog，避免遮罩层冲突
-                  onOpenChange(false);
-                  // 打开RainbowKit Modal
-                  openConnectModal?.();
-                }}
-              >
-                <Wallet className="mr-2 h-4 w-4" />
-                连接钱包
-              </Button>
-            ) : isLoggingIn ? (
+            {isLoggingIn ? (
               <Button variant="default" className="w-full" disabled>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 登录中...
@@ -161,7 +154,32 @@ export function LoginDialog({ open, onOpenChange }: LoginDialogProps) {
                   重试
                 </Button>
               </div>
-            ) : null}
+            ) : !isConnected ? (
+              <Button
+                variant="default"
+                className="w-full"
+                onClick={() => {
+                  // 标记正在连接钱包
+                  setIsConnectingWallet(true);
+                  // 临时关闭Dialog，避免遮罩层冲突
+                  onOpenChange(false);
+                  // 打开RainbowKit Modal
+                  openConnectModal?.();
+                }}
+              >
+                <Wallet className="mr-2 h-4 w-4" />
+                连接钱包
+              </Button>
+            ) : (
+              <Button
+                variant="default"
+                className="w-full"
+                onClick={handleWalletLogin}
+              >
+                <Wallet className="mr-2 h-4 w-4" />
+                使用 {address?.slice(0, 6)}...{address?.slice(-4)} 登录
+              </Button>
+            )}
           </div>
 
           {/* 分隔线 */}
