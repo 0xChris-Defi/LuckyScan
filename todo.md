@@ -1939,3 +1939,48 @@
 - [x] 修复：统一使用 `COOKIE_NAME` 常量（app_session_id）
 - [x] 测试通过（19个测试用例）
 - [ ] 用户验证登录状态是否持久化
+
+
+## 问题修复和功能添加（2026-01-22）
+
+### 问题1：登录成功但用户状态不显示
+- [ ] 诊断useAuth()为什么获取不到用户信息
+- [ ] 检查钱包登录的session token格式
+- [ ] 检查authenticateRequest是否正确解析钱包用户
+- [ ] 修复用户状态显示逻辑
+
+### 问题2：OAuth登录选项被隐藏
+- [ ] 检查LoginDialog组件
+- [ ] 恢复Google登录选项
+- [ ] 恢复X(Twitter)登录选项
+- [ ] 优化登录界面布局
+
+### 功能3：添加Telegram登录
+- [ ] 实现Telegram OAuth回调路由
+- [ ] 在LoginDialog添加Telegram登录按钮
+- [ ] 测试Telegram登录流程
+- [ ] 更新用户表支持Telegram账号绑定
+
+
+### 修复完成（2026-01-22）
+
+#### 问题1：登录成功但用户状态不显示 ✅
+- [x] 诊断问题：钱包用户没有openId，authenticateRequest无法找到用户
+- [x] 为钱包用户生成虚拟openId（格式：wallet:地址）
+- [x] 修改钱包登录逻辑，创建用户时保存openId
+- [x] 兼容老用户，补充openId字段
+- [x] 使用openId创建session token
+
+#### 问题2：OAuth登录选项被隐藏 ✅
+- [x] 创建OAuth登录辅助函数（client/src/lib/oauth.ts）
+- [x] 重写LoginDialog组件
+- [x] 恢复Google登录选项
+- [x] 恢复X(Twitter)登录选项
+- [x] 添加GitHub登录选项
+- [x] 优化登录界面布局（2x2网格）
+
+#### 功能3：添加Telegram登录 ✅
+- [x] 在LoginDialog添加Telegram登录按钮
+- [x] 使用Manus OAuth Portal处理Telegram认证
+- [x] OAuth回调路由已存在，支持所有提供商
+- [x] 测试通过（19个测试用例）

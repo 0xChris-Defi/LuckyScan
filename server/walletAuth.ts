@@ -125,8 +125,10 @@ export const walletAuthRouter = router({
         .limit(1);
 
       if (!user) {
-        // 创建新用户
+        // 创建新用户，为钱包用户生成虚拟openId
+        const virtualOpenId = `wallet:${lowerAddress}`;
         const [insertResult] = await db.insert(users).values({
+          openId: virtualOpenId,
           walletAddress: lowerAddress,
           displayName: `${address.slice(0, 6)}...${address.slice(-4)}`,
           loginMethod: 'wallet',
@@ -135,14 +137,33 @@ export const walletAuthRouter = router({
         const userId = Number(insertResult.insertId);
         [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
       } else {
-        // 更新最后登录时间
-        await db.update(users)
-          .set({ lastLoginAt: new Date() })
-          .where(eq(users.id, user.id));
+        // 如果老用户没有openId，补充一个
+        if (!user.openId) {
+          const virtualOpenId = `wallet:${lowerAddress}`;
+          await db.update(users)
+            .set({ 
+              openId: virtualOpenId,
+              lastLoginAt: new Date() 
+            })
+            .where(eq(users.id, user.id));
+          user.openId = virtualOpenId;
+        } else {
+          // 更新最后登录时间
+          await db.update(users)
+            .set({ lastLoginAt: new Date() })
+            .where(eq(users.id, user.id));
+        }
       }
 
-      // 5. 创建session JWT token
-      const sessionToken = await sdk.createSessionToken(user.id.toString(), {
+      // 5. 创建session JWT token（使用openId而不是user.id）
+      if (!user.openId) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "User openId is missing",
+        });
+      }
+      
+      const sessionToken = await sdk.createSessionToken(user.openId, {
         name: user.displayName || "",
       });
 
