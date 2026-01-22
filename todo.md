@@ -1552,3 +1552,36 @@
 - [x] 修改ReportDialogV2的pixelRatio从3提升到6（2400px宽度）
 - [x] 修改screenshot.ts的deviceScaleFactor从5提升到6（2400px宽度）
 - [ ] 测试验证超高清效果
+
+
+## Telegram Bot文字摘要功能（2026-01-22 05:25）
+
+### 需求
+- [ ] Bot在发送截图前先发送文字摘要
+- [ ] 文字内容包含：代币名称、价格、持仓人数、市值、涨幅、交易量、叙事、评分等
+- [ ] 数据从Ave API获取
+
+### 实施方案
+
+#### 阶段一：设计文字摘要格式
+- [ ] 确定文字格式（使用Emoji和Markdown）
+- [ ] 设计数据字段映射（Ave API → 文字摘要）
+
+#### 阶段二：实现后端API
+- [x] 研究Ave API文档（代币信息、价格、持仓等）
+- [x] 获取Ave API Key
+- [x] 验证Ave API Key是否有效（测试通过，429错误说明API Key有效）
+- [x] 实现getTokenSummary接口（整合Ave数据和占卜结果）
+- [x] 创建 Ave API 客户端模块（server/ave.ts）
+- [x] 创建 Telegram 摘要生成模块（server/telegram/summary.ts）
+
+#### 阶段三：修改Bot逻辑
+- [x] 修改bot.ts的消息处理逻辑
+- [x] 调用generateTokenSummary获取文字摘要
+- [x] 生成截图
+- [x] 使用replyWithDocument的caption参数一起发送文字和图片
+
+#### 阶段四：测试验证
+- [ ] 测试文字摘要显示效果
+- [ ] 测试数据准确性
+- [ ] 保存检查点
