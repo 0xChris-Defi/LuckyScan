@@ -369,7 +369,7 @@ export default function Home() {
           className="text-center py-8"
         >
           <p className="text-xs text-muted-foreground">
-            © 2024 LuckyScan · 加密货币玄学分析平台
+            © 2026 LuckyScan · 加密货币玄学分析平台
           </p>
         </motion.div>
       </div>
