@@ -89,12 +89,17 @@ async function startServer() {
     // 启动Telegram Bot
     if (process.env.TELEGRAM_BOT_TOKEN) {
       try {
+        console.log('[Server] Starting Telegram Bot...');
         startBot();
+        console.log('[Server] Telegram Bot startup initiated');
       } catch (error) {
-        console.error('Failed to start Telegram Bot:', error);
+        console.error('[Server] Failed to start Telegram Bot:', {
+          error: error instanceof Error ? error.message : String(error),
+          stack: error instanceof Error ? error.stack : undefined
+        });
       }
     } else {
-      console.warn('TELEGRAM_BOT_TOKEN not set, Telegram Bot will not start');
+      console.warn('[Server] TELEGRAM_BOT_TOKEN not set, Telegram Bot will not start');
     }
   });
 }

@@ -101,7 +101,7 @@ export default function ReportDialogV2({
       // 截图（高清模式）
       const dataUrl = await toPng(element, {
         cacheBust: true,
-        pixelRatio: 3, // 3倍分辨率（高清）
+        pixelRatio: 6, // 6倍分辨率（极致高清）
         backgroundColor: "#0a0a0a",
         quality: 1.0,
         width: 400,

@@ -157,7 +157,12 @@ bot.on(message('text'), async (ctx) => {
     
     console.log(`[Telegram Bot] Sent report for ${ca} to user ${userId}`);
   } catch (error) {
-    console.error('[Telegram Bot] Error:', error);
+    console.error('[Telegram Bot] Error details:', {
+      message: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      ca,
+      userId
+    });
     await ctx.reply('❌ 分析失败，请稍后重试');
   }
 });
@@ -167,12 +172,38 @@ bot.catch((err, ctx) => {
   console.error(`[Telegram Bot] Error for ${ctx.updateType}:`, err);
 });
 
+// Bot运行状态
+let botRunning = false;
+
 // 启动Bot
 export function startBot() {
-  bot.launch();
-  console.log('✅ Telegram Bot started');
+  if (botRunning) {
+    console.warn('[Telegram Bot] Bot is already running, skipping launch');
+    return;
+  }
+  
+  bot.launch({
+    dropPendingUpdates: true, // 清除旧的未处理消息，避免409冲突
+  })
+    .then(() => {
+      botRunning = true;
+      console.log('✅ Telegram Bot started successfully');
+    })
+    .catch((error) => {
+      console.error('[Telegram Bot] Failed to launch:', {
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined
+      });
+      botRunning = false;
+    });
   
   // 优雅退出
-  process.once('SIGINT', () => bot.stop('SIGINT'));
-  process.once('SIGTERM', () => bot.stop('SIGTERM'));
+  process.once('SIGINT', () => {
+    botRunning = false;
+    bot.stop('SIGINT');
+  });
+  process.once('SIGTERM', () => {
+    botRunning = false;
+    bot.stop('SIGTERM');
+  });
 }

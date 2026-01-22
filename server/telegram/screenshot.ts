@@ -25,20 +25,26 @@ async function getBrowser() {
  * @returns 截图Buffer
  */
 export async function generateReportScreenshot(ca: string): Promise<Buffer> {
+  console.log(`[Screenshot] Starting screenshot generation for ${ca}`);
+  
   const browser = await getBrowser();
+  console.log('[Screenshot] Browser instance obtained');
+  
   const page = await browser.newPage();
+  console.log('[Screenshot] New page created');
   
   try {
     // 设置视口大小（极致高清模式）
     await page.setViewport({
       width: 400,  // 与/screenshot/:ca页面宽度一致
       height: 1200,
-      deviceScaleFactor: 5, // 5倍分辨率（极致高清，2000px宽度）
+      deviceScaleFactor: 6, // 6倍分辨率（超高清，2400px宽度）
     });
     
     // 访问专门的截图页面（与Web前端弹窗内容完全相同）
     const screenshotUrl = `http://localhost:3000/screenshot/${ca}`;
     console.log(`[Screenshot] Navigating to ${screenshotUrl}`);
+    const startTime = Date.now();
     
     await page.goto(screenshotUrl, {
       waitUntil: 'networkidle2',
@@ -59,10 +65,15 @@ export async function generateReportScreenshot(ca: string): Promise<Buffer> {
     
     console.log(`[Screenshot] Screenshot generated for ${ca}`);
     
+    console.log(`[Screenshot] Screenshot generated successfully for ${ca}, size: ${screenshot.length} bytes`);
     return screenshot as Buffer;
   } catch (error) {
-    console.error('[Screenshot] Error generating screenshot:', error);
-    throw new Error('Failed to generate screenshot');
+    console.error('[Screenshot] Error generating screenshot:', {
+      ca,
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined
+    });
+    throw new Error(`Failed to generate screenshot: ${error instanceof Error ? error.message : String(error)}`);
   } finally {
     await page.close();
   }
