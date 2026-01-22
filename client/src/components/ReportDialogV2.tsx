@@ -229,7 +229,7 @@ export default function ReportDialogV2({
                 </GlassCard>
 
                 {/* 塔罗牌 */}
-                <TarotModule cards={data.tarot} />
+                <TarotModule cards={data.tarot.cards} />
 
                 {/* 占星骰子 */}
                 <GlassCard>

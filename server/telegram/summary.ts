@@ -53,9 +53,13 @@ export async function generateTokenSummary(
     const tarotLevel = getScoreLevel(tarotScore);
     lines.push(`🔮 塔罗评分: ${tarotScore} (${tarotLevel})`);
     
+    const diceScore = divinationData.diceScore || 0;
+    const diceLevel = getScoreLevel(diceScore);
+    lines.push(`🎲 占星骰子: ${diceScore} (${diceLevel})`);
+    
     const finalScore = divinationData.finalScore || 0;
     const finalLevel = divinationData.rating || "中平";
-    lines.push(`💯 综合评分: ${finalScore} (${finalLevel})`);
+    lines.push(`*💯 综合评分: ${finalScore} (${finalLevel})*`);
     
     // 查询次数
     const queryCount = (divinationData.queryCount || 0) + 1;

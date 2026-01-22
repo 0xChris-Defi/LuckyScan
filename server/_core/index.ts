@@ -83,15 +83,15 @@ async function startServer() {
     console.log(`Port ${preferredPort} is busy, using port ${port} instead`);
   }
 
-  server.listen(port, () => {
+  server.listen(port, async () => {
     console.log(`Server running on http://localhost:${port}/`);
     
     // 启动Telegram Bot
     if (process.env.TELEGRAM_BOT_TOKEN) {
       try {
         console.log('[Server] Starting Telegram Bot...');
-        startBot();
-        console.log('[Server] Telegram Bot startup initiated');
+        await startBot();
+        console.log('[Server] Telegram Bot startup completed successfully');
       } catch (error) {
         console.error('[Server] Failed to start Telegram Bot:', {
           error: error instanceof Error ? error.message : String(error),

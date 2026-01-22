@@ -91,6 +91,13 @@ export interface TarotCard {
   position: string;
 }
 
+export interface TarotResult {
+  cards: TarotCard[];
+  score: number;
+  level: string;
+  timestamp: number;
+}
+
 export interface DiceResult {
   planet: { name_cn: string; name_en: string; meaning: string };
   zodiac: { name_cn: string; name_en: string; meaning: string };
@@ -118,7 +125,7 @@ export interface DivinationReport {
   token_info: TokenInfo;
   liuyao: LiuyaoResult;
   meihua: MeihuaResult;
-  tarot: TarotCard[];
+  tarot: TarotResult;
   dice: DiceResult;
   scores: ScoreResult;
   timestamp: number;

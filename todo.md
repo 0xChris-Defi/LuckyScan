@@ -1585,3 +1585,69 @@
 - [ ] 测试文字摘要显示效果
 - [ ] 测试数据准确性
 - [ ] 保存检查点
+
+
+## Bot自动生成报告功能（2026-01-22 04:00）
+
+### 问题
+- [ ] Bot提示"该代币暂无分析报告，请先在网站上生成报告"
+- [ ] 用户体验不佳，应该自动生成报告
+
+### 解决方案
+- [x] 创建 divination.ts 辅助模块，复用divinationRouter的生成逻辑
+- [x] 修改bot.ts，当缓存不存在时自动调用generateDivinationReport
+- [ ] 测试验证自动生成功能
+
+
+## Bug修复：Telegram Bot无法接收消息（2026-01-22）
+
+### 问题描述
+- [ ] Bot启动后无法接收用户发送的消息
+- [ ] 服务器日志只显示"[Server] Telegram Bot startup initiated"
+- [ ] 没有看到"✅ Telegram Bot started successfully"或错误日志
+- [ ] Bot的launch()方法可能卡在pending状态
+
+### 诊断步骤
+- [ ] 添加详细的Bot启动日志追踪
+- [ ] 检查bot.launch()的Promise状态
+- [ ] 检查Telegram API连接是否正常
+- [ ] 检查dropPendingUpdates配置是否生效
+
+### 修复方案
+- [ ] 修复Bot启动逻辑，确保launch()正常完成
+- [ ] 添加超时处理机制
+- [ ] 优化错误日志输出
+- [ ] 测试Bot消息接收功能
+- [ ] 保存检查点
+
+
+## 紧急Bug：新CA地址分析时塔罗牌数据格式错误（2026-01-22）
+
+### 问题描述
+- [ ] 数据库已有的CA可以正常查询和显示
+- [ ] 输入新CA地址时前端报错：`TypeError: cards.map is not a function`
+- [ ] Telegram Bot也报错："分析失败，请稍后重试"
+- [ ] 错误位置：`ReportDialogV2.tsx:1187:155` TarotModule组件
+
+### 诊断步骤
+- [ ] 检查塔罗牌数据生成逻辑（`server/divination/tarot.ts`）
+- [ ] 检查数据库schema中塔罗牌字段的类型
+- [ ] 检查前端TarotModule组件对cards的处理
+- [ ] 对比数据库已有记录和新生成记录的数据格式差异
+
+### 修复方案
+- [x] 确保塔罗牌生成函数返回正确的数组格式
+- [x] 修复数据库存储和读取的序列化/反序列化问题
+- [x] 添加数据验证和错误处理（向后兼容旧数据）
+- [ ] 测试新CA地址的完整分析流程
+- [ ] 保存检查点
+
+
+## UI优化：报告显示改进（2026-01-22）
+
+### 优化内容
+- [x] 增加占星骰子的emoji图标（🎲）
+- [x] 加粗综合评分的分数展示（使用Markdown *加粗*）
+- [x] 启用Telegram Markdown解析
+- [x] 将整个综合评分行加粗
+- [ ] 保存检查点

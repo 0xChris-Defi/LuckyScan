@@ -80,7 +80,20 @@ export const divinationRouter = router({
         divinationData = {
           liuyao: cachedDivination.liuyaoData ? JSON.parse(cachedDivination.liuyaoData) : null,
           meihua: cachedDivination.meihuaData ? JSON.parse(cachedDivination.meihuaData) : null,
-          tarot: cachedDivination.tarotData ? JSON.parse(cachedDivination.tarotData) : null,
+          tarot: cachedDivination.tarotData ? (() => {
+            const parsed = JSON.parse(cachedDivination.tarotData);
+            // 兼容旧格式：如果parsed是数组，说明是旧数据（只有cards）
+            if (Array.isArray(parsed)) {
+              return {
+                cards: parsed,
+                score: cachedDivination.tarotScore || 0,
+                level: getScoreLevel(cachedDivination.tarotScore || 0),
+                timestamp: new Date(cachedDivination.createdAt).getTime(),
+              };
+            }
+            // 新格式：已经是完整对象
+            return parsed;
+          })() : null,
           dice: cachedDivination.diceData ? JSON.parse(cachedDivination.diceData) : null,
           scores: {
             individual_scores: {
@@ -200,7 +213,12 @@ export const divinationRouter = router({
             yong: meihuaResult.yong,
             relationship: meihuaResult.relationship,
           }),
-          tarotData: JSON.stringify(tarotResult.cards),
+          tarotData: JSON.stringify({
+            cards: tarotResult.cards,
+            score: tarotResult.score,
+            level: tarotResult.level,
+            timestamp: tarotResult.timestamp,
+          }),
           diceData: JSON.stringify({
             planet: diceResult.planet,
             zodiac: diceResult.zodiac,
@@ -278,7 +296,12 @@ export const divinationRouter = router({
             yong: meihuaResult.yong,
             relationship: meihuaResult.relationship,
           },
-          tarot: tarotResult.cards,
+          tarot: {
+            cards: tarotResult.cards,
+            score: tarotResult.score,
+            level: tarotResult.level,
+            timestamp: tarotResult.timestamp,
+          },
           dice: {
             planet: diceResult.planet,
             zodiac: diceResult.zodiac,

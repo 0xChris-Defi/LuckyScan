@@ -2,6 +2,7 @@ import { Telegraf } from 'telegraf';
 import { message } from 'telegraf/filters';
 import { generateReportScreenshot } from './screenshot';
 import { generateTokenSummary } from './summary';
+import { generateDivinationReport } from './divination';
 import { getDb } from '../db';
 import { divinationCache } from '../../drizzle/schema';
 import { eq } from 'drizzle-orm';
@@ -126,11 +127,23 @@ bot.on(message('text'), async (ctx) => {
       reportData = existingReport[0];
       console.log(`[Telegram Bot] Using cached report for ${ca}`);
     } else {
-      // 生成新报告（这里需要调用现有的生成逻辑）
-      // 由于tRPC不能直接在这里调用，我们需要直接调用数据库逻辑
-      await ctx.reply('⚠️ 该代币暂无分析报告，请先在网站上生成报告：https://luckyscan.com');
-      await ctx.telegram.deleteMessage(ctx.chat.id, loadingMsg.message_id);
-      return;
+      // 生成新报告
+      console.log(`[Telegram Bot] Generating new report for ${ca}`);
+      const newReport = await generateDivinationReport(ca);
+      
+      // 重新查询数据库获取完整的reportData
+      const freshReport = await db
+        .select()
+        .from(divinationCache)
+        .where(eq(divinationCache.contractAddress, ca))
+        .limit(1);
+      
+      if (freshReport.length === 0) {
+        throw new Error('生成报告后未能从数据库中获取');
+      }
+      
+      reportData = freshReport[0];
+      console.log(`[Telegram Bot] New report generated successfully for ${ca}`);
     }
     
     // 生成文字摘要
@@ -154,6 +167,7 @@ bot.on(message('text'), async (ctx) => {
       },
       {
         caption: summary,
+        parse_mode: 'Markdown', // 启用Markdown解析以支持加粗文本
       }
     );
     
@@ -176,35 +190,80 @@ bot.catch((err, ctx) => {
 
 // Bot运行状态
 let botRunning = false;
+let botInstance: Telegraf | null = null;
 
 // 启动Bot
-export function startBot() {
+export async function startBot() {
   if (botRunning) {
     console.warn('[Telegram Bot] Bot is already running, skipping launch');
     return;
   }
   
-  bot.launch({
-    dropPendingUpdates: true, // 清除旧的未处理消息，避免409冲突
-  })
-    .then(() => {
-      botRunning = true;
-      console.log('✅ Telegram Bot started successfully');
-    })
-    .catch((error) => {
-      console.error('[Telegram Bot] Failed to launch:', {
-        error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined
-      });
-      botRunning = false;
+  try {
+    console.log('[Telegram Bot] Starting bot launch sequence...');
+    
+    // 先停止所有旧实例（如果存在）
+    if (botInstance) {
+      console.log('[Telegram Bot] Stopping old bot instance...');
+      try {
+        await botInstance.stop();
+        console.log('[Telegram Bot] Old instance stopped');
+      } catch (err) {
+        console.warn('[Telegram Bot] Failed to stop old instance:', err);
+      }
+    }
+    
+    // 删除任何旧的webhook，确保使用polling模式
+    console.log('[Telegram Bot] Deleting old webhook...');
+    try {
+      await bot.telegram.deleteWebhook({ drop_pending_updates: true });
+      console.log('[Telegram Bot] Webhook deleted successfully');
+    } catch (err) {
+      console.warn('[Telegram Bot] Failed to delete webhook:', err);
+    }
+    
+    // 启动新实例（添加30秒超时）
+    console.log('[Telegram Bot] Launching new bot instance with dropPendingUpdates...');
+    const launchPromise = bot.launch({
+      dropPendingUpdates: true, // 清除旧的未处理消息，避免409冲突
     });
+    
+    const timeoutPromise = new Promise((_, reject) => {
+      setTimeout(() => reject(new Error('Bot launch timeout after 30 seconds')), 30000);
+    });
+    
+    await Promise.race([launchPromise, timeoutPromise]);
+    
+    botRunning = true;
+    botInstance = bot;
+    console.log('✅ [Telegram Bot] Bot started successfully and listening for messages');
+    console.log('[Telegram Bot] Bot username:', bot.botInfo?.username || 'unknown');
+    
+  } catch (error) {
+    botRunning = false;
+    console.error('❌ [Telegram Bot] Failed to launch:', {
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      name: error instanceof Error ? error.name : undefined
+    });
+    
+    // 如果是409冲突，提供更详细的说明
+    if (error instanceof Error && error.message.includes('409')) {
+      console.error('[Telegram Bot] 409 Conflict detected - another bot instance may be running');
+      console.error('[Telegram Bot] Please check for other running processes or wait 30 seconds');
+    }
+    
+    throw error;
+  }
   
   // 优雅退出
   process.once('SIGINT', () => {
+    console.log('[Telegram Bot] Received SIGINT, stopping bot...');
     botRunning = false;
     bot.stop('SIGINT');
   });
   process.once('SIGTERM', () => {
+    console.log('[Telegram Bot] Received SIGTERM, stopping bot...');
     botRunning = false;
     bot.stop('SIGTERM');
   });
