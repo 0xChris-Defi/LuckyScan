@@ -1,12 +1,13 @@
 /**
  * OAuth登录辅助函数
- * 支持Google、X(Twitter)、Telegram等第三方登录
+ * 支持Google、X(Twitter)、Telegram第三方登录
  */
 
 const OAUTH_PORTAL_URL = import.meta.env.VITE_OAUTH_PORTAL_URL || "https://portal.manus.im";
 const APP_ID = import.meta.env.VITE_APP_ID;
 
-export type OAuthProvider = "google" | "twitter" | "telegram" | "github" | "microsoft";
+// 只保留3个OAuth提供商
+export type OAuthProvider = "google" | "twitter" | "telegram";
 
 /**
  * 获取OAuth登录URL
@@ -31,22 +32,7 @@ export function getOAuthLoginUrl(provider: OAuthProvider, redirectUri?: string):
     scope: getScope(provider),
   });
 
-  // 根据provider构建不同的OAuth URL
-  switch (provider) {
-    case "google":
-      return `${OAUTH_PORTAL_URL}/oauth/google?${params.toString()}`;
-    case "twitter":
-      return `${OAUTH_PORTAL_URL}/oauth/twitter?${params.toString()}`;
-    case "telegram":
-      return `${OAUTH_PORTAL_URL}/oauth/telegram?${params.toString()}`;
-    case "github":
-      return `${OAUTH_PORTAL_URL}/oauth/github?${params.toString()}`;
-    case "microsoft":
-      return `${OAUTH_PORTAL_URL}/oauth/microsoft?${params.toString()}`;
-    default:
-      console.error(`[OAuth] Unsupported provider: ${provider}`);
-      return "#";
-  }
+  return `${OAUTH_PORTAL_URL}/oauth/${provider}?${params.toString()}`;
 }
 
 /**
@@ -60,12 +46,6 @@ function getScope(provider: OAuthProvider): string {
       return "users.read tweet.read";
     case "telegram":
       return "user:read";
-    case "github":
-      return "read:user user:email";
-    case "microsoft":
-      return "openid profile email";
-    default:
-      return "openid profile email";
   }
 }
 

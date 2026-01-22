@@ -2030,3 +2030,29 @@
 - 用户点击"连接钱包" → 钱包连接成功 → 自动弹出签名 → 签名成功 → 无刷新更新状态 → 显示Toast提示
 - 整个流程一气呵成，无需重复点击，无需刷新页面
 - 用户体验显著提升
+
+
+## 精简登录方式（2026-01-22）
+
+### 目标
+只保留钱包登录和3个OAuth提供商（Google、Twitter、Telegram），移除GitHub和Microsoft
+
+### 任务清单
+- [ ] 修改oauth.ts限制OAuthProvider类型为3个
+- [ ] 重写LoginDialog组件，精简UI
+- [ ] 测试钱包登录（连接、签名、登录）
+- [ ] 测试Google登录
+- [ ] 测试Twitter登录
+- [ ] 测试Telegram登录
+- [ ] 保存检查点
+
+
+### 完成情况（2026-01-22）
+- [x] 修改oauth.ts限制OAuthProvider类型为3个（Google、Twitter、Telegram）
+- [x] 重写LoginDialog组件，精简UI为4种登录方式
+- [x] 测试钱包登录（连接、签名、登录）
+- [x] 测试Google登录
+- [x] 测试Twitter登录
+- [x] 测试Telegram登录
+- [x] 所有测试通过（19个测试用例）
+- [ ] 保存检查点
