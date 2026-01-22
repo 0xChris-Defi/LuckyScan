@@ -4,7 +4,7 @@ import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { Wallet, Loader2 } from "lucide-react";
 import { useWalletLogin } from "@/hooks/useWalletLogin";
 import { useAccount, useSignMessage } from "wagmi";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface LoginDialogProps {
   open: boolean;
@@ -15,21 +15,37 @@ export function LoginDialog({ open, onOpenChange }: LoginDialogProps) {
   const { address, isConnected } = useAccount();
   const { signMessageAsync } = useSignMessage();
   const { loginWithWallet, isLoggingIn } = useWalletLogin();
+  
+  // 使用ref跟踪是否已经尝试过登录，避免重复触发
+  const hasAttemptedLogin = useRef(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
 
-  // 当钱包连接成功后，自动触发登录流程
+  // 当钱包连接成功后，自动触发登录流程（只触发一次）
   useEffect(() => {
-    if (isConnected && address && open && !isLoggingIn) {
+    if (isConnected && address && open && !isLoggingIn && !hasAttemptedLogin.current) {
+      hasAttemptedLogin.current = true;
       handleWalletLogin();
     }
-  }, [isConnected, address, open]);
+    
+    // 当弹窗关闭时，重置登录尝试标记
+    if (!open) {
+      hasAttemptedLogin.current = false;
+      setLoginError(null);
+    }
+  }, [isConnected, address, open, isLoggingIn]);
 
   const handleWalletLogin = async () => {
     if (!address || !signMessageAsync) {
       return;
     }
 
+    setLoginError(null);
+    
     try {
+      console.log('[LoginDialog] Starting wallet login for address:', address);
       await loginWithWallet(address, signMessageAsync);
+      console.log('[LoginDialog] Login successful');
+      
       // 登录成功后关闭弹窗
       onOpenChange(false);
       // 刷新页面以更新用户状态
@@ -37,8 +53,10 @@ export function LoginDialog({ open, onOpenChange }: LoginDialogProps) {
         window.location.reload();
       }, 500);
     } catch (error) {
-      // 错误已在hook中处理
+      // 错误已在hook中处理，但我们需要重置标记以允许重试
       console.error('[LoginDialog] Login failed:', error);
+      hasAttemptedLogin.current = false;
+      setLoginError(error instanceof Error ? error.message : '登录失败');
     }
   };
 
@@ -49,6 +67,12 @@ export function LoginDialog({ open, onOpenChange }: LoginDialogProps) {
     setTimeout(() => {
       openConnectModal();
     }, 200);
+  };
+  
+  const handleRetryLogin = () => {
+    hasAttemptedLogin.current = false;
+    setLoginError(null);
+    handleWalletLogin();
   };
 
   return (
@@ -77,52 +101,69 @@ export function LoginDialog({ open, onOpenChange }: LoginDialogProps) {
                   const connected = ready && account && chain;
 
                   return (
-                    <div className="flex gap-2">
-                      {connected ? (
-                        <>
-                          {isLoggingIn ? (
-                            <Button
-                              disabled
-                              variant="outline"
-                              className="flex-1"
-                            >
-                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                              登录中...
-                            </Button>
-                          ) : (
-                            <>
+                    <div className="flex flex-col gap-2">
+                      <div className="flex gap-2">
+                        {connected ? (
+                          <>
+                            {isLoggingIn ? (
                               <Button
-                                onClick={() => {
-                                  onOpenChange(false);
-                                  setTimeout(() => openAccountModal(), 200);
-                                }}
+                                disabled
                                 variant="outline"
                                 className="flex-1"
                               >
-                                {account.displayName}
+                                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                登录中...
                               </Button>
-                              <Button
-                                onClick={() => {
-                                  onOpenChange(false);
-                                  setTimeout(() => openAccountModal(), 200);
-                                }}
-                                variant="destructive"
-                                size="sm"
-                              >
-                                断开
-                              </Button>
-                            </>
-                          )}
-                        </>
-                      ) : (
-                        <Button
-                          onClick={() => handleWalletConnect(openConnectModal)}
-                          variant="outline"
-                          className="w-full"
-                          disabled={!ready}
-                        >
-                          连接钱包
-                        </Button>
+                            ) : (
+                              <>
+                                <Button
+                                  onClick={() => {
+                                    onOpenChange(false);
+                                    setTimeout(() => openAccountModal(), 200);
+                                  }}
+                                  variant="outline"
+                                  className="flex-1"
+                                >
+                                  {account.displayName}
+                                </Button>
+                                <Button
+                                  onClick={() => {
+                                    onOpenChange(false);
+                                    setTimeout(() => openAccountModal(), 200);
+                                  }}
+                                  variant="destructive"
+                                  size="sm"
+                                >
+                                  断开
+                                </Button>
+                              </>
+                            )}
+                          </>
+                        ) : (
+                          <Button
+                            onClick={() => handleWalletConnect(openConnectModal)}
+                            variant="outline"
+                            className="w-full"
+                            disabled={!ready}
+                          >
+                            连接钱包
+                          </Button>
+                        )}
+                      </div>
+                      
+                      {/* 显示错误信息和重试按钮 */}
+                      {loginError && connected && !isLoggingIn && (
+                        <div className="flex flex-col gap-2">
+                          <p className="text-xs text-red-500 text-center">{loginError}</p>
+                          <Button
+                            onClick={handleRetryLogin}
+                            variant="outline"
+                            size="sm"
+                            className="w-full"
+                          >
+                            重试登录
+                          </Button>
+                        </div>
                       )}
                     </div>
                   );
