@@ -13,11 +13,13 @@ import { trpc } from "@/lib/trpc";
 import { History, Star, Settings, LogOut, User, Check, X as XIcon } from "lucide-react";
 import { useLocation } from "wouter";
 import { useDisconnect } from "wagmi";
+import { toast } from "sonner";
 
 export function UserProfileButton() {
   const { user, logout } = useAuth();
   const [, setLocation] = useLocation();
   const { disconnect } = useDisconnect();
+  const utils = trpc.useUtils();
   
   // 获取OAuth绑定账号
   const { data: oauthAccounts = [] } = trpc.auth.getOAuthAccounts.useQuery(undefined, {
@@ -42,14 +44,26 @@ export function UserProfileButton() {
   const hasWallet = !!user.walletAddress;
 
   const handleLogout = async () => {
-    // 如果是钱包登录，先断开钱包连接
-    if (hasWallet && !hasGoogle && !hasTwitter) {
-      disconnect();
+    try {
+      // 如果是钱包登录，先断开钱包连接
+      if (hasWallet && !hasGoogle && !hasTwitter) {
+        disconnect();
+      }
+      // 调用登出API
+      await logout();
+      
+      // 无刷新更新用户状态
+      await utils.auth.me.invalidate();
+      
+      // 显示成功提示
+      toast.success("已登出，期待下次相遇！");
+      
+      // 跳转到首页
+      setLocation("/");
+    } catch (error) {
+      console.error("[UserProfileButton] Logout failed:", error);
+      toast.error("登出失败，请重试");
     }
-    // 调用登出API
-    await logout();
-    // 刷新页面
-    window.location.reload();
   };
 
   // 生成头像fallback（用户名首字母）
