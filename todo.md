@@ -2056,3 +2056,23 @@
 - [x] 测试Telegram登录
 - [x] 所有测试通过（19个测试用例）
 - [ ] 保存检查点
+
+
+## Bug修复：React Hooks错误和隐形遮罩（2026-01-22）
+
+### 问题
+1. Invalid hook call错误：在handleWalletLogin函数内部调用useMutation违反Hooks规则
+2. 隐形遮罩问题：连接钱包后有遮罩层阻挡用户操作
+
+### 任务清单
+- [ ] 修复React Hooks错误：将useMutation移到组件顶层
+- [ ] 修复隐形遮罩问题：检查Dialog overlay配置
+- [ ] 测试钱包登录流程
+- [ ] 保存检查点
+
+
+### 修复完成（2026-01-22）
+- [x] 修复React Hooks错误：将useMutation移到组件顶层
+- [x] 修复隐形遮罩问题：点击连接钱包时临时关闭Dialog，避免遮罩层冲突
+- [x] 测试钱包登录流程（19个测试用例全部通过）
+- [ ] 保存检查点

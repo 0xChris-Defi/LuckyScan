@@ -24,13 +24,25 @@ export function LoginDialog({ open, onOpenChange }: LoginDialogProps) {
   const { openConnectModal } = useConnectModal();
   const utils = trpc.useUtils();
 
+  // ✅ 修复：将useMutation移到组件顶层，符合React Hooks规则
+  const getNonceMutation = trpc.walletAuth.getNonce.useMutation();
+  const loginMutation = trpc.walletAuth.login.useMutation();
+
   // 使用ref跟踪是否已经尝试过登录，避免重复触发
   const hasAttemptedLogin = useRef(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
+  // 记录是否正在连接钱包，用于自动重新打开Dialog
+  const [isConnectingWallet, setIsConnectingWallet] = useState(false);
 
   // 钱包连接后自动触发签名登录
   useEffect(() => {
+    // 如果正在连接钱包且钱包已连接，重新打开Dialog
+    if (isConnectingWallet && isConnected && address) {
+      setIsConnectingWallet(false);
+      onOpenChange(true);
+    }
+
     if (
       !open ||
       !isConnected ||
@@ -43,7 +55,7 @@ export function LoginDialog({ open, onOpenChange }: LoginDialogProps) {
 
     console.log("[LoginDialog] Wallet connected, starting login flow");
     handleWalletLogin();
-  }, [open, isConnected, address]);
+  }, [open, isConnected, address, isConnectingWallet]);
 
   const handleWalletLogin = async () => {
     if (!address || isLoggingIn) return;
@@ -56,7 +68,6 @@ export function LoginDialog({ open, onOpenChange }: LoginDialogProps) {
       console.log("[LoginDialog] Step 1: Getting nonce for address:", address);
 
       // 1. 获取nonce
-      const getNonceMutation = trpc.walletAuth.getNonce.useMutation();
       const { nonce } = await getNonceMutation.mutateAsync({ address });
       console.log("[LoginDialog] Step 2: Got nonce, requesting signature");
 
@@ -66,7 +77,6 @@ export function LoginDialog({ open, onOpenChange }: LoginDialogProps) {
       console.log("[LoginDialog] Step 3: Got signature, verifying login");
 
       // 3. 验证签名并登录
-      const loginMutation = trpc.walletAuth.login.useMutation();
       await loginMutation.mutateAsync({
         address,
         signature,
@@ -120,7 +130,14 @@ export function LoginDialog({ open, onOpenChange }: LoginDialogProps) {
               <Button
                 variant="default"
                 className="w-full"
-                onClick={openConnectModal}
+                onClick={() => {
+                  // 标记正在连接钱包
+                  setIsConnectingWallet(true);
+                  // 临时关闭Dialog，避免遮罩层冲突
+                  onOpenChange(false);
+                  // 打开RainbowKit Modal
+                  openConnectModal?.();
+                }}
               >
                 <Wallet className="mr-2 h-4 w-4" />
                 连接钱包
