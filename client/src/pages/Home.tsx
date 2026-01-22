@@ -100,7 +100,14 @@ export default function Home() {
   ];
 
   // 获取热门代币（使用新的divination.getHotTokens接口）
-  const { data: hotTokensData, isLoading: isLoadingHotTokens } = trpc.divination.getHotTokens.useQuery();
+  // 启用定时刷新，每1分钟重新获取价格数据
+  const { data: hotTokensData, isLoading: isLoadingHotTokens } = trpc.divination.getHotTokens.useQuery(
+    undefined,
+    {
+      refetchInterval: 60 * 1000, // 60秒刷新一次
+      refetchIntervalInBackground: false, // 页面在后台时不刷新
+    }
+  );
 
   return (
     <>
@@ -371,7 +378,10 @@ export default function Home() {
       {reportData && (
         <ReportDialogV2
           open={dialogOpen}
-          onClose={() => setDialogOpen(false)}
+          onClose={() => {
+            setDialogOpen(false);
+            setSearchAddress(null); // 清空查询地址，确保下次点击能重新触发查询
+          }}
           data={reportData}
         />
       )}

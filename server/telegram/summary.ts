@@ -3,14 +3,19 @@ import { getDivinationCache } from "../db";
 
 /**
  * 生成Telegram Bot的文字摘要
+ * @param contractAddress 合约地址
+ * @param tokenSymbol 代币符号
+ * @param tokenName 代币名称
+ * @param chain 链类型（'solana' | 'ethereum'）
  */
 export async function generateTokenSummary(
   contractAddress: string,
   tokenSymbol: string,
-  tokenName: string
+  tokenName: string,
+  chain: 'solana' | 'ethereum' = 'solana'
 ): Promise<string> {
   // 1. 获取Ave API数据
-  const aveData = await getTokenPrice(contractAddress, "solana");
+  const aveData = await getTokenPrice(contractAddress, chain);
   
   // 2. 获取占卜缓存数据
   const divinationData = await getDivinationCache(contractAddress);
@@ -20,6 +25,8 @@ export async function generateTokenSummary(
   
   // 标题
   lines.push(`📖📖 ${tokenSymbol} (${tokenName}) 📖📖`);
+  // CA地址
+  lines.push(`🪙 CA: \`${contractAddress}\``);
   
   // Ave API数据
   if (aveData) {
@@ -61,8 +68,8 @@ export async function generateTokenSummary(
     const finalLevel = divinationData.rating || "中平";
     lines.push(`*💯 综合评分: ${finalScore} (${finalLevel})*`);
     
-    // 查询次数
-    const queryCount = (divinationData.queryCount || 0) + 1;
+    // 查询次数（数据库中已经是正确的值，不需要+1）
+    const queryCount = divinationData.queryCount || 1;
     lines.push(`⏱️ 查询次数: ${queryCount}次`);
   } else {
     lines.push(`⏱️ 查询次数: 1次`);

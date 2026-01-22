@@ -1650,4 +1650,234 @@
 - [x] 加粗综合评分的分数展示（使用Markdown *加粗*）
 - [x] 启用Telegram Markdown解析
 - [x] 将整个综合评分行加粗
+- [x] 保存检查点
+
+
+## Bug修复：报告弹窗关闭后再次点击失灵（2026-01-22）
+
+### 问题描述
+- 用户点击热门代币卡片打开报告弹窗 ✅
+- 关闭弹窗后再次点击同一代币无法打开 ❌
+- 必须点击其他代币再点回来才能打开
+
+### 诊断步骤
+- [x] 检查Home.tsx中的弹窗状态管理逻辑
+- [x] 检查ReportDialogV2组件的onClose回调
+- [x] 检查tRPC查询的enabled条件和缓存策略
+- [x] 检查是否有状态未正确重置
+
+### 根本原因
+- 弹窗关闭时只设置`setDialogOpen(false)`，但没有清空`searchAddress`
+- 再次点击同一代币时，`searchAddress`值未变化，tRPC不会重新查询
+- `useEffect`依赖`reportData`，数据未变化导致不执行，弹窗无法打开
+
+### 修复方案
+- [x] 在onClose回调中添加`setSearchAddress(null)`清空状态
+- [x] 确保下次点击能重新触发tRPC查询
+- [ ] 测试修复后的交互流程
 - [ ] 保存检查点
+
+
+## Telegram Bot改造：从Polling改为Webhook模式（2026-01-22）
+
+### 改造原因
+- Polling模式存在30秒启动超时问题
+- 持续占用连接，容易出现409冲突
+- 服务器重启时需要重新建立连接
+- Webhook模式更稳定、资源消耗更低
+
+### 实施步骤
+- [x] 在Express中添加`/api/telegram/webhook`路由
+- [x] 修改Bot启动逻辑，使用`setWebhook`替代`launch()`
+- [x] 配置Webhook URL（使用Manus提供的公网HTTPS地址）
+- [x] 移除超时机制和polling相关代码
+- [x] 设置PUBLIC_DOMAIN环境变量
+- [ ] 测试Webhook接收和消息处理
+- [ ] 保存检查点
+
+
+## UI优化：Telegram Bot返回结果添加CA地址（2026-01-22）
+
+### 优化内容
+- [x] 在摘要顶部添加CA地址显示（使用🪙 emoji）
+- [ ] 测试修改后的显示效果
+- [ ] 保存检查点
+
+
+## 功能扩展：添加EVM链支持（2026-01-22）
+
+### 需求
+- 当前Bot只支持Solana链（Base58格式）
+- 需要支持EVM链（以太坊、BSC等，0x开头的16进制格式）
+
+### 实施步骤
+- [x] 修改Bot中的CA地址正则表达式，支持EVM格式
+- [x] 添加链类型检测函数（根据地址格式判断）
+- [x] 修改Ave API调用，根据链类型传入正确的chain参数
+- [x] 更新帮助文案，说明支持的链类型
+- [x] 修改generateDivinationReport和generateTokenSummary函数签名
+- [ ] 测试EVM地址的分析功能
+- [ ] 保存检查点
+
+
+## Bug修复：第一次查询显示2次（2026-01-22）
+
+### 问题描述
+- 第一次查询某个代币时，查询次数显示为2次
+- 应该显示1次
+
+### 诊断步骤
+- [x] 检查summary.ts中的查询次数计算逻辑
+- [x] 检查数据库中queryCount的初始值和更新逻辑
+- [x] 检查是否有重复计数的地方
+
+### 根本原因
+- summary.ts中在显示时额外+1（数据库中已经是正确的值）
+- Bot使用缓存时没有调用incrementQueryCount更新数据库
+
+### 修复方案
+- [x] 移除summary.ts中的额外+1
+- [x] 在Bot使用缓存时调用incrementQueryCount
+- [x] 重新查询数据库获取更新后的queryCount
+- [ ] 测试修复后的显示效果
+- [ ] 保存检查点
+
+
+## Bug修复：前端热门代币卡片价格不更新（2026-01-22）
+
+### 问题描述
+- 热门代币卡片显示的价格一直是旧的，不会自动更新
+- 需要刷新页面才能看到新价格
+
+### 诊断步骤
+- [x] 检查热门代币数据的获取逻辑
+- [x] 检查DexScreener API的缓存机制
+- [x] 检查前端是否有自动刷新逻辑
+- [x] 检查价格数据的时间戳
+
+### 根本原因
+- 价格缓存只在用户查询时更新，热门代币长时间未被查询导致价格过期
+- 前端没有定时刷新机制
+
+### 修复方案
+- [x] 后端：在getHotTokens API中自动检查并更新过期缓存（5分钟）
+- [x] 前端：添加refetchInterval，每1分钟自动刷新DexScreener API的缓存时间
+- [ ] 测试价格实时更新效果
+- [ ] 保存检查点
+
+
+## Bug修复：钱包连接弹窗有隐形遮罩（2026-01-22）
+
+### 问题描述
+- 点击"连接钱包"按钮后，出现隐形遮罩
+- 需要在其他地方点击才能关闭遮罩
+- 然后才能看到Rainbow钱包选择界面
+
+### 可能原因
+- LoginDialog的遮罩层z-index设置不当
+- RainbowKit弹窗的z-index低于LoginDialog遮罩
+- 事件传播被阻止
+
+### 诊断步骤
+- [x] 检查LoginDialog组件的实现
+- [x] 检查RainbowKit的z-index配置
+- [x] 检查是否有多层遮罩叠加
+- [x] 检查点击事件的传播逻辑
+
+### 根本原因
+- LoginDialog的shadcn/ui Dialog组件有自己的遮罩层
+- RainbowKit Modal也有自己的遮罩层
+- 两个遮罩层叠加导致用户看到LoginDialog的透明遮罩
+
+### 修复方案
+- [x] 在点击“连接钱包”时先关闭LoginDialog
+- [x] 等待200ms让Dialog关闭动画完成
+- [x] 然后打开RainbowKit Modal
+- [ ] 测试钱包连接交互流程
+- [ ] 保存检查点
+
+
+## 功能添加：钱包断开连接（2026-01-22）
+
+### 问题描述
+- 用户连接钱包后，无法在LoginDialog中断开连接
+- 只显示"已连接: 0x79...f653"，没有断开按钮
+
+### 实施方案
+- [x] 在LoginDialog中添加断开连接按钮（当钱包已连接时显示）
+- [x] 使用RainbowKit的openAccountModal显示账户管理界面
+- [x] 当钱包未连接时显示“连接钱包”按钮
+- [x] 当钱包已连接时显示账户名和“断开”按钮
+- [ ] 测试连接和断开功能
+- [ ] 保存检查点
+
+
+## 功能分析：钱包登录功能开发方案（2026-01-22）
+
+### 当前状态
+- [ ] 检查RainbowKit配置
+- [ ] 检查钱包连接后的认证流程
+- [ ] 检查后端是否有钱包登录API
+- [ ] 检查数据库用户表结构
+
+### 问题诊断
+- [ ] 钱包连接成功后是否创建用户会话
+- [ ] 是否有签名验证机制
+- [ ] 是否有钱包地址与用户账户的绑定逻辑
+
+### 开发方案
+- [ ] 设计钱包登录的完整流程
+- [ ] 实现签名验证机制
+- [ ] 实现用户会话创建
+- [ ] 测试钱包登录功能
+
+
+## 钱包登录功能实现完成（2026-01-22）
+
+### 已完成的工作
+- [x] 创建useWalletLogin hook封装登录逻辑（client/src/hooks/useWalletLogin.ts）
+- [x] 修改LoginDialog组件集成登录流程（自动触发签名验证）
+- [x] 验证Home页面用户状态显示（已存在完整实现）
+- [x] 编写单元测试（19个测试用例全部通过）
+- [x] 测试nonce生成和管理
+- [x] 测试用户创建和登录
+- [x] 测试数据验证和安全性
+
+### 功能说明
+**完整的钱包登录流程：**
+1. 用户点击"登录"按钮打开LoginDialog
+2. 点击"连接钱包"触发RainbowKit Modal
+3. 用户选择钱包并连接（获取钱包地址）
+4. 前端自动调用 trpc.walletAuth.getNonce 获取随机nonce
+5. 前端请求用户在钱包中签名消息
+6. 前端调用 trpc.walletAuth.login 验证签名
+7. 后端验证签名成功后创建/更新用户并设置session cookie
+8. 前端刷新用户状态，显示用户头像和信息
+9. 用户可以通过下拉菜单查看钱包地址、访问历史记录、登出
+
+### 测试结果
+✅ 所有19个测试用例通过：
+- Router结构验证 (4个)
+- 数据库函数 (6个)
+- Nonce生成 (2个)
+- 用户创建 (2个)
+- 数据验证 (2个)
+- 安全性 (2个)
+- 签名验证 (1个)
+
+### 安全措施
+- ✅ 防重放攻击：Nonce一次性使用，验证后立即删除
+- ✅ 时效性：Nonce 5分钟有效期
+- ✅ 签名验证：使用viem的verifyMessage验证EVM签名
+- ✅ 地址规范化：统一转换为小写存储
+- ✅ Session管理：JWT token存储在cookie中，1年有效期
+
+### 技术细节
+- **Hook**: useWalletLogin - 封装完整登录流程
+- **API**: walletAuth.getNonce、walletAuth.login、walletAuth.logout
+- **数据库**: users表（walletAddress字段）、walletNonces表（临时nonce）
+- **签名验证**: viem库的verifyMessage函数
+- **Session**: manus-session cookie，JWT格式
+
+### 下一步
+- [ ] 保存检查点并交付用户测试

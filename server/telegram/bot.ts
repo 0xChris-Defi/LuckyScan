@@ -14,7 +14,20 @@ if (!BOT_TOKEN) {
 }
 
 // Solana CA地址正则（32-44个Base58字符）
-const CA_REGEX = /\b[1-9A-HJ-NP-Za-km-z]{32,44}\b/g;
+const SOLANA_CA_REGEX = /\b[1-9A-HJ-NP-Za-km-z]{32,44}\b/g;
+// EVM CA地址正则（0x开头的42个16进制字符）
+const EVM_CA_REGEX = /\b0x[a-fA-F0-9]{40}\b/g;
+
+// 检测地址类型并返回链名称
+function detectChainType(address: string): 'solana' | 'ethereum' | null {
+  if (/^0x[a-fA-F0-9]{40}$/.test(address)) {
+    return 'ethereum';
+  }
+  if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)) {
+    return 'solana';
+  }
+  return null;
+}
 
 // 创建Bot实例
 export const bot = new Telegraf(BOT_TOKEN);
@@ -47,7 +60,8 @@ bot.command('start', (ctx) => {
     '📝 使用方法：\n' +
     '直接发送代币的合约地址（CA），我会自动识别并返回分析报告。\n\n' +
     '💡 示例：\n' +
-    '7EYnhQoR9YM3N7UoZKRSJF...\n\n' +
+    '🔹 Solana：7EYnhQoR9YM3N7UoZKRSJF...\n' +
+    '🔹 EVM：0xf3d5b4c34ed623478cc...\n\n' +
     '⚡ 命令列表：\n' +
     '/start - 查看帮助\n' +
     '/help - 查看帮助\n' +
@@ -64,7 +78,7 @@ bot.command('help', (ctx) => {
     '3️⃣ 收到玄学分析报告图片\n\n' +
     '⚠️ 注意事项：\n' +
     '• 每分钟最多分析3个代币\n' +
-    '• 支持Solana链上的代币\n' +
+    '• 支持Solana和EVM链（以太坊、BSC等）\n' +
     '• 分析结果仅供参考，不构成投资建议'
   );
 });
@@ -81,26 +95,39 @@ bot.command('about', (ctx) => {
   );
 });
 
-// 处理文本消息
+// 处理文本消息（自动识别CA地址）
 bot.on(message('text'), async (ctx) => {
-  const text = ctx.message.text;
   const userId = ctx.from.id;
+  const text = ctx.message.text;
   
-  // 检查频率限制
+  // 频率限制检查
   if (!checkRateLimit(userId)) {
     await ctx.reply('⚠️ 请求过于频繁，请稍后再试（每分钟最多3次）');
     return;
   }
   
-  // 匹配CA地址
-  const caMatches = text.match(CA_REGEX);
+  // 提取CA地址（同时支持Solana和EVM）
+  const solanaMatches = text.match(SOLANA_CA_REGEX);
+  const evmMatches = text.match(EVM_CA_REGEX);
   
-  if (!caMatches || caMatches.length === 0) {
-    // 没有匹配到CA地址，不回复（避免干扰正常聊天）
+  let ca: string;
+  let chainType: 'solana' | 'ethereum';
+  
+  if (evmMatches && evmMatches.length > 0) {
+    ca = evmMatches[0];
+    chainType = 'ethereum';
+  } else if (solanaMatches && solanaMatches.length > 0) {
+    ca = solanaMatches[0];
+    chainType = 'solana';
+  } else {
+    await ctx.reply(
+      '❌ 未识别到有效的合约地址（CA）\n\n' +
+      '请发送完整的代币合约地址。\n\n' +
+      '🔹 Solana示例：7EYnhQoR9YM3N7UoZKRSJF...\n' +
+      '🔹 EVM示例：0xf3d5b4c34ed623478cc...'
+    );
     return;
   }
-  
-  const ca = caMatches[0];
   
   try {
     // 发送"分析中"提示
@@ -123,13 +150,23 @@ bot.on(message('text'), async (ctx) => {
     let reportData;
     
     if (existingReport.length > 0) {
-      // 使用缓存的报告
-      reportData = existingReport[0];
-      console.log(`[Telegram Bot] Using cached report for ${ca}`);
+      // 使用缓存的报告，增加查询次数
+      const { incrementQueryCount } = await import('../db');
+      await incrementQueryCount(ca);
+      
+      // 重新查询获取更新后的queryCount
+      const updatedReport = await db
+        .select()
+        .from(divinationCache)
+        .where(eq(divinationCache.contractAddress, ca))
+        .limit(1);
+      
+      reportData = updatedReport[0];
+      console.log(`[Telegram Bot] Using cached report for ${ca}, queryCount: ${reportData.queryCount}`);
     } else {
       // 生成新报告
-      console.log(`[Telegram Bot] Generating new report for ${ca}`);
-      const newReport = await generateDivinationReport(ca);
+      console.log(`[Telegram Bot] Generating new report for ${ca} on ${chainType}`);
+      const newReport = await generateDivinationReport(ca, chainType);
       
       // 重新查询数据库获取完整的reportData
       const freshReport = await db
@@ -150,7 +187,8 @@ bot.on(message('text'), async (ctx) => {
     const summary = await generateTokenSummary(
       ca,
       reportData.tokenSymbol || 'Unknown',
-      reportData.tokenName || 'Unknown Token'
+      reportData.tokenName || 'Unknown Token',
+      chainType
     );
     
     // 生成截图
@@ -183,88 +221,73 @@ bot.on(message('text'), async (ctx) => {
   }
 });
 
-// 错误处理
-bot.catch((err, ctx) => {
-  console.error(`[Telegram Bot] Error for ${ctx.updateType}:`, err);
-});
-
 // Bot运行状态
 let botRunning = false;
-let botInstance: Telegraf | null = null;
 
-// 启动Bot
-export async function startBot() {
+// 启动Bot（Webhook模式）
+export async function startBot(webhookUrl: string) {
   if (botRunning) {
-    console.warn('[Telegram Bot] Bot is already running, skipping launch');
+    console.warn('[Telegram Bot] Bot is already running, skipping setup');
     return;
   }
   
   try {
-    console.log('[Telegram Bot] Starting bot launch sequence...');
+    console.log('[Telegram Bot] Setting up webhook...');
+    console.log('[Telegram Bot] Webhook URL:', webhookUrl);
     
-    // 先停止所有旧实例（如果存在）
-    if (botInstance) {
-      console.log('[Telegram Bot] Stopping old bot instance...');
-      try {
-        await botInstance.stop();
-        console.log('[Telegram Bot] Old instance stopped');
-      } catch (err) {
-        console.warn('[Telegram Bot] Failed to stop old instance:', err);
-      }
-    }
-    
-    // 删除任何旧的webhook，确保使用polling模式
-    console.log('[Telegram Bot] Deleting old webhook...');
-    try {
-      await bot.telegram.deleteWebhook({ drop_pending_updates: true });
-      console.log('[Telegram Bot] Webhook deleted successfully');
-    } catch (err) {
-      console.warn('[Telegram Bot] Failed to delete webhook:', err);
-    }
-    
-    // 启动新实例（添加30秒超时）
-    console.log('[Telegram Bot] Launching new bot instance with dropPendingUpdates...');
-    const launchPromise = bot.launch({
-      dropPendingUpdates: true, // 清除旧的未处理消息，避免409冲突
+    // 设置Webhook
+    await bot.telegram.setWebhook(webhookUrl, {
+      drop_pending_updates: true, // 清除旧的未处理消息
     });
     
-    const timeoutPromise = new Promise((_, reject) => {
-      setTimeout(() => reject(new Error('Bot launch timeout after 30 seconds')), 30000);
+    // 验证Webhook设置
+    const webhookInfo = await bot.telegram.getWebhookInfo();
+    console.log('[Telegram Bot] Webhook info:', {
+      url: webhookInfo.url,
+      has_custom_certificate: webhookInfo.has_custom_certificate,
+      pending_update_count: webhookInfo.pending_update_count,
+      last_error_date: webhookInfo.last_error_date,
+      last_error_message: webhookInfo.last_error_message,
     });
-    
-    await Promise.race([launchPromise, timeoutPromise]);
     
     botRunning = true;
-    botInstance = bot;
-    console.log('✅ [Telegram Bot] Bot started successfully and listening for messages');
+    console.log('✅ [Telegram Bot] Webhook setup completed successfully');
     console.log('[Telegram Bot] Bot username:', bot.botInfo?.username || 'unknown');
     
   } catch (error) {
     botRunning = false;
-    console.error('❌ [Telegram Bot] Failed to launch:', {
+    console.error('❌ [Telegram Bot] Failed to setup webhook:', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
       name: error instanceof Error ? error.name : undefined
     });
-    
-    // 如果是409冲突，提供更详细的说明
-    if (error instanceof Error && error.message.includes('409')) {
-      console.error('[Telegram Bot] 409 Conflict detected - another bot instance may be running');
-      console.error('[Telegram Bot] Please check for other running processes or wait 30 seconds');
-    }
-    
     throw error;
   }
-  
-  // 优雅退出
-  process.once('SIGINT', () => {
-    console.log('[Telegram Bot] Received SIGINT, stopping bot...');
-    botRunning = false;
-    bot.stop('SIGINT');
-  });
-  process.once('SIGTERM', () => {
-    console.log('[Telegram Bot] Received SIGTERM, stopping bot...');
-    botRunning = false;
-    bot.stop('SIGTERM');
-  });
 }
+
+// 停止Bot
+export async function stopBot() {
+  if (!botRunning) {
+    return;
+  }
+  
+  try {
+    console.log('[Telegram Bot] Removing webhook...');
+    await bot.telegram.deleteWebhook({ drop_pending_updates: true });
+    botRunning = false;
+    console.log('[Telegram Bot] Webhook removed successfully');
+  } catch (error) {
+    console.error('[Telegram Bot] Failed to remove webhook:', error);
+  }
+}
+
+// 优雅关闭
+process.once('SIGINT', () => {
+  console.log('[Telegram Bot] Received SIGINT, cleaning up...');
+  stopBot().then(() => process.exit(0));
+});
+
+process.once('SIGTERM', () => {
+  console.log('[Telegram Bot] Received SIGTERM, cleaning up...');
+  stopBot().then(() => process.exit(0));
+});

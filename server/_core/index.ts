@@ -10,7 +10,7 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import oauthRouter from "../oauthRouter";
-import { startBot } from "../telegram/bot";
+import { startBot, bot } from "../telegram/bot";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -61,6 +61,19 @@ async function startServer() {
   
   // Manus OAuth callback under /api/oauth/callback
   registerOAuthRoutes(app);
+  
+  // Telegram Webhook
+  app.post('/api/telegram/webhook', async (req, res) => {
+    try {
+      // 使用telegraf的secretPathComponent来验证请求（可选）
+      await bot.handleUpdate(req.body);
+      res.status(200).send('OK');
+    } catch (error) {
+      console.error('[Telegram Webhook] Error handling update:', error);
+      res.status(500).send('Internal Server Error');
+    }
+  });
+  
   // tRPC API
   app.use(
     "/api/trpc",
@@ -86,14 +99,22 @@ async function startServer() {
   server.listen(port, async () => {
     console.log(`Server running on http://localhost:${port}/`);
     
-    // 启动Telegram Bot
+    // 启动Telegram Bot（Webhook模式）
     if (process.env.TELEGRAM_BOT_TOKEN) {
       try {
-        console.log('[Server] Starting Telegram Bot...');
-        await startBot();
-        console.log('[Server] Telegram Bot startup completed successfully');
+        console.log('[Server] Setting up Telegram Bot webhook...');
+        // 获取公网域名（优先使用环境变量）
+        const publicDomain = process.env.PUBLIC_DOMAIN;
+        if (!publicDomain) {
+          console.error('[Server] PUBLIC_DOMAIN environment variable is not set, cannot setup webhook');
+          console.error('[Server] Telegram Bot will not work without a public HTTPS URL');
+          return;
+        }
+        const webhookUrl = `${publicDomain}/api/telegram/webhook`;
+        await startBot(webhookUrl);
+        console.log('[Server] Telegram Bot webhook setup completed successfully');
       } catch (error) {
-        console.error('[Server] Failed to start Telegram Bot:', {
+        console.error('[Server] Failed to setup Telegram Bot webhook:', {
           error: error instanceof Error ? error.message : String(error),
           stack: error instanceof Error ? error.stack : undefined
         });

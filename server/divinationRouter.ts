@@ -415,11 +415,43 @@ export const divinationRouter = router({
    */
   getHotTokens: publicProcedure.query(async () => {
     const hotTokens = await getHotTokens(8);
+    const now = Date.now();
+    const CACHE_EXPIRY_MS = 5 * 60 * 1000; // 5分钟缓存过期时间
 
-    // 批量查询价格缓存
+    // 批量查询价格缓存，并更新过期的缓存
     const tokensWithPrice = await Promise.all(
       hotTokens.map(async (token) => {
-        const cachedPrice = await getPriceCache(token.contractAddress);
+        let cachedPrice = await getPriceCache(token.contractAddress);
+        
+        // 检查缓存是否过期（5分钟）
+        const cacheAge = cachedPrice?.updatedAt ? now - cachedPrice.updatedAt.getTime() : Infinity;
+        const isCacheExpired = cacheAge > CACHE_EXPIRY_MS;
+        
+        if (!cachedPrice || isCacheExpired) {
+          // 缓存不存在或已过期，重新获取价格数据
+          console.log(`[getHotTokens] 更新价格缓存: ${token.tokenSymbol} (${token.contractAddress})`);
+          try {
+            const tokenInfo = await getTokenInfo(token.contractAddress);
+            if (tokenInfo) {
+              const expiresAt = new Date(now + 24 * 60 * 60 * 1000);
+              await upsertPriceCache({
+                contractAddress: token.contractAddress,
+                currentPrice: tokenInfo.price?.toString() || null,
+                priceChange24h: tokenInfo.price_change_24h?.toString() || null,
+                priceHistory: null,
+                volume24h: tokenInfo.volume_24h?.toString() || null,
+                marketCap: tokenInfo.market_cap?.toString() || null,
+                liquidity: tokenInfo.liquidity?.toString() || null,
+                dataSource: "DexScreener",
+                expiresAt,
+              });
+              // 重新查询更新后的缓存
+              cachedPrice = await getPriceCache(token.contractAddress);
+            }
+          } catch (error) {
+            console.error(`[getHotTokens] 更新价格失败: ${token.contractAddress}`, error);
+          }
+        }
 
         return {
           contractAddress: token.contractAddress,

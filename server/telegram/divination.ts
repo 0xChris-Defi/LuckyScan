@@ -13,8 +13,13 @@ import { createDivinationCache } from "../db";
 
 /**
  * 为指定代币生成占卜报告并保存到缓存
+ * @param contractAddress 合约地址
+ * @param chain 链类型（'solana' | 'ethereum'）
  */
-export async function generateDivinationReport(contractAddress: string) {
+export async function generateDivinationReport(
+  contractAddress: string,
+  chain: 'solana' | 'ethereum' = 'solana'
+) {
   // 1. 获取代币信息
   const tokenInfo = await getTokenInfo(contractAddress);
   if (!tokenInfo) {
