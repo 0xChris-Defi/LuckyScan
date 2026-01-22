@@ -1911,3 +1911,31 @@
 - [x] 添加详细日志输出
 - [x] 测试通过（19个测试用例）
 - [ ] 用户验证修复效果
+
+
+## Bug修复：登录后session未保持（2026-01-22）
+
+### 问题描述
+- [ ] 用户签名验证成功后，刷新页面仍然显示未登录
+- [ ] 每次都需要重新签名登录
+- [ ] session cookie可能没有正确设置或读取
+
+### 诊断步骤
+- [ ] 检查后端login接口是否正确设置cookie
+- [ ] 检查cookie的domain、path、sameSite等属性
+- [ ] 检查前端是否正确发送cookie
+- [ ] 检查auth.me接口是否正确读取session
+
+### 修复方案
+- [ ] 修复cookie设置（确保httpOnly、secure、sameSite正确）
+- [ ] 确保cookie的domain和path正确
+- [ ] 测试登录后刷新页面是否保持登录状态
+
+
+### 修复完成（2026-01-22）
+- [x] 诊断问题：cookie名称不匹配导致session无法读取
+- [x] 钱包登录设置cookie名为 `manus-session`
+- [x] authenticateRequest读取cookie名为 `app_session_id`
+- [x] 修复：统一使用 `COOKIE_NAME` 常量（app_session_id）
+- [x] 测试通过（19个测试用例）
+- [ ] 用户验证登录状态是否持久化

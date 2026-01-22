@@ -8,8 +8,7 @@ import { walletNonces, users } from "../drizzle/schema";
 import { eq, and, gt } from "drizzle-orm";
 import { sdk } from "./_core/sdk";
 import { getSessionCookieOptions } from "./_core/cookies";
-
-const SESSION_COOKIE_NAME = "manus-session";
+import { COOKIE_NAME } from "@shared/const";
 
 /**
  * 钱包认证路由 - 简化版（只支持EVM链）
@@ -149,7 +148,7 @@ export const walletAuthRouter = router({
 
       // 6. 设置session cookie
       const cookieOptions = getSessionCookieOptions(ctx.req);
-      ctx.res.cookie(SESSION_COOKIE_NAME, sessionToken, {
+      ctx.res.cookie(COOKIE_NAME, sessionToken, {
         ...cookieOptions,
         maxAge: 365 * 24 * 60 * 60 * 1000, // 1 year in milliseconds
       });
@@ -170,7 +169,7 @@ export const walletAuthRouter = router({
    */
   logout: protectedProcedure.mutation(async ({ ctx }) => {
     // 清除session cookie
-    ctx.res.clearCookie(SESSION_COOKIE_NAME, {
+    ctx.res.clearCookie(COOKIE_NAME, {
       ...getSessionCookieOptions(ctx.req),
     });
     return { success: true };
