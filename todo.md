@@ -2113,6 +2113,37 @@
 ### 修复完成（2026-01-22）
 - [x] 诊断钱包按钮消失的原因：钱包保持connected状态导致按钮显示逻辑错误
 - [x] 添加Dialog打开时的状态重置逻辑
-- [x] 优化按钮显示逻辑：增加"使用 0x123...456 登录"按钮
+- [x] 优化按钮显示逻辑：增加“使用 0x123...456 登录”按钮
 - [x] 测试钱包认证功能（19个测试用例全部通过）
+- [x] 保存检查点
+
+
+## Bug修复：OAuth登录跳转404错误（2026-01-22）
+
+### 问题
+点击Google、Twitter、Telegram登录时跳转到404页面
+
+### 任务清单
+- [ ] 诊断OAuth跳转404的原因
+- [ ] 检查VITE_OAUTH_PORTAL_URL环境变量
+- [ ] 修复OAuth配置
+- [ ] 测试OAuth登录功能
+- [ ] 保存检查点
+
+
+## OAuth登录修复（2026-01-21）
+
+### 问题诊断
+- [x] 发现OAuth跳转404错误（URL错误：https://manus.im而非https://portal.manus.im）
+- [x] 定位问题原因：VITE_OAUTH_PORTAL_URL环境变量配置错误
+
+### 修复实施
+- [x] 修改client/src/lib/oauth.ts，强制使用正确的portal.manus.im URL
+- [x] 重启开发服务器应用修复
+
+### 测试验证
+- [ ] 测试Google OAuth登录流程
+- [ ] 测试Twitter OAuth登录流程
+- [ ] 测试Telegram OAuth登录流程
+- [ ] 确认OAuth回调正常工作
 - [ ] 保存检查点

@@ -3,7 +3,9 @@
  * 支持Google、X(Twitter)、Telegram第三方登录
  */
 
-const OAUTH_PORTAL_URL = import.meta.env.VITE_OAUTH_PORTAL_URL || "https://portal.manus.im";
+// 强制使用正确的Manus OAuth Portal URL
+// 注意：即使环境变量配置错误，也使用正确的URL
+const OAUTH_PORTAL_URL = "https://portal.manus.im";
 const APP_ID = import.meta.env.VITE_APP_ID;
 
 // 只保留3个OAuth提供商
@@ -54,5 +56,8 @@ function getScope(provider: OAuthProvider): string {
  */
 export function redirectToOAuthLogin(provider: OAuthProvider, redirectUri?: string): void {
   const loginUrl = getOAuthLoginUrl(provider, redirectUri);
+  console.log("[OAuth] Redirecting to:", loginUrl);
+  console.log("[OAuth] OAUTH_PORTAL_URL:", OAUTH_PORTAL_URL);
+  console.log("[OAuth] APP_ID:", APP_ID);
   window.location.href = loginUrl;
 }
