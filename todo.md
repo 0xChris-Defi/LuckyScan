@@ -1984,3 +1984,49 @@
 - [x] 使用Manus OAuth Portal处理Telegram认证
 - [x] OAuth回调路由已存在，支持所有提供商
 - [x] 测试通过（19个测试用例）
+
+
+## 用户体验优化（2026-01-22）
+
+### 问题1：连接钱包后没有自动弹出签名
+- [ ] 诊断useEffect触发时机问题
+- [ ] 检查isConnected状态变化
+- [ ] 修复自动签名逻辑
+- [ ] 确保首次连接就触发签名
+
+### 问题2：签名成功后强制刷新页面
+- [ ] 移除window.location.reload()
+- [ ] 使用trpc.useUtils().auth.me.invalidate()无刷新更新状态
+- [ ] 优化登录成功后的UI反馈
+- [ ] 添加Toast提示
+
+### 目标
+- 用户点击"连接钱包"→ 连接成功 → 自动弹出签名 → 签名成功 → 无刷新更新状态
+- 整个流程一气呵成，无需重复点击，无需刷新页面
+
+
+### 修复完成（2026-01-22）
+
+#### 问题1：连接钱包后没有自动弹出签名 ✅
+- [x] 诊断问题：handleWalletConnect关闭了LoginDialog导致useEffect不触发
+- [x] 移除handleWalletConnect中的onOpenChange(false)
+- [x] 保持LoginDialog打开状态直到登录完成
+- [x] 确保首次连接就自动触发签名
+
+#### 问题2：签名成功后强制刷新页面 ✅
+- [x] 移除window.location.reload()
+- [x] 使用trpc.useUtils().auth.me.invalidate()无刷新更新状态
+- [x] 安装sonner组件用于Toast提示
+- [x] 添加登录成功Toast提示
+- [x] 添加登录失败Toast提示
+- [x] 在App.tsx中添加Toaster组件
+
+#### 测试结果 ✅
+- [x] 19个测试用例全部通过
+- [x] TypeScript编译无错误
+- [x] 开发服务器运行正常
+
+#### 优化效果
+- 用户点击"连接钱包" → 钱包连接成功 → 自动弹出签名 → 签名成功 → 无刷新更新状态 → 显示Toast提示
+- 整个流程一气呵成，无需重复点击，无需刷新页面
+- 用户体验显著提升

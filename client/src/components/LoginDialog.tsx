@@ -1,11 +1,13 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
-import { Wallet, Loader2, Mail } from "lucide-react";
+import { Wallet, Loader2 } from "lucide-react";
 import { useWalletLogin } from "@/hooks/useWalletLogin";
 import { useAccount, useSignMessage } from "wagmi";
 import { useEffect, useRef, useState } from "react";
 import { redirectToOAuthLogin, type OAuthProvider } from "@/lib/oauth";
+import { trpc } from "@/lib/trpc";
+import { toast } from "sonner";
 
 interface LoginDialogProps {
   open: boolean;
@@ -16,6 +18,7 @@ export function LoginDialog({ open, onOpenChange }: LoginDialogProps) {
   const { address, isConnected } = useAccount();
   const { signMessageAsync } = useSignMessage();
   const { loginWithWallet, isLoggingIn } = useWalletLogin();
+  const utils = trpc.useUtils();
   
   // 使用ref跟踪是否已经尝试过登录，避免重复触发
   const hasAttemptedLogin = useRef(false);
@@ -24,6 +27,7 @@ export function LoginDialog({ open, onOpenChange }: LoginDialogProps) {
   // 当钱包连接成功后，自动触发登录流程（只触发一次）
   useEffect(() => {
     if (isConnected && address && open && !isLoggingIn && !hasAttemptedLogin.current) {
+      console.log('[LoginDialog] Wallet connected, auto-triggering login');
       hasAttemptedLogin.current = true;
       handleWalletLogin();
     }
@@ -37,6 +41,7 @@ export function LoginDialog({ open, onOpenChange }: LoginDialogProps) {
 
   const handleWalletLogin = async () => {
     if (!address || !signMessageAsync) {
+      console.log('[LoginDialog] Missing address or signMessageAsync');
       return;
     }
 
@@ -49,25 +54,22 @@ export function LoginDialog({ open, onOpenChange }: LoginDialogProps) {
       
       // 登录成功后关闭弹窗
       onOpenChange(false);
-      // 刷新页面以更新用户状态
-      setTimeout(() => {
-        window.location.reload();
-      }, 500);
+      
+      // 无刷新更新用户状态
+      await utils.auth.me.invalidate();
+      
+      // 显示成功提示
+      toast.success(`欢迎回来，${address.slice(0, 6)}...${address.slice(-4)}！`);
     } catch (error) {
       // 错误已在hook中处理，但我们需要重置标记以允许重试
       console.error('[LoginDialog] Login failed:', error);
       hasAttemptedLogin.current = false;
-      setLoginError(error instanceof Error ? error.message : '登录失败');
+      const errorMessage = error instanceof Error ? error.message : '登录失败';
+      setLoginError(errorMessage);
+      
+      // 显示错误提示
+      toast.error(errorMessage);
     }
-  };
-
-  const handleWalletConnect = (openConnectModal: () => void) => {
-    // 先关闭LoginDialog，然后打开RainbowKit Modal
-    onOpenChange(false);
-    // 等待Dialog关闭动画完成
-    setTimeout(() => {
-      openConnectModal();
-    }, 200);
   };
   
   const handleRetryLogin = () => {
@@ -125,20 +127,14 @@ export function LoginDialog({ open, onOpenChange }: LoginDialogProps) {
                           ) : (
                             <>
                               <Button
-                                onClick={() => {
-                                  onOpenChange(false);
-                                  setTimeout(() => openAccountModal(), 200);
-                                }}
+                                onClick={openAccountModal}
                                 variant="outline"
                                 className="flex-1"
                               >
                                 {account.displayName}
                               </Button>
                               <Button
-                                onClick={() => {
-                                  onOpenChange(false);
-                                  setTimeout(() => openAccountModal(), 200);
-                                }}
+                                onClick={openAccountModal}
                                 variant="destructive"
                                 size="sm"
                               >
@@ -149,7 +145,7 @@ export function LoginDialog({ open, onOpenChange }: LoginDialogProps) {
                         </>
                       ) : (
                         <Button
-                          onClick={() => handleWalletConnect(openConnectModal)}
+                          onClick={openConnectModal}
                           variant="outline"
                           className="w-full"
                           disabled={!ready}
