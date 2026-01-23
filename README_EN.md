@@ -6,7 +6,7 @@
 
 A cryptocurrency mystical analysis platform combining traditional divination methods with modern data analytics
 
-[English](./README_EN.md) | [简体中文](./README.md)
+English | [简体中文](./README.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)](https://www.typescriptlang.org/)
