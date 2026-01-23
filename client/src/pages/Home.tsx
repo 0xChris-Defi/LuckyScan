@@ -132,7 +132,7 @@ export default function Home() {
             {/* 社交媒体图标 */}
             <div className="hidden md:flex items-center gap-3">
               <a
-                href="https://twitter.com/luckyscan"
+                href="https://x.com/luckyscan_ai"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-[#00ff88]/70 hover:text-[#00ff88] transition-colors"
@@ -141,7 +141,7 @@ export default function Home() {
                 <Twitter className="w-5 h-5" />
               </a>
               <a
-                href="https://t.me/luckyscan"
+                href="https://t.me/LuckyScan_TG_bot"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-[#00ff88]/70 hover:text-[#00ff88] transition-colors"

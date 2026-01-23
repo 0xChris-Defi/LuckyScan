@@ -2739,3 +2739,9 @@
 ### 阶段四：测试和交付
 - [x] 验证所有敏感数据已脱敏
 - [x] 准备开源发布说明
+
+## 新需求：更新首页社交媒体链接（2026-01-24）
+
+- [x] 更新Twitter链接为 https://x.com/luckyscan_ai
+- [x] 更新Telegram链接为 https://t.me/LuckyScan_TG_bot
+- [x] 测试链接可用性

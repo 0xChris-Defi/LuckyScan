@@ -5,7 +5,7 @@ export default function BottomSocialBar() {
     <div className="fixed bottom-0 left-0 right-0 z-40 bg-black/60 backdrop-blur-sm border-t border-[#00ff88]/10">
       <div className="container py-2 flex items-center justify-center gap-6">
         <a
-          href="https://twitter.com/luckyscan"
+          href="https://x.com/luckyscan_ai"
           target="_blank"
           rel="noopener noreferrer"
           className="text-[#00ff88]/50 hover:text-[#00ff88] transition-colors"
@@ -14,7 +14,7 @@ export default function BottomSocialBar() {
           <Twitter className="w-4 h-4" />
         </a>
         <a
-          href="https://t.me/luckyscan"
+          href="https://t.me/LuckyScan_TG_bot"
           target="_blank"
           rel="noopener noreferrer"
           className="text-[#00ff88]/50 hover:text-[#00ff88] transition-colors"
