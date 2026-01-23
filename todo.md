@@ -2745,3 +2745,10 @@
 - [x] 更新Twitter链接为 https://x.com/luckyscan_ai
 - [x] 更新Telegram链接为 https://t.me/LuckyScan_TG_bot
 - [x] 测试链接可用性
+
+## 新需求：更新网站favicon图标（2026-01-24）
+
+- [x] 使用新的四叶草Logo生成favicon文件
+- [x] 替换client/public/目录下的旧favicon文件
+- [x] 验证图标显示效果
+- [x] 更新index.html中Twitter账号为@luckyscan_ai
