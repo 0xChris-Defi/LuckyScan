@@ -23,7 +23,7 @@ export default function BottomSocialBar() {
           <Send className="w-4 h-4" />
         </a>
         <a
-          href="https://github.com/luckyscan"
+          href="https://github.com/0xChris-Defi/LuckyScan"
           target="_blank"
           rel="noopener noreferrer"
           className="text-[#00ff88]/50 hover:text-[#00ff88] transition-colors"

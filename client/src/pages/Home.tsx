@@ -150,7 +150,7 @@ export default function Home() {
                 <Send className="w-5 h-5" />
               </a>
               <a
-                href="https://github.com/luckyscan"
+                href="https://github.com/0xChris-Defi/LuckyScan"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-[#00ff88]/70 hover:text-[#00ff88] transition-colors"

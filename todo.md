@@ -2783,8 +2783,13 @@
 
 ## 紧急任务：推送代码到GitHub仓库（2026-01-24）
 
-- [ ] 初始化Git仓库
-- [ ] 提交所有代码
-- [ ] 连接到GitHub远程仓库
-- [ ] 推送代码到main分支
-- [ ] 验证GitHub页面显示代码
+- [x] 初始化Git仓库
+- [x] 提交所有代码
+- [x] 连接到GitHub远程仓库
+- [x] 推送代码到main分支
+- [x] 验证GitHub页面显示代码
+
+## 新需求：更新首页GitHub链接（2026-01-24）
+
+- [x] 更新首页GitHub链接为 https://github.com/0xChris-Defi/LuckyScan
+- [x] 测试链接可用性
