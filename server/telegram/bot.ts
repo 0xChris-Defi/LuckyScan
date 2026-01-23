@@ -4,6 +4,7 @@ import { generateReportScreenshot } from './screenshot';
 import { generateTokenSummary } from './summary';
 import { generateDivinationReport } from './divination';
 import { generateTarotReading, formatTarotMessage } from '../divination/tarotReading';
+import { checkDivinationLimit, recordDivination, formatRemainingTime } from '../divination/rateLimiter';
 import { getDb } from '../db';
 import { divinationCache } from '../../drizzle/schema';
 import { eq, desc, sql, gte } from 'drizzle-orm';
@@ -359,9 +360,34 @@ bot.on('callback_query', async (ctx) => {
 bot.on('inline_query', async (ctx) => {
   const query = ctx.inlineQuery.query.trim().toLowerCase();
   const username = ctx.from.username || ctx.from.first_name || 'User';
+  const userId = ctx.from.id;
   
   // 识别塔罗占卜关键词
   if (query === '' || query === 'tarot' || query === '塔罗' || query === '占卜' || query === 'fortune') {
+    // 检查频率限制
+    const { allowed, remainingTime } = checkDivinationLimit(userId);
+    
+    if (!allowed) {
+      const timeText = formatRemainingTime(remainingTime!);
+      await ctx.answerInlineQuery([
+        {
+          type: 'article' as const,
+          id: 'rate_limit',
+          title: '⚠️ 占卜次数已用完',
+          description: `请${timeText}后再试`,
+          input_message_content: {
+            message_text: `⚠️ 占卜次数已用完\n\n为防止滥用，每位用户每小时最多可进行5次占卜。\n\n请${timeText}后再试，或者尝试分析代币CA地址。`,
+          },
+        }
+      ], {
+        cache_time: 10, // 限制提示缓存10秒
+      });
+      return;
+    }
+    
+    // 记录占卜
+    recordDivination(userId);
+    
     // 生成塔罗占卜结果
     const reading = generateTarotReading(username);
     const messageText = formatTarotMessage(reading);
