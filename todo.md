@@ -2635,3 +2635,21 @@
 - [x] “我也试试”按钮使用 switch_inline_query_current_chat
 - [x] “转发”按钮使用 switch_inline_query
 - [x] 验证两个按钮功能正确区分
+
+## Telegram Bot塔罗占卜via标签恢复（2026-01-23）
+
+### 问题
+- [x] 第二条塔罗占卜消息没有显示“via @bot_username”标签
+- [x] 第一条消息（04:27）有via标签，第二条消息（04:30）没有
+- [x] 可能原因：点击“我也试试”按钮后，消息发送方式不同
+
+### 分析
+- [x] “via”标签只在通过内联模式（inline query）发送的消息中显示
+- [x] 如果使用ctx.reply()直接回复，不会显示via标签
+- [x] 需要确保所有塔罗占卜消息都通过内联模式发送
+
+### 修复方案
+- [x] 检查“我也试试”按钮的触发流程
+- [x] 确保按钮使用switch_inline_query_current_chat参数
+- [x] 验证内联查询处理器正确响应
+- [x] 移除任何直接回复（ctx.reply）的塔罗占卜逻辑

@@ -525,28 +525,31 @@ bot.on(message('text'), async (ctx) => {
       const tarotKeywords = ['tarot', '塔罗', '塔罗牌', '占卜', 'fortune'];
       
       if (tarotKeywords.includes(lowerText)) {
-        const reading = generateTarotReading(ctx.from.username || ctx.from.first_name || 'User');
-        const message = formatTarotMessage(reading);
-        
-        await ctx.reply(message, {
-          reply_markup: {
-            inline_keyboard: [
-              [
-                { text: '🎲 我也试试', switch_inline_query_current_chat: 'tarot' },
-                { text: '📤 转发', switch_inline_query: 'tarot' },
+        await ctx.reply(
+          '🎴 请使用内联模式进行塔罗占卜！\n\n' +
+          '在任意聊天中输入：\n' +
+          '`@LuckyScan_TG_bot tarot`\n\n' +
+          '然后点击占卜结果即可发送。',
+          {
+            parse_mode: 'Markdown',
+            reply_markup: {
+              inline_keyboard: [
+                [
+                  { text: '🎲 立即占卜', switch_inline_query_current_chat: 'tarot' },
+                ],
               ],
-            ],
-          },
-        });
+            },
+          }
+        );
         return;
       }
       
       await ctx.reply(
         '❌ 未识别到有效的合约地址（CA）\n\n' +
-        '请发送完整的代币合约地址，或发送“塔罗牌”进行占卜。\n\n' +
+        '请发送完整的代币合约地址。\n\n' +
         '🔹 Solana示例：7EYnhQoR9YM3N7UoZKRSJF...\n' +
-        '🔹 EVM示例：0xf3d5b4c34ed623478cc...\n' +
-        '🎴 塔罗占卜：发送“塔罗牌”或“占卜”'
+        '🔹 EVM示例：0xf3d5b4c34ed623478cc...\n\n' +
+        '🎴 塔罗占卜：输入 @LuckyScan_TG_bot tarot'
       );
       return;
     }
