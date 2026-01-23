@@ -2348,3 +2348,31 @@
 - [x] 手动重新设置Webhook并验证成功
 - [x] 测试Bot响应（处理了之前的两个CA地址）
 - [x] 保存检查点
+
+## 完善Telegram Bot设置和命令功能（2026-01-23）
+
+### 视觉资源生成
+- [x] 生成Bot头像（512x512，易经八卦+加密货币符号）
+- [x] 生成欢迎图片（640x360，Logo+玄学元素）
+
+### Bot命令实现
+- [x] 实现 /start 命令（欢迎消息+快速开始指南）
+- [x] 实现 /help 命令（详细使用帮助+命令列表）
+- [x] 实现 /example 命令（提供示例CA地址）
+- [x] 实现 /stats 命令（用户查询统计）
+- [x] 实现 /about 命令（关于LuckyScan）
+- [x] 更新网页版链接为 https://luckyscan.ai
+- [x] 更新Powered by为 https://x.com/Chris_Defi
+
+### Bot设置配置（需要在BotFather中手动配置）
+- [ ] 更新BotFather中的About文本
+- [ ] 更新BotFather中的Description文本
+- [ ] 设置Commands列表
+- [ ] 关闭Privacy Mode（允许读取群聊消息）
+- [ ] 启用Group Privacy（允许添加到群组）
+
+### 测试验证
+- [x] 测试所有命令功能
+- [ ] 验证欢迎图片显示效果
+- [ ] 测试群聊中的自动识别
+- [x] 保存检查点

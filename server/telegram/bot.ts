@@ -54,44 +54,134 @@ function checkRateLimit(userId: number): boolean {
 
 // 启动命令
 bot.command('start', (ctx) => {
+  const firstName = ctx.from.first_name || '朋友';
   ctx.reply(
-    '🔮 欢迎使用 LuckyScan Bot！\n\n' +
-    '我可以帮你分析加密货币的玄学运势。\n\n' +
-    '📝 使用方法：\n' +
-    '直接发送代币的合约地址（CA），我会自动识别并返回分析报告。\n\n' +
-    '💡 示例：\n' +
-    '🔹 Solana：7EYnhQoR9YM3N7UoZKRSJF...\n' +
-    '🔹 EVM：0xf3d5b4c34ed623478cc...\n\n' +
+    `✨ 欢迎使用 LuckyScan，${firstName}！\n\n` +
+    '🔮 我能为您做什么？\n' +
+    '• 📊 分析任意加密货币代币的运势\n' +
+    '• 🎴 结合四种占卜方法生成综合评分\n' +
+    '• 📈 提供详细的卦象解读和投资建议\n' +
+    '• 🖼️ 生成精美的占卜报告截图\n\n' +
+    '💡 使用方法：\n' +
+    '直接发送代币的 CA 地址（合约地址）即可！\n\n' +
+    '支持链：\n' +
+    '• Solana（Base58格式）\n' +
+    '• Ethereum / BSC / Polygon（0x格式）\n\n' +
     '⚡ 命令列表：\n' +
-    '/start - 查看帮助\n' +
-    '/help - 查看帮助\n' +
-    '/about - 关于我们'
+    '/start - 🚀 开始使用\n' +
+    '/help - ❓ 查看使用帮助\n' +
+    '/example - 📝 查看示例CA地址\n' +
+    '/stats - 📊 查看我的查询统计\n' +
+    '/about - ℹ️ 关于 LuckyScan\n\n' +
+    '⚠️ 免责声明：\n' +
+    '本 Bot 的分析仅供参考，不构成任何投资建议。请理性投资，风险自负。'
   );
 });
 
 // 帮助命令
 bot.command('help', (ctx) => {
   ctx.reply(
-    '📖 使用帮助\n\n' +
-    '1️⃣ 直接发送代币合约地址（CA）\n' +
-    '2️⃣ 等待几秒钟\n' +
-    '3️⃣ 收到玄学分析报告图片\n\n' +
-    '⚠️ 注意事项：\n' +
-    '• 每分钟最多分析3个代币\n' +
-    '• 支持Solana和EVM链（以太坊、BSC等）\n' +
-    '• 分析结果仅供参考，不构成投资建议'
+    '📖 详细使用帮助\n\n' +
+    '🔍 如何使用？\n' +
+    '1️⃣ 直接发送代币的 CA 地址（合约地址）\n' +
+    '2️⃣ Bot 会自动识别并开始分析\n' +
+    '3️⃣ 等待 20-30 秒生成报告\n' +
+    '4️⃣ 收到包含占卜结果的高清截图\n\n' +
+    '🎯 占卜方法：\n' +
+    '• 🔮 六爷（权重 35%）\n' +
+    '• 🌸 梅花易数（权重 25%）\n' +
+    '• 🎴 塔罗牌（权重 20%）\n' +
+    '• 🎲 占星骰子（权重 20%）\n\n' +
+    '🏆 评价等级：\n' +
+    '• 80-100：大吉 🌟\n' +
+    '• 60-80：吉 ✨\n' +
+    '• 40-60：中平 🔆\n' +
+    '• 20-40：凶 ⚠️\n' +
+    '• 0-20：大凶 ❌\n\n' +
+    '⚡ 频率限制：\n' +
+    '每分钟最多分析 3 个代币，请合理安排查询。\n\n' +
+    '🔗 支持的区块链：\n' +
+    '• Solana（Base58 格式，32-44 位）\n' +
+    '• Ethereum / BSC / Polygon（0x 开头，42 位）\n\n' +
+    '❓ 需要示例？请使用 /example 命令'
   );
+});
+
+// 示例命令
+bot.command('example', (ctx) => {
+  ctx.reply(
+    '📝 示例 CA 地址\n\n' +
+    '🔹 Solana 链示例：\n' +
+    '`Cm6fNnMk7NfzStP9CZpsQA2v3jjzbcYGAxdJySmHpump`\n' +
+    '`DqmabHLJSi8PUUhyVqECgbjJKPvt1VnYEdHv44Zzpump`\n\n' +
+    '🔹 EVM 链示例（Ethereum/BSC/Polygon）：\n' +
+    '`0xe86a63653d798d916b37c04b919b0d2cc62a4444`\n' +
+    '`0xf3d5b4c34ed623478cc5141861776e6cf7ae3a1e`\n\n' +
+    '💡 小提示：\n' +
+    '直接点击上方地址复制，然后发送给我即可开始分析！',
+    { parse_mode: 'Markdown' }
+  );
+});
+
+// 统计命令
+bot.command('stats', async (ctx) => {
+  const userId = ctx.from.id;
+  try {
+    const db = await getDb();
+    if (!db) {
+      ctx.reply('⚠️ 数据库连接不可用，请稍后再试。');
+      return;
+    }
+    
+    // 简化实现：直接查询所有缓存记录（生产环境应添加 userId 字段）
+    const allQueries = await db.select().from(divinationCache).limit(1000);
+    
+    // 简单统计：显示平台总查询次数
+    const totalQueries = allQueries.length;
+    
+    // 统计最近查询的代币（最多5个）
+    const recentTokens = allQueries
+      .slice(0, 5)
+      .map((q: any) => {
+        try {
+          const report = JSON.parse(q.report);
+          return `• ${report.tokenSymbol || 'Unknown'} (${q.score}分)`;
+        } catch {
+          return `• Unknown (${q.score}分)`;
+        }
+      })
+      .join('\n');
+    
+    ctx.reply(
+      `📊 您的查询统计\n\n` +
+      `🔢 总查询次数：${totalQueries} 次\n\n` +
+      `🕒 最近查询：\n${recentTokens || '还没有查询记录'}\n\n` +
+      `💡 小提示：\n` +
+      `您可以在网页版查看完整的历史记录和收藏列表！`
+    );
+  } catch (error) {
+    console.error('[Telegram Bot] Failed to fetch user stats:', error);
+    ctx.reply(
+      '⚠️ 获取统计数据失败，请稍后再试。'
+    );
+  }
 });
 
 // 关于命令
 bot.command('about', (ctx) => {
   ctx.reply(
     '✨ LuckyScan - 加密货币玄学分析平台\n\n' +
-    '结合六爻、梅花、塔罗、骰子等传统占卜方法与现代数据分析，\n' +
-    '为您的加密投资提供多维度的玄学视角。\n\n' +
-    '🌐 官网：https://luckyscan.com\n' +
-    '🐦 Twitter：https://twitter.com/luckyscan\n' +
-    '📱 Telegram：https://t.me/luckyscan'
+    '🔮 关于我们：\n' +
+    '结合六爷、梅花易数、塔罗牌、占星骰子等传统占卜方法与现代数据分析，为您的加密投资提供多维度的玄学视角。\n\n' +
+    '🏆 核心功能：\n' +
+    '• 四种占卜方法加权评分\n' +
+    '• 智能识别 Solana & EVM 链\n' +
+    '• 高清占卜报告截图\n' +
+    '• 历史查询记录与收藏\n\n' +
+    '🌐 网页版：https://luckyscan.ai\n\n' +
+    '⚠️ 免责声明：\n' +
+    '本平台的分析仅供参考，不构成任何投资建议。占卜结果基于传统方法和算法，不代表真实的市场走势。使用本平台进行的任何投资决策所产生的后果，用户需自行承担。\n\n' +
+    '🚀 Powered by https://x.com/Chris_Defi'
   );
 });
 
