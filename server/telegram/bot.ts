@@ -377,7 +377,7 @@ bot.on('inline_query', async (ctx) => {
         },
         reply_markup: {
           inline_keyboard: [[
-            { text: '🎲 我也试试', switch_inline_query_current_chat: 'tarot' },
+            { text: '🔮 立即占卜', switch_inline_query_current_chat: 'tarot' },
             { text: '📤 转发', switch_inline_query: 'tarot' }
           ]]
         }
