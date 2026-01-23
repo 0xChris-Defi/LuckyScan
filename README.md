@@ -70,8 +70,8 @@ LuckyScan 是一个创新的加密货币分析工具，将传统的东方占卜�
 1. **克隆仓库**
 
 ```bash
-git clone https://github.com/yourusername/luckyscan.git
-cd luckyscan
+git clone https://github.com/0xChris-Defi/LuckyScan.git
+cd LuckyScan
 ```
 
 2. **安装依赖**
@@ -351,7 +351,7 @@ Array<{
 
 - Twitter: [@luckyscan_ai](https://x.com/luckyscan_ai)
 - Telegram: [LuckyScan Bot](https://t.me/LuckyScan_TG_bot)
-- GitHub Issues: [提交问题](https://github.com/yourusername/luckyscan/issues)
+- GitHub Issues: [提交问题](https://github.com/0xChris-Defi/LuckyScan/issues)
 
 ---
 

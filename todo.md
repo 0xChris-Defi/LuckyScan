@@ -2793,3 +2793,11 @@
 
 - [x] 更新首页GitHub链接为 https://github.com/0xChris-Defi/LuckyScan
 - [x] 测试链接可用性
+
+## 新需求：创建英文版README.md（2026-01-24）
+
+- [x] 创建README_EN.md英文版文档
+- [x] 翻译所有核心内容
+- [x] 保持专业的技术文档风格
+- [x] 验证Markdown格式正确性
+- [x] 更新中文README中的GitHub链接
