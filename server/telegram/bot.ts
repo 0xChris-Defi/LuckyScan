@@ -223,6 +223,36 @@ bot.on(message('text'), async (ctx) => {
 
 // Bot运行状态
 let botRunning = false;
+let webhookCheckInterval: NodeJS.Timeout | null = null;
+
+// 检查Webhook状态并自动重连
+async function checkAndRepairWebhook(expectedUrl: string) {
+  try {
+    const webhookInfo = await bot.telegram.getWebhookInfo();
+    
+    if (webhookInfo.url !== expectedUrl) {
+      console.warn('[Telegram Bot] Webhook URL mismatch, repairing...');
+      console.warn('[Telegram Bot] Expected:', expectedUrl);
+      console.warn('[Telegram Bot] Current:', webhookInfo.url || '(not set)');
+      
+      await bot.telegram.setWebhook(expectedUrl, {
+        drop_pending_updates: false, // 保留待处理的消息
+      });
+      
+      console.log('[Telegram Bot] Webhook repaired successfully');
+    }
+    
+    if (webhookInfo.last_error_date) {
+      const errorDate = new Date(webhookInfo.last_error_date * 1000);
+      console.warn('[Telegram Bot] Last webhook error:', {
+        date: errorDate.toISOString(),
+        message: webhookInfo.last_error_message,
+      });
+    }
+  } catch (error) {
+    console.error('[Telegram Bot] Failed to check webhook:', error);
+  }
+}
 
 // 启动Bot（Webhook模式）
 export async function startBot(webhookUrl: string) {
@@ -254,6 +284,14 @@ export async function startBot(webhookUrl: string) {
     console.log('✅ [Telegram Bot] Webhook setup completed successfully');
     console.log('[Telegram Bot] Bot username:', bot.botInfo?.username || 'unknown');
     
+    // 开发环境下启动健康检查（每5分钟）
+    if (process.env.NODE_ENV !== 'production') {
+      webhookCheckInterval = setInterval(() => {
+        checkAndRepairWebhook(webhookUrl);
+      }, 5 * 60 * 1000); // 5分钟
+      console.log('[Telegram Bot] Webhook health check enabled (every 5 minutes)');
+    }
+    
   } catch (error) {
     botRunning = false;
     console.error('❌ [Telegram Bot] Failed to setup webhook:', {
@@ -272,12 +310,24 @@ export async function stopBot() {
   }
   
   try {
-    console.log('[Telegram Bot] Removing webhook...');
-    await bot.telegram.deleteWebhook({ drop_pending_updates: true });
+    // 清理定时器
+    if (webhookCheckInterval) {
+      clearInterval(webhookCheckInterval);
+      webhookCheckInterval = null;
+    }
+    
+    // 在开发环境中不删除Webhook，避免频繁重启导致消息丢失
+    // 在生产环境中才删除Webhook
+    if (process.env.NODE_ENV === 'production') {
+      console.log('[Telegram Bot] Removing webhook...');
+      await bot.telegram.deleteWebhook({ drop_pending_updates: true });
+      console.log('[Telegram Bot] Webhook removed successfully');
+    } else {
+      console.log('[Telegram Bot] Development mode: keeping webhook active');
+    }
     botRunning = false;
-    console.log('[Telegram Bot] Webhook removed successfully');
   } catch (error) {
-    console.error('[Telegram Bot] Failed to remove webhook:', error);
+    console.error('[Telegram Bot] Failed to stop bot:', error);
   }
 }
 
