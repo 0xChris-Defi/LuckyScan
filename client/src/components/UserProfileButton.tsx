@@ -10,7 +10,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
-import { History, Star, Settings, LogOut, User, Check, X as XIcon } from "lucide-react";
+import { History, LogOut } from "lucide-react";
 import { useLocation } from "wouter";
 import { useDisconnect } from "wagmi";
 import { toast } from "sonner";
@@ -110,88 +110,16 @@ export function UserProfileButton() {
           <History className="w-4 h-4 mr-2" />
           历史记录
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setLocation("/favorites")}>
+        
+        {/* 临时禁用：我的收藏和账号设置功能尚未实现 */}
+        {/* <DropdownMenuItem onClick={() => setLocation("/favorites")}>
           <Star className="w-4 h-4 mr-2" />
           我的收藏
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => setLocation("/settings")}>
           <Settings className="w-4 h-4 mr-2" />
           账号设置
-        </DropdownMenuItem>
-        
-        <DropdownMenuSeparator />
-        
-        {/* 已绑定账号 */}
-        <DropdownMenuLabel className="text-xs text-muted-foreground">
-          已绑定账号
-        </DropdownMenuLabel>
-        
-        <div className="px-2 py-1 space-y-1">
-          {/* 钱包绑定状态 */}
-          <div className="flex items-center gap-2 text-sm py-1">
-            {hasWallet ? (
-              <Check className="w-4 h-4 text-green-500" />
-            ) : (
-              <XIcon className="w-4 h-4 text-muted-foreground" />
-            )}
-            <span className="flex-1">钱包</span>
-            {hasWallet && user.walletAddress && (
-              <span className="text-xs text-muted-foreground">
-                {user.walletAddress.slice(0, 6)}...{user.walletAddress.slice(-4)}
-              </span>
-            )}
-          </div>
-          
-          {/* Google绑定状态 */}
-          <div className="flex items-center gap-2 text-sm py-1">
-            {hasGoogle ? (
-              <Check className="w-4 h-4 text-green-500" />
-            ) : (
-              <XIcon className="w-4 h-4 text-muted-foreground" />
-            )}
-            <span className="flex-1">Google</span>
-            {hasGoogle && oauthAccounts.find(acc => acc.provider === "google")?.email && (
-              <span className="text-xs text-muted-foreground truncate max-w-[120px]">
-                {oauthAccounts.find(acc => acc.provider === "google")?.email}
-              </span>
-            )}
-            {!hasGoogle && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-6 text-xs"
-                onClick={() => window.location.href = "/auth/google"}
-              >
-                绑定
-              </Button>
-            )}
-          </div>
-          
-          {/* X绑定状态 */}
-          <div className="flex items-center gap-2 text-sm py-1">
-            {hasTwitter ? (
-              <Check className="w-4 h-4 text-green-500" />
-            ) : (
-              <XIcon className="w-4 h-4 text-muted-foreground" />
-            )}
-            <span className="flex-1">X (Twitter)</span>
-            {hasTwitter && oauthAccounts.find(acc => acc.provider === "twitter")?.name && (
-              <span className="text-xs text-muted-foreground truncate max-w-[120px]">
-                {oauthAccounts.find(acc => acc.provider === "twitter")?.name}
-              </span>
-            )}
-            {!hasTwitter && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-6 text-xs"
-                onClick={() => window.location.href = "/auth/twitter"}
-              >
-                绑定
-              </Button>
-            )}
-          </div>
-        </div>
+        </DropdownMenuItem> */}
         
         <DropdownMenuSeparator />
         
