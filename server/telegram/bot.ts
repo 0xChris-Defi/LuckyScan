@@ -3,6 +3,7 @@ import { message } from 'telegraf/filters';
 import { generateReportScreenshot } from './screenshot';
 import { generateTokenSummary } from './summary';
 import { generateDivinationReport } from './divination';
+import { generateTarotReading, formatTarotMessage } from '../divination/tarotReading';
 import { getDb } from '../db';
 import { divinationCache } from '../../drizzle/schema';
 import { eq, desc, sql, gte } from 'drizzle-orm';
@@ -356,21 +357,43 @@ bot.on('callback_query', async (ctx) => {
 
 // 内联模式处理器
 bot.on('inline_query', async (ctx) => {
-  const query = ctx.inlineQuery.query.trim();
+  const query = ctx.inlineQuery.query.trim().toLowerCase();
+  const username = ctx.from.username || ctx.from.first_name || 'User';
   
-  // 如果查询为空，返回使用提示
-  if (!query) {
+  // 识别塔罗占卜关键词
+  if (query === '' || query === 'tarot' || query === '塔罗' || query === '占卜' || query === 'fortune') {
+    // 生成塔罗占卜结果
+    const reading = generateTarotReading(username);
+    const messageText = formatTarotMessage(reading);
+    
     await ctx.answerInlineQuery([
       {
         type: 'article' as const,
-        id: 'help',
-        title: '💡 如何使用',
-        description: '输入代币的CA地址（合约地址）进行占卜分析',
+        id: `tarot_${Date.now()}`,
+        title: '🔮 抽塔罗牌占卜',
+        description: '点击获取今日运势',
+        input_message_content: {
+          message_text: messageText,
+        },
+        reply_markup: {
+          inline_keyboard: [[
+            { text: '我也试试', switch_inline_query: 'tarot' },
+            { text: '转发', switch_inline_query: 'tarot' }
+          ]]
+        }
+      },
+      {
+        type: 'article' as const,
+        id: 'ca_help',
+        title: '🪙 分析代币CA地址',
+        description: '输入代币合约地址进行占卜分析',
         input_message_content: {
           message_text: '请输入代币的CA地址进行占卜分析\n\n支持链：\n• Solana（32-44位Base58字符）\n• Ethereum/BSC/Polygon（0x开头的40位16进制字符）',
         },
-      },
-    ]);
+      }
+    ], {
+      cache_time: 0, // 不缓存结果，每次都是新的占卜
+    });
     return;
   }
   
