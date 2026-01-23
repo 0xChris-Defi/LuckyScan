@@ -10,7 +10,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
-import { History, LogOut } from "lucide-react";
+import { History, Star, LogOut } from "lucide-react";
 import { useLocation } from "wouter";
 import { useDisconnect } from "wagmi";
 import { toast } from "sonner";
@@ -110,13 +110,13 @@ export function UserProfileButton() {
           <History className="w-4 h-4 mr-2" />
           历史记录
         </DropdownMenuItem>
-        
-        {/* 临时禁用：我的收藏和账号设置功能尚未实现 */}
-        {/* <DropdownMenuItem onClick={() => setLocation("/favorites")}>
+        <DropdownMenuItem onClick={() => setLocation("/favorites")}>
           <Star className="w-4 h-4 mr-2" />
           我的收藏
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setLocation("/settings")}>
+        
+        {/* 临时禁用：账号设置功能尚未实现 */}
+        {/* <DropdownMenuItem onClick={() => setLocation("/settings")}>
           <Settings className="w-4 h-4 mr-2" />
           账号设置
         </DropdownMenuItem> */}

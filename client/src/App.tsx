@@ -8,6 +8,7 @@ import Home from "./pages/Home";
 import Report from "./pages/Report";
 import History from "./pages/History";
 import Screenshot from "./pages/Screenshot";
+import Favorites from "./pages/Favorites";
 
 
 function Router() {
@@ -17,6 +18,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/report/:ca" component={Report} />
       <Route path="/history" component={History} />
+      <Route path="/favorites" component={Favorites} />
       <Route path="/screenshot/:ca" component={Screenshot} />
 
       <Route path="/404" component={NotFound} />
