@@ -487,10 +487,14 @@ bot.on('chosen_inline_result', async (ctx) => {
 bot.on(message('text'), async (ctx) => {
   const userId = ctx.from.id;
   const text = ctx.message.text;
+  const chatType = ctx.chat.type;
+  const isPrivateChat = chatType === 'private';
   
   // 频率限制检查
   if (!checkRateLimit(userId)) {
-    await ctx.reply('⚠️ 请求过于频繁，请稍后再试（每分钟最多3次）');
+    if (isPrivateChat) {
+      await ctx.reply('⚠️ 请求过于频繁，请稍后再试（每分钟最多3次）');
+    }
     return;
   }
   
@@ -498,8 +502,8 @@ bot.on(message('text'), async (ctx) => {
   const solanaMatches = text.match(SOLANA_CA_REGEX);
   const evmMatches = text.match(EVM_CA_REGEX);
   
-  let ca: string;
-  let chainType: 'solana' | 'ethereum';
+  let ca: string | undefined;
+  let chainType: 'solana' | 'ethereum' | undefined;
   
   if (evmMatches && evmMatches.length > 0) {
     ca = evmMatches[0];
@@ -507,14 +511,45 @@ bot.on(message('text'), async (ctx) => {
   } else if (solanaMatches && solanaMatches.length > 0) {
     ca = solanaMatches[0];
     chainType = 'solana';
+  }
+  
+  // 群聊模式：只响应包含CA地址的消息
+  if (!isPrivateChat) {
+    if (!ca || !chainType) {
+      return;
+    }
   } else {
-    await ctx.reply(
-      '❌ 未识别到有效的合约地址（CA）\n\n' +
-      '请发送完整的代币合约地址。\n\n' +
-      '🔹 Solana示例：7EYnhQoR9YM3N7UoZKRSJF...\n' +
-      '🔹 EVM示例：0xf3d5b4c34ed623478cc...'
-    );
-    return;
+    // 私聊模式：支持占卜关键词和CA地址
+    if (!ca || !chainType) {
+      const lowerText = text.trim().toLowerCase();
+      const tarotKeywords = ['tarot', '塔罗', '塔罗牌', '占卜', 'fortune'];
+      
+      if (tarotKeywords.includes(lowerText)) {
+        const reading = generateTarotReading(ctx.from.username || ctx.from.first_name || 'User');
+        const message = formatTarotMessage(reading);
+        
+        await ctx.reply(message, {
+          reply_markup: {
+            inline_keyboard: [
+              [
+                { text: '🎲 我也试试', switch_inline_query_current_chat: 'tarot' },
+                { text: '📤 转发', switch_inline_query: 'tarot' },
+              ],
+            ],
+          },
+        });
+        return;
+      }
+      
+      await ctx.reply(
+        '❌ 未识别到有效的合约地址（CA）\n\n' +
+        '请发送完整的代币合约地址，或发送“塔罗牌”进行占卜。\n\n' +
+        '🔹 Solana示例：7EYnhQoR9YM3N7UoZKRSJF...\n' +
+        '🔹 EVM示例：0xf3d5b4c34ed623478cc...\n' +
+        '🎴 塔罗占卜：发送“塔罗牌”或“占卜”'
+      );
+      return;
+    }
   }
   
   try {
