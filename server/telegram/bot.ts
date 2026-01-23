@@ -5,7 +5,7 @@ import { generateTokenSummary } from './summary';
 import { generateDivinationReport } from './divination';
 import { getDb } from '../db';
 import { divinationCache } from '../../drizzle/schema';
-import { eq, desc } from 'drizzle-orm';
+import { eq, desc, sql, gte } from 'drizzle-orm';
 
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 
@@ -193,52 +193,164 @@ bot.command('about', (ctx) => {
   );
 });
 
-// 热门代币排行榜命令
+// 热门代币排行榜命令的辅助函数
+async function getTopTokens(timeRange: 'day' | 'week' | 'month' | 'all') {
+  const db = await getDb();
+  if (!db) return null;
+  
+  // 计算时间范围
+  let timeFilter;
+  const now = new Date();
+  
+  switch (timeRange) {
+    case 'day':
+      timeFilter = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+      break;
+    case 'week':
+      timeFilter = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      break;
+    case 'month':
+      timeFilter = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+      break;
+    case 'all':
+    default:
+      timeFilter = null;
+      break;
+  }
+  
+  // 构建查询
+  let query = db.select({
+    tokenSymbol: divinationCache.tokenSymbol,
+    tokenName: divinationCache.tokenName,
+    finalScore: divinationCache.finalScore,
+    rating: divinationCache.rating,
+    queryCount: divinationCache.queryCount,
+  })
+  .from(divinationCache);
+  
+  // 添加时间过滤
+  if (timeFilter) {
+    query = query.where(gte(divinationCache.createdAt, timeFilter)) as any;
+  }
+  
+  const topTokens = await query
+    .orderBy(desc(divinationCache.queryCount))
+    .limit(10);
+  
+  return topTokens;
+}
+
+function formatTopTokensMessage(tokens: any[], timeRange: 'day' | 'week' | 'month' | 'all') {
+  const rankEmojis = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
+  
+  const tokenList = tokens
+    .map((token, index) => {
+      const symbol = token.tokenSymbol || token.tokenName || 'Unknown';
+      const score = token.finalScore ?? 0;
+      const rating = token.rating || '未评级';
+      const count = token.queryCount || 0;
+      return `${rankEmojis[index]} ${symbol}\n   📊 ${score}分 (${rating}) | 🔥 ${count}次查询`;
+    })
+    .join('\n\n');
+  
+  // 根据时间范围生成标题
+  const titles = {
+    day: '🏆 热门代币排行榜（日榜）',
+    week: '🏆 热门代币排行榜（周榜）',
+    month: '🏆 热门代币排行榜（月榜）',
+    all: '🏆 热门代币排行榜（总榜）',
+  };
+  
+  const timeRangeText = {
+    day: '最近24小时',
+    week: '最近7天',
+    month: '最近30天',
+    all: '全部时间',
+  };
+  
+  return (
+    `${titles[timeRange]}\n\n` +
+    tokenList +
+    `\n\n💡 数据范围：${timeRangeText[timeRange]}`
+  );
+}
+
+function getTopTokensKeyboard(currentRange: 'day' | 'week' | 'month' | 'all') {
+  return {
+    inline_keyboard: [
+      [
+        { text: currentRange === 'day' ? '✅ 日榜' : '📅 日榜', callback_data: 'top_day' },
+        { text: currentRange === 'week' ? '✅ 周榜' : '📅 周榜', callback_data: 'top_week' },
+      ],
+      [
+        { text: currentRange === 'month' ? '✅ 月榜' : '📅 月榜', callback_data: 'top_month' },
+        { text: currentRange === 'all' ? '✅ 总榜' : '📅 总榜', callback_data: 'top_all' },
+      ],
+    ],
+  };
+}
+
 bot.command('top', async (ctx) => {
   try {
-    const db = await getDb();
-    if (!db) {
+    const topTokens = await getTopTokens('all');
+    
+    if (!topTokens) {
       ctx.reply('⚠️ 数据库连接不可用，请稍后再试。');
       return;
     }
-    
-    // 查询queryCount最高的前10个代币
-    const topTokens = await db.select({
-      tokenSymbol: divinationCache.tokenSymbol,
-      tokenName: divinationCache.tokenName,
-      finalScore: divinationCache.finalScore,
-      rating: divinationCache.rating,
-      queryCount: divinationCache.queryCount,
-    })
-    .from(divinationCache)
-    .orderBy(desc(divinationCache.queryCount))
-    .limit(10);
     
     if (topTokens.length === 0) {
       ctx.reply('📊 暂无热门代币数据，快来查询第一个代币吧！');
       return;
     }
     
-    // 生成排行榜文本
-    const rankEmojis = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
-    const tokenList = topTokens
-      .map((token, index) => {
-        const symbol = token.tokenSymbol || token.tokenName || 'Unknown';
-        const score = token.finalScore ?? 0;
-        const rating = token.rating || '未评级';
-        const count = token.queryCount || 0;
-        return `${rankEmojis[index]} ${symbol}\n   📊 ${score}分 (${rating}) | 🔥 ${count}次查询`;
-      })
-      .join('\n\n');
+    const message = formatTopTokensMessage(topTokens, 'all');
+    const keyboard = getTopTokensKeyboard('all');
     
-    ctx.reply(
-      '🏆 热门代币排行榜\n\n' +
-      tokenList +
-      '\n\n💡 数据基于全平台查询热度统计'
-    );
+    ctx.reply(message, { reply_markup: keyboard });
   } catch (error) {
     console.error('[Telegram Bot] Failed to fetch top tokens:', error);
     ctx.reply('⚠️ 获取排行榜失败，请稍后再试。');
+  }
+});
+
+// 处理排行榜时间范围切换
+bot.on('callback_query', async (ctx) => {
+  // 检查是否是DataCallbackQuery类型
+  if (!('data' in ctx.callbackQuery)) {
+    return;
+  }
+  
+  const data = ctx.callbackQuery.data;
+  
+  if (!data || !data.startsWith('top_')) {
+    return;
+  }
+  
+  const timeRange = data.replace('top_', '') as 'day' | 'week' | 'month' | 'all';
+  
+  try {
+    const topTokens = await getTopTokens(timeRange);
+    
+    if (!topTokens) {
+      await ctx.answerCbQuery('⚠️ 数据库连接不可用');
+      return;
+    }
+    
+    if (topTokens.length === 0) {
+      await ctx.answerCbQuery(`📊 该时间范围内暂无数据`);
+      return;
+    }
+    
+    const message = formatTopTokensMessage(topTokens, timeRange);
+    const keyboard = getTopTokensKeyboard(timeRange);
+    
+    // 编辑原消息
+    await ctx.editMessageText(message, { reply_markup: keyboard });
+    await ctx.answerCbQuery();
+  } catch (error) {
+    console.error('[Telegram Bot] Failed to update top tokens:', error);
+    await ctx.answerCbQuery('⚠️ 获取排行榜失败');
   }
 });
 
