@@ -451,7 +451,8 @@ docker-compose up -d --build
 
 1. 查看 [常见问题](https://github.com/yourusername/luckyscan/wiki/FAQ)
 2. 提交 [GitHub Issue](https://github.com/yourusername/luckyscan/issues)
-3. 联系 Twitter: [@Chris_Defi](https://x.com/Chris_Defi)
+3. 联系 Twitter: [@luckyscan_ai](https://x.com/luckyscan_ai)
+4. 加入 Telegram: [LuckyScan Bot](https://t.me/LuckyScan_TG_bot)
 
 ---
 

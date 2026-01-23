@@ -2752,3 +2752,16 @@
 - [x] 替换client/public/目录下的旧favicon文件
 - [x] 验证图标显示效果
 - [x] 更新index.html中Twitter账号为@luckyscan_ai
+
+## 新需求：更新开源文档和添加PWA支持（2026-01-24）
+
+### 更新开源文档社交媒体链接
+- [x] 更新README.md中的Twitter账号为@luckyscan_ai
+- [x] 更新CONTRIBUTING.md中的联系方式
+- [x] 更新DEPLOYMENT.md中的社交媒体链接
+
+### 添加PWA支持
+- [x] 创建manifest.json文件
+- [x] 配置应用名称、图标和主题色
+- [x] 在index.html中引用manifest.json
+- [x] 测试PWA安装功能

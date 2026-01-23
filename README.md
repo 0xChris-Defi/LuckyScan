@@ -349,7 +349,8 @@ Array<{
 
 ## 📞 联系方式
 
-- Twitter: [@Chris_Defi](https://x.com/Chris_Defi)
+- Twitter: [@luckyscan_ai](https://x.com/luckyscan_ai)
+- Telegram: [LuckyScan Bot](https://t.me/LuckyScan_TG_bot)
 - GitHub Issues: [提交问题](https://github.com/yourusername/luckyscan/issues)
 
 ---

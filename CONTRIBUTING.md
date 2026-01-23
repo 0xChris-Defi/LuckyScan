@@ -301,7 +301,8 @@ Closes #123
 如有任何问题，欢迎通过以下方式联系：
 
 - GitHub Issues: 提交问题或建议
-- Twitter: [@Chris_Defi](https://x.com/Chris_Defi)
+- Twitter: [@luckyscan_ai](https://x.com/luckyscan_ai)
+- Telegram: [LuckyScan Bot](https://t.me/LuckyScan_TG_bot)
 
 ## 🙏 致谢
 
