@@ -2765,3 +2765,10 @@
 - [x] 配置应用名称、图标和主题色
 - [x] 在index.html中引用manifest.json
 - [x] 测试PWA安装功能
+
+## 新需求：创建OG社交分享图片（2026-01-24）
+
+- [x] 生成1200x630的OG分享图片（og-image.png）
+- [x] 使用四叶草Logo和品牌标语设计
+- [x] 更新index.html中的og:image和twitter:image链接
+- [x] 验证社交分享预览效果
