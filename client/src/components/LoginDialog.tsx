@@ -87,7 +87,7 @@ export function LoginDialog({ open, onOpenChange }: LoginDialogProps) {
       const siweMessage = new SiweMessage({
         domain,
         address,
-        statement: '欢迎登录 LuckyScan！请签名此消息以验证您的钱包地址。签名不会产生任何费用。',
+        statement: 'Sign in to LuckyScan',
         uri: origin,
         version: '1',
         chainId: 1, // Ethereum mainnet
