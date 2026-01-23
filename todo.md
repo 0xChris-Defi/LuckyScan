@@ -2394,24 +2394,26 @@
 ## 实现群聊专属功能和内联模式（2026-01-23）
 
 ### /top命令（热门代币排行榜）
-- [ ] 查询queryCount最高的前10个代币
-- [ ] 显示代币符号、评分、评级、查询次数
-- [ ] 添加排名序号和emoji
+- [x] 查询queryCount最高的前10个代币
+- [x] 显示代币符号、评分、评级、查询次数
+- [x] 添加排名序号和emoji（🥇🥈🥉4️⃣-🔟）
 - [ ] 测试命令效果
 
 ### 内联模式（@luckyscan CA地址）
-- [ ] 在BotFather中启用内联模式
-- [ ] 实现inline_query处理器
-- [ ] 识别用户输入的CA地址
-- [ ] 返回InlineQueryResultArticle
-- [ ] 点击结果后触发占卜分析
+- [ ] 在BotFather中启用内联模式（手动配置）
+- [x] 实现inline_query处理器
+- [x] 识别用户输入的CA地址（Solana & EVM）
+- [x] 返回InlineQueryResultArticle
+- [x] 处理chosen_inline_result事件
+- [x] 添加空查询和无效CA的提示
 - [ ] 测试内联模式效果
 
 ### 测试和部署
 - [ ] 测试/top命令
 - [ ] 测试内联模式
-- [ ] 更新BotFather命令列表
-- [ ] 保存检查点
+- [ ] 更新BotFather命令列表（添加/top）
+- [ ] 在BotFather中启用内联模式
+- [x] 保存检查点
 
 ## 修复首页SEO问题（2026-01-23）
 

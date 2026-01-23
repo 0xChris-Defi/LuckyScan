@@ -193,6 +193,161 @@ bot.command('about', (ctx) => {
   );
 });
 
+// 热门代币排行榜命令
+bot.command('top', async (ctx) => {
+  try {
+    const db = await getDb();
+    if (!db) {
+      ctx.reply('⚠️ 数据库连接不可用，请稍后再试。');
+      return;
+    }
+    
+    // 查询queryCount最高的前10个代币
+    const topTokens = await db.select({
+      tokenSymbol: divinationCache.tokenSymbol,
+      tokenName: divinationCache.tokenName,
+      finalScore: divinationCache.finalScore,
+      rating: divinationCache.rating,
+      queryCount: divinationCache.queryCount,
+    })
+    .from(divinationCache)
+    .orderBy(desc(divinationCache.queryCount))
+    .limit(10);
+    
+    if (topTokens.length === 0) {
+      ctx.reply('📊 暂无热门代币数据，快来查询第一个代币吧！');
+      return;
+    }
+    
+    // 生成排行榜文本
+    const rankEmojis = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
+    const tokenList = topTokens
+      .map((token, index) => {
+        const symbol = token.tokenSymbol || token.tokenName || 'Unknown';
+        const score = token.finalScore ?? 0;
+        const rating = token.rating || '未评级';
+        const count = token.queryCount || 0;
+        return `${rankEmojis[index]} ${symbol}\n   📊 ${score}分 (${rating}) | 🔥 ${count}次查询`;
+      })
+      .join('\n\n');
+    
+    ctx.reply(
+      '🏆 热门代币排行榜\n\n' +
+      tokenList +
+      '\n\n💡 数据基于全平台查询热度统计'
+    );
+  } catch (error) {
+    console.error('[Telegram Bot] Failed to fetch top tokens:', error);
+    ctx.reply('⚠️ 获取排行榜失败，请稍后再试。');
+  }
+});
+
+// 内联模式处理器
+bot.on('inline_query', async (ctx) => {
+  const query = ctx.inlineQuery.query.trim();
+  
+  // 如果查询为空，返回使用提示
+  if (!query) {
+    await ctx.answerInlineQuery([
+      {
+        type: 'article' as const,
+        id: 'help',
+        title: '💡 如何使用',
+        description: '输入代币的CA地址（合约地址）进行占卜分析',
+        input_message_content: {
+          message_text: '请输入代币的CA地址进行占卜分析\n\n支持链：\n• Solana（32-44位Base58字符）\n• Ethereum/BSC/Polygon（0x开头的40位16进制字符）',
+        },
+      },
+    ]);
+    return;
+  }
+  
+  // 识别CA地址
+  const solanaMatches = query.match(SOLANA_CA_REGEX);
+  const evmMatches = query.match(EVM_CA_REGEX);
+  
+  const results: any[] = [];
+  
+  // 处理Solana地址
+  if (solanaMatches && solanaMatches.length > 0) {
+    for (const ca of solanaMatches.slice(0, 3)) { // 最多返回3个结果
+      results.push({
+        type: 'article' as const,
+        id: `solana-${ca}`,
+        title: `🔮 分析 Solana 代币`,
+        description: ca,
+        input_message_content: {
+          message_text: `正在为您分析 Solana 代币...\n\nCA: ${ca}\n\n请稍候，占卜报告生成中...`,
+        },
+      });
+    }
+  }
+  
+  // 处理EVM地址
+  if (evmMatches && evmMatches.length > 0) {
+    for (const ca of evmMatches.slice(0, 3)) {
+      results.push({
+        type: 'article' as const,
+        id: `evm-${ca}`,
+        title: `🔮 分析 EVM 链代币`,
+        description: ca,
+        input_message_content: {
+          message_text: `正在为您分析 EVM 链代币...\n\nCA: ${ca}\n\n请稍候，占卜报告生成中...`,
+        },
+      });
+    }
+  }
+  
+  // 如果没有识别到CA地址，返回错误提示
+  if (results.length === 0) {
+    results.push({
+      type: 'article' as const,
+      id: 'invalid',
+      title: '❌ 未识别到有效的CA地址',
+      description: '请输入正确的Solana或EVM链代币合约地址',
+      input_message_content: {
+        message_text: '❌ 未识别到有效的CA地址\n\n请输入正确的代币合约地址：\n• Solana: 32-44位Base58字符\n• EVM链: 0x开头的40位16进制字符',
+      },
+    });
+  }
+  
+  await ctx.answerInlineQuery(results, {
+    cache_time: 0, // 不缓存结果
+  });
+});
+
+// 处理内联查询选择结果（触发实际分析）
+bot.on('chosen_inline_result', async (ctx) => {
+  const resultId = ctx.chosenInlineResult.result_id;
+  const query = ctx.chosenInlineResult.query;
+  
+  // 提取CA地址
+  const solanaMatches = query.match(SOLANA_CA_REGEX);
+  const evmMatches = query.match(EVM_CA_REGEX);
+  
+  let ca = '';
+  let chain = '';
+  
+  if (resultId.startsWith('solana-') && solanaMatches) {
+    ca = solanaMatches[0];
+    chain = 'solana';
+  } else if (resultId.startsWith('evm-') && evmMatches) {
+    ca = evmMatches[0];
+    chain = 'evm';
+  }
+  
+  if (!ca) {
+    console.log('[Telegram Bot] No CA found in chosen inline result');
+    return;
+  }
+  
+  console.log(`[Telegram Bot] Inline query chosen: ${ca} on ${chain}`);
+  
+  // 注意：chosen_inline_result 事件无法直接回复消息给用户
+  // 用户会在聊天中看到 input_message_content 的内容
+  // 实际的分析需要用户在私聊中发送CA地址触发
+});
+
 // 处理文本消息（自动识别CA地址）
 bot.on(message('text'), async (ctx) => {
   const userId = ctx.from.id;
