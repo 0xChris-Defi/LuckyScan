@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { redirectToOAuthLogin, type OAuthProvider } from "@/lib/oauth";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
+import { SiweMessage } from "siwe";
 
 interface LoginDialogProps {
   open: boolean;
@@ -80,8 +81,22 @@ export function LoginDialog({ open, onOpenChange }: LoginDialogProps) {
       const { nonce } = await getNonceMutation.mutateAsync({ address });
       console.log("[LoginDialog] Step 2: Got nonce, requesting signature");
 
-      // 2. 请求用户签名
-      const message = `欢迎登录 LuckyScan!\n\n此签名用于验证您的钱包地址。\n\n随机码: ${nonce}\n\n签名不会产生任何费用。`;
+      // 2. 生成SIWE标准消息
+      const domain = window.location.host;
+      const origin = window.location.origin;
+      const siweMessage = new SiweMessage({
+        domain,
+        address,
+        statement: '欢迎登录 LuckyScan！请签名此消息以验证您的钱包地址。签名不会产生任何费用。',
+        uri: origin,
+        version: '1',
+        chainId: 1, // Ethereum mainnet
+        nonce,
+      });
+      const message = siweMessage.prepareMessage();
+      console.log("[LoginDialog] Generated SIWE message:", message);
+
+      // 3. 请求用户签名
       const signature = await signMessageAsync({ message });
       console.log("[LoginDialog] Step 3: Got signature, verifying login");
 

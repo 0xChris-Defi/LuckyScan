@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { trpc } from '@/lib/trpc';
 import { toast } from 'sonner';
+import { SiweMessage } from 'siwe';
 
 /**
  * 钱包登录Hook
@@ -29,9 +30,23 @@ export function useWalletLogin() {
     try {
       // 步骤1：获取nonce
       toast.info('正在准备签名...');
-      const { nonce, message } = await getNonceMutation.mutateAsync({ address });
+      const { nonce } = await getNonceMutation.mutateAsync({ address });
 
-      // 步骤2：请求用户签名
+      // 步骤2：生成SIWE标准消息
+      const domain = window.location.host;
+      const origin = window.location.origin;
+      const siweMessage = new SiweMessage({
+        domain,
+        address,
+        statement: '欢迎登录 LuckyScan！请签名此消息以验证您的钱包地址。签名不会产生任何费用。',
+        uri: origin,
+        version: '1',
+        chainId: 1, // Ethereum mainnet
+        nonce,
+      });
+      const message = siweMessage.prepareMessage();
+
+      // 步骤3：请求用户签名
       toast.info('请在钱包中确认签名');
       let signature: string;
       try {

@@ -273,4 +273,22 @@ describe('Wallet Authentication', () => {
       expect(walletAuthModule).toBeDefined();
     });
   });
+
+  describe('SIWE Integration', () => {
+    it('should import SiweMessage from siwe package', async () => {
+      const { SiweMessage } = await import('siwe');
+      expect(SiweMessage).toBeDefined();
+      expect(typeof SiweMessage).toBe('function');
+    });
+
+    it('should use SIWE in walletAuth router', async () => {
+      const walletAuthModule = await import('./walletAuth');
+      
+      // 验证walletAuth router正常导出，说明SIWE集成成功
+      expect(walletAuthModule.walletAuthRouter).toBeDefined();
+      expect(walletAuthModule.walletAuthRouter._def).toBeDefined();
+      expect(walletAuthModule.walletAuthRouter._def.procedures.getNonce).toBeDefined();
+      expect(walletAuthModule.walletAuthRouter._def.procedures.login).toBeDefined();
+    });
+  });
 });

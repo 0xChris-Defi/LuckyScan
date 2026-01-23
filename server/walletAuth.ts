@@ -3,6 +3,7 @@ import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { TRPCError } from "@trpc/server";
 import { randomBytes } from "crypto";
 import { verifyMessage } from "viem";
+import { SiweMessage } from "siwe";
 import { getDb } from "./db";
 import { walletNonces, users } from "../drizzle/schema";
 import { eq, and, gt } from "drizzle-orm";
@@ -48,9 +49,9 @@ export const walletAuthRouter = router({
         expiresAt,
       });
 
+      // 返回nonce，前端使用SIWE标准格式生成消息
       return {
         nonce,
-        message: `Welcome to LuckyScan!\n\nSign this message to prove you own this wallet address.\n\nNonce: ${nonce}\nAddress: ${address}`,
       };
     }),
 
@@ -91,19 +92,36 @@ export const walletAuthRouter = router({
         });
       }
 
-      // 2. 验证签名
+      // 2. 使用SIWE验证签名
       let isValid = false;
       try {
-        isValid = await verifyMessage({
-          address: address as `0x${string}`,
-          message,
-          signature: signature as `0x${string}`,
-        });
+        // 解析SIWE消息
+        const siweMessage = new SiweMessage(message);
+        
+        // 验证地址匹配
+        if (siweMessage.address.toLowerCase() !== lowerAddress) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Address mismatch",
+          });
+        }
+        
+        // 验证nonce匹配
+        if (siweMessage.nonce !== nonceRecord.nonce) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Nonce mismatch",
+          });
+        }
+        
+        // 验证签名
+        const verificationResult = await siweMessage.verify({ signature });
+        isValid = verificationResult.success;
       } catch (error) {
-        console.error("[WalletAuth] Signature verification failed:", error);
+        console.error("[WalletAuth] SIWE verification failed:", error);
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: "Invalid signature",
+          message: error instanceof Error ? error.message : "Invalid signature",
         });
       }
 
