@@ -2376,3 +2376,70 @@
 - [ ] 验证欢迎图片显示效果
 - [ ] 测试群聊中的自动识别
 - [x] 保存检查点
+
+## 修复/stats命令显示bug（2026-01-23）
+
+### 问题描述
+- /stats命令显示"Unknown (undefined分)"
+- 数据库report字段的JSON解析失败
+- 需要正确提取tokenSymbol和score字段
+
+### 修复步骤
+- [ ] 分析divination_cache表的数据结构
+- [ ] 修复report字段的JSON解析逻辑
+- [ ] 添加错误处理和默认值
+- [ ] 测试/stats命令显示效果
+- [ ] 保存检查点
+
+## 实现群聊专属功能和内联模式（2026-01-23）
+
+### /top命令（热门代币排行榜）
+- [ ] 查询queryCount最高的前10个代币
+- [ ] 显示代币符号、评分、评级、查询次数
+- [ ] 添加排名序号和emoji
+- [ ] 测试命令效果
+
+### 内联模式（@luckyscan CA地址）
+- [ ] 在BotFather中启用内联模式
+- [ ] 实现inline_query处理器
+- [ ] 识别用户输入的CA地址
+- [ ] 返回InlineQueryResultArticle
+- [ ] 点击结果后触发占卜分析
+- [ ] 测试内联模式效果
+
+### 测试和部署
+- [ ] 测试/top命令
+- [ ] 测试内联模式
+- [ ] 更新BotFather命令列表
+- [ ] 保存检查点
+
+## 修复首页SEO问题（2026-01-23）
+
+### SEO基础优化
+- [x] 设置页面标题（30-60字符）——当前42字符
+- [x] 添加Meta描述（50-160字符）——当前88字符
+- [x] 添加关键诏Meta标签——含10个关键词
+- [x] 添加viewport和charset标签
+- [x] 设置语言为zh-CN
+- [x] 添加canonical链接
+- [x] 添加robots meta标签
+
+### 社交媒体优化
+- [x] 添加Open Graph标签（Facebook/LinkedIn）
+- [x] 添加Twitter Card标签
+- [x] 设置og:image（社交分享图片）
+- [x] 设置Twitter账号（@Chris_Defi）
+
+### 结构化数据
+- [x] 添加Schema.org JSON-LD标记
+- [x] 定义WebSite类型
+- [x] 添加搜索功能标记
+- [x] 添加组织信息和社交媒体链接
+
+### Favicon设置
+- [x] 添加favicon链接（需要生成图标文件）
+
+### 测试验证
+- [x] 验证所有Meta标签正确显示
+- [ ] 测试社交分享预览
+- [x] 保存检查点

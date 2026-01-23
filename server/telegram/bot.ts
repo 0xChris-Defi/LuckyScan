@@ -5,7 +5,7 @@ import { generateTokenSummary } from './summary';
 import { generateDivinationReport } from './divination';
 import { getDb } from '../db';
 import { divinationCache } from '../../drizzle/schema';
-import { eq } from 'drizzle-orm';
+import { eq, desc } from 'drizzle-orm';
 
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 
@@ -133,22 +133,30 @@ bot.command('stats', async (ctx) => {
       return;
     }
     
-    // 简化实现：直接查询所有缓存记录（生产环境应添加 userId 字段）
-    const allQueries = await db.select().from(divinationCache).limit(1000);
+    // 查询所有缓存记录，按创建时间降序
+    const allQueries = await db.select({
+      tokenSymbol: divinationCache.tokenSymbol,
+      tokenName: divinationCache.tokenName,
+      finalScore: divinationCache.finalScore,
+      rating: divinationCache.rating,
+      queryCount: divinationCache.queryCount,
+      createdAt: divinationCache.createdAt,
+    })
+    .from(divinationCache)
+    .orderBy(desc(divinationCache.createdAt))
+    .limit(100);
     
-    // 简单统计：显示平台总查询次数
-    const totalQueries = allQueries.length;
+    // 统计总查询次数（所有代币的queryCount之和）
+    const totalQueries = allQueries.reduce((sum, q) => sum + (q.queryCount || 0), 0);
     
     // 统计最近查询的代币（最多5个）
     const recentTokens = allQueries
       .slice(0, 5)
-      .map((q: any) => {
-        try {
-          const report = JSON.parse(q.report);
-          return `• ${report.tokenSymbol || 'Unknown'} (${q.score}分)`;
-        } catch {
-          return `• Unknown (${q.score}分)`;
-        }
+      .map((q) => {
+        const symbol = q.tokenSymbol || q.tokenName || 'Unknown';
+        const score = q.finalScore ?? 0;
+        const rating = q.rating || '未评级';
+        return `• ${symbol} (${score}分 - ${rating})`;
       })
       .join('\n');
     
