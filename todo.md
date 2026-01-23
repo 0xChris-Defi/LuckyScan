@@ -2715,3 +2715,27 @@
   - [x] 生成180x180的Apple Touch图标
   - [x] 更新client/index.html中的favicon引用
   - [x] 测试图标显示效果
+
+## 新需求：准备项目开源（2026-01-24）
+
+### 阶段一：识别并脱敏敏感数据
+- [x] 检查并移除所有API密钥和Token
+- [x] 创建.env.example模板文件
+- [x] 更新.gitignore确保敏感文件不被提交
+- [x] 检查代码中的硬编码敏感信息
+
+### 阶段二：创建开源必备文档
+- [x] 创建README.md（项目介绍、功能特性、技术栈）
+- [x] 创建LICENSE文件（选择开源协议）
+- [x] 创建CONTRIBUTING.md（贡献指南）
+- [x] 创建部署文档（DEPLOYMENT.md）
+- [x] 更新package.json元数据
+
+### 阶段三：配置GitHub仓库
+- [x] 配置GitHub Actions CI/CD
+- [x] 添加Issue模板和PR模板
+- [ ] 创建GitHub仓库（需要用户手动操作）
+
+### 阶段四：测试和交付
+- [x] 验证所有敏感数据已脱敏
+- [x] 准备开源发布说明

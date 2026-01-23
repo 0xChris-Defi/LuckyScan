@@ -1,8 +1,29 @@
 {
-  "name": "luckyscan_web",
+  "name": "luckyscan",
   "version": "1.0.0",
+  "description": "A crypto divination platform combining traditional fortune-telling methods (I Ching, Tarot, Astrology) with blockchain data analysis",
   "type": "module",
   "license": "MIT",
+  "author": "LuckyScan Team",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/luckyscan.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yourusername/luckyscan/issues"
+  },
+  "homepage": "https://github.com/yourusername/luckyscan#readme",
+  "keywords": [
+    "crypto",
+    "divination",
+    "i-ching",
+    "tarot",
+    "astrology",
+    "blockchain",
+    "solana",
+    "ethereum",
+    "web3"
+  ],
   "scripts": {
     "dev": "NODE_ENV=development tsx watch server/_core/index.ts",
     "build": "vite build && esbuild server/_core/index.ts --platform=node --packages=external --bundle --format=esm --outdir=dist",
