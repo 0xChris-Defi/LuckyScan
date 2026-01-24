@@ -347,18 +347,7 @@ export default function Home() {
           </div>
         </motion.div>
 
-        {/* 页脚 */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="text-center py-8"
-        >
-          <p className="text-xs text-muted-foreground">
-            © 2026 LuckyScan · 加密货币玄学分析平台
-          </p>
-        </motion.div>
+
       </div>
 
       {/* 报告弹窗 */}
