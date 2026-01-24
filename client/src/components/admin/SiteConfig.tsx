@@ -5,12 +5,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, Save, Upload } from "lucide-react";
+import { Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
+import ImageUpload from "./ImageUpload";
 
 export default function SiteConfig() {
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
 
   // 表单状态
   const [title, setTitle] = useState("");
@@ -20,6 +22,10 @@ export default function SiteConfig() {
   const [contactEmail, setContactEmail] = useState("");
   const [socialTwitter, setSocialTwitter] = useState("");
   const [socialTelegram, setSocialTelegram] = useState("");
+  const [socialDiscord, setSocialDiscord] = useState("");
+  const [socialGithub, setSocialGithub] = useState("");
+  const [socialMedium, setSocialMedium] = useState("");
+  const [socialYoutube, setSocialYoutube] = useState("");
 
   // 获取当前配置
   const { data: config, isLoading, refetch } = trpc.site.getSiteConfig.useQuery();
@@ -51,11 +57,52 @@ export default function SiteConfig() {
       setContactEmail(config.contactEmail || "");
       setSocialTwitter(config.socialTwitter || "");
       setSocialTelegram(config.socialTelegram || "");
+      setSocialDiscord(config.socialDiscord || "");
+      setSocialGithub(config.socialGithub || "");
+      setSocialMedium(config.socialMedium || "");
+      setSocialYoutube(config.socialYoutube || "");
     }
   }, [config]);
 
+  // 表单验证
+  const validateForm = (): boolean => {
+    const newErrors: Record<string, string> = {};
+
+    // 验证邮箱格式
+    if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
+      newErrors.contactEmail = "邮箱格式不正确";
+    }
+
+    // 验证URL格式
+    const urlFields = [
+      { value: logo, name: "logo", label: "Logo URL" },
+      { value: favicon, name: "favicon", label: "Favicon URL" },
+      { value: socialTwitter, name: "socialTwitter", label: "Twitter URL" },
+      { value: socialTelegram, name: "socialTelegram", label: "Telegram URL" },
+      { value: socialDiscord, name: "socialDiscord", label: "Discord URL" },
+      { value: socialGithub, name: "socialGithub", label: "GitHub URL" },
+      { value: socialMedium, name: "socialMedium", label: "Medium URL" },
+      { value: socialYoutube, name: "socialYoutube", label: "YouTube URL" },
+    ];
+
+    urlFields.forEach(({ value, name, label }) => {
+      if (value && !/^https?:\/\/.+/.test(value)) {
+        newErrors[name] = `${label}格式不正确，应以http://或https://开头`;
+      }
+    });
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
   // 保存配置
   const handleSave = () => {
+    if (!validateForm()) {
+      toast.error("表单验证失败", {
+        description: "请检查并修正表单中的错误",
+      });
+      return;
+    }
     setSaving(true);
     updateMutation.mutate({
       configs: [
@@ -66,19 +113,36 @@ export default function SiteConfig() {
         { key: "site.contact_email", value: contactEmail, type: "string" as const },
         { key: "site.social_twitter", value: socialTwitter, type: "url" as const },
         { key: "site.social_telegram", value: socialTelegram, type: "url" as const },
+        { key: "site.social_discord", value: socialDiscord, type: "url" as const },
+        { key: "site.social_github", value: socialGithub, type: "url" as const },
+        { key: "site.social_medium", value: socialMedium, type: "url" as const },
+        { key: "site.social_youtube", value: socialYoutube, type: "url" as const },
       ],
     });
   };
 
-  // 处理文件上传（暂时使用URL输入，后续可以集成S3上传）
-  const handleFileUpload = async (type: "logo" | "favicon") => {
-    setUploading(true);
-    // TODO: 实现S3文件上传
-    // 暂时使用URL输入
-    toast.info("文件上传功能开发中", {
-      description: "请先输入图片URL",
+  // 处理文件上传到S3
+  const uploadImageMutation = trpc.upload.uploadImage.useMutation();
+
+  const handleImageUpload = async (file: File, type: "logo" | "favicon"): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const dataUrl = reader.result as string;
+          const result = await uploadImageMutation.mutateAsync({
+            dataUrl,
+            filename: file.name,
+            type,
+          });
+          resolve(result.url);
+        } catch (error) {
+          reject(error);
+        }
+      };
+      reader.onerror = () => reject(new Error("文件读取失败"));
+      reader.readAsDataURL(file);
     });
-    setUploading(false);
   };
 
   if (isLoading) {
@@ -133,67 +197,25 @@ export default function SiteConfig() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="logo">Logo URL</Label>
-            <div className="flex gap-2">
-              <Input
-                id="logo"
-                value={logo}
-                onChange={(e) => setLogo(e.target.value)}
-                placeholder="https://example.com/logo.png"
-              />
-              <Button
-                variant="outline"
-                onClick={() => handleFileUpload("logo")}
-                disabled={uploading}
-              >
-                <Upload className="w-4 h-4 mr-2" />
-                上传
-              </Button>
-            </div>
-            {logo && (
-              <div className="mt-2">
-                <img
-                  src={logo}
-                  alt="Logo预览"
-                  className="w-32 h-32 object-contain border border-border rounded"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Crect fill='%23ddd' width='100' height='100'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999'%3E加载失败%3C/text%3E%3C/svg%3E";
-                  }}
-                />
-              </div>
-            )}
+            <Label>Logo</Label>
+            <ImageUpload
+              value={logo}
+              onChange={setLogo}
+              onUpload={(file) => handleImageUpload(file, "logo")}
+              label="点击上传Logo"
+              previewSize="large"
+            />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="favicon">Favicon URL</Label>
-            <div className="flex gap-2">
-              <Input
-                id="favicon"
-                value={favicon}
-                onChange={(e) => setFavicon(e.target.value)}
-                placeholder="https://example.com/favicon.ico"
-              />
-              <Button
-                variant="outline"
-                onClick={() => handleFileUpload("favicon")}
-                disabled={uploading}
-              >
-                <Upload className="w-4 h-4 mr-2" />
-                上传
-              </Button>
-            </div>
-            {favicon && (
-              <div className="mt-2">
-                <img
-                  src={favicon}
-                  alt="Favicon预览"
-                  className="w-8 h-8 object-contain border border-border rounded"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Crect fill='%23ddd' width='32' height='32'/%3E%3C/svg%3E";
-                  }}
-                />
-              </div>
-            )}
+            <Label>Favicon</Label>
+            <ImageUpload
+              value={favicon}
+              onChange={setFavicon}
+              onUpload={(file) => handleImageUpload(file, "favicon")}
+              label="点击上传Favicon"
+              previewSize="small"
+            />
           </div>
         </CardContent>
       </Card>
@@ -213,9 +235,18 @@ export default function SiteConfig() {
               id="contactEmail"
               type="email"
               value={contactEmail}
-              onChange={(e) => setContactEmail(e.target.value)}
+              onChange={(e) => {
+                setContactEmail(e.target.value);
+                if (errors.contactEmail) {
+                  setErrors({ ...errors, contactEmail: "" });
+                }
+              }}
               placeholder="contact@luckyscan.com"
+              className={errors.contactEmail ? "border-destructive" : ""}
             />
+            {errors.contactEmail && (
+              <p className="text-sm text-destructive">{errors.contactEmail}</p>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -223,9 +254,18 @@ export default function SiteConfig() {
             <Input
               id="socialTwitter"
               value={socialTwitter}
-              onChange={(e) => setSocialTwitter(e.target.value)}
+              onChange={(e) => {
+                setSocialTwitter(e.target.value);
+                if (errors.socialTwitter) {
+                  setErrors({ ...errors, socialTwitter: "" });
+                }
+              }}
               placeholder="https://twitter.com/luckyscan"
+              className={errors.socialTwitter ? "border-destructive" : ""}
             />
+            {errors.socialTwitter && (
+              <p className="text-sm text-destructive">{errors.socialTwitter}</p>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -236,6 +276,115 @@ export default function SiteConfig() {
               onChange={(e) => setSocialTelegram(e.target.value)}
               placeholder="https://t.me/luckyscan"
             />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="socialDiscord">Discord</Label>
+            <Input
+              id="socialDiscord"
+              value={socialDiscord}
+              onChange={(e) => setSocialDiscord(e.target.value)}
+              placeholder="https://discord.gg/luckyscan"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="socialGithub">GitHub</Label>
+            <Input
+              id="socialGithub"
+              value={socialGithub}
+              onChange={(e) => setSocialGithub(e.target.value)}
+              placeholder="https://github.com/luckyscan"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="socialMedium">Medium</Label>
+            <Input
+              id="socialMedium"
+              value={socialMedium}
+              onChange={(e) => setSocialMedium(e.target.value)}
+              placeholder="https://medium.com/@luckyscan"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="socialYoutube">YouTube</Label>
+            <Input
+              id="socialYoutube"
+              value={socialYoutube}
+              onChange={(e) => setSocialYoutube(e.target.value)}
+              placeholder="https://youtube.com/@luckyscan"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* 配置预览 */}
+      <Card>
+        <CardHeader>
+          <CardTitle>配置预览</CardTitle>
+          <CardDescription>
+            实时预览当前配置效果
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {/* Logo和Favicon预览 */}
+          <div className="flex items-center gap-4 p-4 border border-border rounded-lg">
+            {logo && (
+              <img src={logo} alt="Logo" className="w-16 h-16 object-contain" />
+            )}
+            {favicon && (
+              <img src={favicon} alt="Favicon" className="w-8 h-8 object-contain" />
+            )}
+            <div>
+              <h3 className="font-semibold">{title || "网站标题"}</h3>
+              <p className="text-sm text-muted-foreground">
+                {description || "网站描述"}
+              </p>
+            </div>
+          </div>
+
+          {/* 联系方式预览 */}
+          <div className="space-y-2">
+            <p className="text-sm font-medium">联系方式</p>
+            <div className="flex flex-wrap gap-2">
+              {contactEmail && (
+                <span className="text-xs px-2 py-1 bg-muted rounded">
+                  邮箱: {contactEmail}
+                </span>
+              )}
+              {socialTwitter && (
+                <span className="text-xs px-2 py-1 bg-muted rounded">
+                  Twitter
+                </span>
+              )}
+              {socialTelegram && (
+                <span className="text-xs px-2 py-1 bg-muted rounded">
+                  Telegram
+                </span>
+              )}
+              {socialDiscord && (
+                <span className="text-xs px-2 py-1 bg-muted rounded">
+                  Discord
+                </span>
+              )}
+              {socialGithub && (
+                <span className="text-xs px-2 py-1 bg-muted rounded">
+                  GitHub
+                </span>
+              )}
+              {socialMedium && (
+                <span className="text-xs px-2 py-1 bg-muted rounded">
+                  Medium
+                </span>
+              )}
+              {socialYoutube && (
+                <span className="text-xs px-2 py-1 bg-muted rounded">
+                  YouTube
+                </span>
+              )}
+            </div>
           </div>
         </CardContent>
       </Card>

@@ -23,10 +23,15 @@ export const siteRouter = router({
       const keys = input?.keys || [
         "site.title",
         "site.logo",
+        "site.favicon",
         "site.description",
-        "site.contact.email",
-        "site.contact.twitter",
-        "site.contact.telegram",
+        "site.contact_email",
+        "site.social_twitter",
+        "site.social_telegram",
+        "site.social_discord",
+        "site.social_github",
+        "site.social_medium",
+        "site.social_youtube",
       ];
 
       const configs = await Promise.all(
