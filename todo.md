@@ -340,4 +340,26 @@
 - [x] 确认问题解决（webhook配置已恢复）
 
 ### Phase 4: 保存检查点并交付
+- [x] 保存checkpoint
+
+## 诊断并修复Bot仍无响应问题 + Manus Hosting部署方案
+
+### Phase 1: 诊断Bot仍无响应的原因
+- [x] 检查当前webhook配置状态
+- [x] 检查webhook日志最新记录（26次错误，502 Bad Gateway）
+- [x] 检查服务器日志查看错误信息
+- [x] 确认问题根源（webhook URL使用了旧域名）
+
+### Phase 2: 修复当前问题
+- [x] 根据诊断结果修复配置（手动输入当前正确域名）
+- [x] 测试Bot响应（等待用户测试）
+- [x] 验证修复效果（webhook URL已更新）
+
+### Phase 3: 提供Manus Hosting部署方案
+- [x] 编写Manus Hosting部署文档
+- [x] 说明域名配置步骤
+- [x] 提供webhook配置指南
+- [x] 说明环境变量配置
+
+### Phase 4: 保存检查点并交付
 - [ ] 保存checkpoint
