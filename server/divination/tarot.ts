@@ -110,7 +110,9 @@ function calculateTarotScore(cards: TarotCard[]): number {
   
   // 根据每张牌的正逆位调整分数
   cards.forEach((card, index) => {
-    const weight = index === 1 ? 1.5 : 1; // 现状牌权重更高
+    // 权重分配：过去0.8、现状1.0、未来1.3（预测重点）
+    const weights = [0.8, 1.0, 1.3];
+    const weight = weights[index];
     
     if (card.orientation === "正位") {
       // 正位牌根据牌义判断
@@ -126,7 +128,16 @@ function calculateTarotScore(cards: TarotCard[]): number {
       if (isPositiveCard(card.name_cn)) {
         score -= 10 * weight; // 正面牌逆位减分
       } else if (isNegativeCard(card.name_cn)) {
-        score += 5 * weight; // 负面牌逆位反而有利
+        // 负面牌逆位：特殊逻辑优化
+        if (card.name_cn === "死神") {
+          score += 10 * weight; // 死神逆位：转机出现
+        } else if (card.name_cn === "塔") {
+          score -= 5 * weight; // 塔逆位：危机化解（从-10优化）
+        } else if (card.name_cn === "恶魔") {
+          score += 15 * weight; // 恶魔逆位：突破困境（从+5提高）
+        } else {
+          score += 5 * weight; // 其他负面牌逆位反而有利
+        }
       } else {
         score -= 5 * weight;
       }

@@ -151,14 +151,15 @@ function calculateDiceScore(
   const airZodiacs = ["双子", "天秤", "水瓶"];
   const waterZodiacs = ["巨蟹", "天蝎", "双鱼"];
   
+  // 四象评分平衡优化（消除偏见）
   if (fireZodiacs.includes(zodiac.name_cn)) {
-    score += 10; // 火象星座积极
+    score += 6; // 火象：行动力（从+10降低）
   } else if (earthZodiacs.includes(zodiac.name_cn)) {
-    score += 8; // 土象星座稳定
+    score += 8; // 土象：稳定性（保持）
   } else if (airZodiacs.includes(zodiac.name_cn)) {
-    score += 6; // 风象星座灵活
+    score += 7; // 风象：灵活性（从+6提高）
   } else if (waterZodiacs.includes(zodiac.name_cn)) {
-    score += 4; // 水象星座情感
+    score += 8; // 水象：直觉力（从+4大幅提高）
   }
   
   // 根据宫位调整分数
@@ -174,6 +175,11 @@ function calculateDiceScore(
     score += 4; // 果宫较弱
   }
   
+  // === 庙旺落陷判断 ===
+  // 行星在特定星座的强弱关系
+  const exaltationScore = checkExaltation(planet.name_cn, zodiac.name_cn);
+  score += exaltationScore;
+  
   // 特殊组合加分
   if (planet.name_cn === "木星" && house.id === 5) {
     score += 10; // 木星五宫，创造与幸运
@@ -186,6 +192,48 @@ function calculateDiceScore(
   }
   
   return Math.max(0, Math.min(100, score));
+}
+
+/**
+ * 检查行星在星座的庙旺落陷关系
+ * @param planet 行星名称
+ * @param zodiac 星座名称
+ * @returns 分数调整值
+ */
+function checkExaltation(planet: string, zodiac: string): number {
+  // 庙旺组合（行星在此星座力量最强）
+  const exaltations: Record<string, string[]> = {
+    "太阳": ["狮子", "白羊"], // 太阳庙狮子，旺白羊
+    "月亮": ["巨蟹", "金牛"], // 月亮庙巨蟹，旺金牛
+    "水星": ["双子", "处女"], // 水星庙双子/处女
+    "金星": ["金牛", "天秤", "双鱼"], // 金星庙金牛/天秤，旺双鱼
+    "火星": ["白羊", "天蝎", "摩羯"], // 火星庙白羊/天蝎，旺摩羯
+    "木星": ["射手", "双鱼", "巨蟹"], // 木星庙射手/双鱼，旺巨蟹
+    "土星": ["摩羯", "水瓶", "天秤"], // 土星庙摩羯/水瓶，旺天秤
+  };
+  
+  // 落陷组合（行星在此星座力量最弱）
+  const debilitations: Record<string, string[]> = {
+    "太阳": ["水瓶", "天秤"], // 太阳陷水瓶，落天秤
+    "月亮": ["摩羯", "天蝎"], // 月亮陷摩羯，落天蝎
+    "水星": ["射手", "双鱼"], // 水星陷射手/双鱼
+    "金星": ["白羊", "天蝎", "处女"], // 金星陷白羊/天蝎，落处女
+    "火星": ["金牛", "天秤", "巨蟹"], // 火星陷金牛/天秤，落巨蟹
+    "木星": ["双子", "处女", "摩羯"], // 木星陷双子/处女，落摩羯
+    "土星": ["巨蟹", "狮子", "白羊"], // 土星陷巨蟹/狮子，落白羊
+  };
+  
+  // 判断庙旺
+  if (exaltations[planet]?.includes(zodiac)) {
+    return 15; // 庙旺，大吉
+  }
+  
+  // 判断落陷
+  if (debilitations[planet]?.includes(zodiac)) {
+    return -10; // 落陷，凶
+  }
+  
+  return 0; // 普通关系
 }
 
 /**

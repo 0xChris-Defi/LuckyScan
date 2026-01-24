@@ -286,41 +286,142 @@ function getShiYingPosition(upper: number, lower: number): { shi: number; ying: 
 }
 
 /**
- * 计算六爻评分
+ * 计算六爻评分（优化版）
+ * 核心改进：
+ * 1. 添加爻位权重（世爻>应爻>其他爻）
+ * 2. 优化动爻判断（区分世应用神）
+ * 3. 简化五行生克（只判断核心关系）
  */
 function calculateLiuYaoScore(bengua: Hexagram, biangua?: Hexagram): number {
   let score = 50; // 基础分
   
-  // 根据动爻数量调整
-  const movingCount = bengua.lines.filter(l => l.moving).length;
+  // 获取关键爻位
+  const shiLine = bengua.lines.find(l => l.marker === "世"); // 世爻（自己）
+  const yingLine = bengua.lines.find(l => l.marker === "应"); // 应爻（对方）
+  const movingLines = bengua.lines.filter(l => l.moving); // 所有动爻
+  
+  // === 1. 动爻数量基础分 ===
+  const movingCount = movingLines.length;
   if (movingCount === 0) {
-    score += 10; // 无动爻，稳定
+    score += 10; // 无动爻，静卢，稳定
   } else if (movingCount === 1) {
-    score += 15; // 一爻动，吉
+    score += 15; // 一爻动，最吉
+  } else if (movingCount === 2 || movingCount === 3) {
+    score += 5; // 两三爻动，尚可
   } else if (movingCount >= 4) {
-    score -= 15; // 多爻动，凶
+    score -= 15; // 四爻以上动，乱卢，凶
   }
   
-  // 根据世爻状态调整
-  const shiLine = bengua.lines.find(l => l.marker === "世");
+  // === 2. 世爻状态（权重最高） ===
   if (shiLine) {
-    if (shiLine.type === "阳") score += 10;
-    if (shiLine.liuqin === "财" || shiLine.liuqin === "子") score += 5;
-    if (shiLine.moving) score += 5; // 世爻发动
+    // 世爻阴阳属性
+    if (shiLine.type === "阳") {
+      score += 12; // 阳爻主动、强劲
+    } else {
+      score += 6; // 阴爻柔顺、守势
+    }
+    
+    // 世爻六亲（用神判断）
+    if (shiLine.liuqin === "财") {
+      score += 15; // 财爻持世，大吉（财运亨通）
+    } else if (shiLine.liuqin === "子") {
+      score += 12; // 子孙持世，吉（生气旺盛）
+    } else if (shiLine.liuqin === "兄") {
+      score -= 5; // 兄弟持世，不利（竞争耗财）
+    } else if (shiLine.liuqin === "官") {
+      score -= 8; // 官鬶持世，凶（压力大）
+    } else if (shiLine.liuqin === "父") {
+      score += 3; // 父母持世，中平（有靠山）
+    }
+    
+    // 世爻动静
+    if (shiLine.moving) {
+      score += 18; // 世爻发动，大吉（主动出击）
+    }
   }
   
-  // 根据应爻状态调整
-  const yingLine = bengua.lines.find(l => l.marker === "应");
+  // === 3. 应爻状态（权重次之） ===
   if (yingLine) {
-    if (yingLine.type === "阳") score += 5;
-    if (yingLine.moving) score -= 5; // 应爻发动不利
+    // 应爻阴阳属性
+    if (yingLine.type === "阳") {
+      score += 6; // 应爻阳，对方强劲
+    } else {
+      score += 3; // 应爻阴，对方柔弱
+    }
+    
+    // 应爻动静
+    if (yingLine.moving) {
+      score -= 8; // 应爻发动，不利（对方主动）
+    }
   }
   
-  // 根据五行生克关系调整
-  const wuxingBalance = checkWuxingBalance(bengua.lines);
-  score += wuxingBalance;
+  // === 4. 用神动爻判断 ===
+  // 找出财爻和子孙爻（通常为用神）
+  const yongshenLines = bengua.lines.filter(l => 
+    l.liuqin === "财" || l.liuqin === "子"
+  );
+  
+  yongshenLines.forEach(line => {
+    if (line.moving) {
+      score += 10; // 用神发动，吉
+    }
+  });
+  
+  // === 5. 忌神动爻判断 ===
+  // 找出官鬼和兄弟爻（通常为忌神）
+  const jishenLines = bengua.lines.filter(l => 
+    l.liuqin === "官" || l.liuqin === "兄"
+  );
+  
+  jishenLines.forEach(line => {
+    if (line.moving) {
+      score -= 8; // 忌神发动，凶
+    }
+  });
+  
+  // === 6. 简化五行生克关系 ===
+  // 只判断世爻与其他关键爻的生克
+  if (shiLine && yingLine) {
+    const shengkeScore = checkShengke(shiLine.wuxing, yingLine.wuxing);
+    score += shengkeScore;
+  }
+  
+  // === 7. 五行平衡度检查 ===
+  const balanceScore = checkWuxingBalance(bengua.lines);
+  score += balanceScore;
   
   return Math.max(0, Math.min(100, score));
+}
+
+/**
+ * 检查两个五行之间的生克关系
+ * @param wuxing1 世爻五行
+ * @param wuxing2 应爻五行
+ */
+function checkShengke(wuxing1: string, wuxing2: string): number {
+  // 五行相生：金生水、水生木、木生火、火生土、土生金
+  const shengMap: Record<string, string> = {
+    "金": "水", "水": "木", "木": "火", "火": "土", "土": "金",
+  };
+  
+  // 五行相克：金克木、木克土、土克水、水克火、火克金
+  const keMap: Record<string, string> = {
+    "金": "木", "木": "土", "土": "水", "水": "火", "火": "金",
+  };
+  
+  if (wuxing1 === wuxing2) {
+    return 5; // 比和，小吉
+  } else if (shengMap[wuxing1] === wuxing2) {
+    return -5; // 世生应（我生他），泄气，不利
+  } else if (shengMap[wuxing2] === wuxing1) {
+    return 10; // 应生世（他生我），得生，大吉
+  } else if (keMap[wuxing1] === wuxing2) {
+    return 8; // 世克应（我克他），制住对方，吉
+  } else if (keMap[wuxing2] === wuxing1) {
+    return -12; // 应克世（他克我），被克，大凶
+  }
+  
+  return 0; // 无直接关系
 }
 
 /**
