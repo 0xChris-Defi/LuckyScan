@@ -103,14 +103,35 @@ async function startServer() {
     if (process.env.TELEGRAM_BOT_TOKEN) {
       try {
         console.log('[Server] Setting up Telegram Bot webhook...');
-        // 获取公网域名（优先使用环境变量）
-        const publicDomain = process.env.PUBLIC_DOMAIN;
-        if (!publicDomain) {
-          console.error('[Server] PUBLIC_DOMAIN environment variable is not set, cannot setup webhook');
+        
+        // 优先使用数据库中的configured_url，其次使用PUBLIC_DOMAIN
+        const { getDb } = await import('../db');
+        const db = await getDb();
+        let webhookBaseUrl = process.env.PUBLIC_DOMAIN;
+        
+        if (db) {
+          const { webhookStatus } = await import('../../drizzle/schema');
+          const { eq } = await import('drizzle-orm');
+          const [status] = await db.select()
+            .from(webhookStatus)
+            .where(eq(webhookStatus.service, 'telegram'))
+            .limit(1);
+          
+          if (status?.configuredUrl) {
+            webhookBaseUrl = status.configuredUrl;
+            console.log('[Server] Using configured webhook URL from database:', webhookBaseUrl);
+          } else {
+            console.log('[Server] Using PUBLIC_DOMAIN environment variable:', webhookBaseUrl);
+          }
+        }
+        
+        if (!webhookBaseUrl) {
+          console.error('[Server] No webhook URL available (neither configured_url nor PUBLIC_DOMAIN is set)');
           console.error('[Server] Telegram Bot will not work without a public HTTPS URL');
           return;
         }
-        const webhookUrl = `${publicDomain}/api/telegram/webhook`;
+        
+        const webhookUrl = `${webhookBaseUrl}/api/telegram/webhook`;
         await startBot(webhookUrl);
         console.log('[Server] Telegram Bot webhook setup completed successfully');
       } catch (error) {

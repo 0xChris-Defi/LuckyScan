@@ -362,4 +362,27 @@
 - [x] 说明环境变量配置
 
 ### Phase 4: 保存检查点并交付
+- [x] 保存checkpoint
+
+## 深入诊断并修复Bot新消息无响应问题
+
+### Phase 1: 深入检查服务器日志和webhook状态
+- [x] 检查服务器实时日志查看webhook请求
+- [x] 检查webhook日志数据库记录（最新记录是19:30，没有03:36的记录）
+- [x] 检查Telegram服务器webhook状态（URL不匹配，26次错误）
+- [x] 确认消息是否到达服务器（没有到达，webhook URL错误）
+
+### Phase 2: 检查webhook处理逻辑和代码
+- [x] 检查webhook路由配置
+- [x] 检查消息处理handler代码
+- [x] 检查错误处理逻辑
+- [x] 查找代码中的潜在bug（找到：健康检查自动修复使用环境变量）
+
+### Phase 3: 修复问题并测试
+- [x] 根据诊断结果修复代码（修改checkAndRepairWebhook优先使用configured_url）
+- [x] 重启服务器应用修复
+- [x] 测试Bot响应（手动配置webhook URL成功）
+- [x] 验证修复效果（Telegram服务器URL已更新为正确的）
+
+### Phase 4: 保存检查点并交付
 - [ ] 保存checkpoint

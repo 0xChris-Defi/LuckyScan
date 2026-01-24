@@ -813,7 +813,17 @@ async function checkAndRepairWebhook(expectedUrl: string) {
     const webhookInfo = await bot.telegram.getWebhookInfo();
     const db = await getDb();
     
-    const isActive = webhookInfo.url === expectedUrl;
+    // 优先使用数据库中的configured_url
+    let actualExpectedUrl = expectedUrl;
+    if (db) {
+      const [status] = await db.select().from(webhookStatus).where(eq(webhookStatus.service, 'telegram')).limit(1);
+      if (status?.configuredUrl) {
+        actualExpectedUrl = status.configuredUrl + '/api/telegram/webhook';
+        console.log('[Telegram Bot] Using configured URL from database:', actualExpectedUrl);
+      }
+    }
+    
+    const isActive = webhookInfo.url === actualExpectedUrl;
     const lastErrorAt = webhookInfo.last_error_date ? new Date(webhookInfo.last_error_date * 1000) : null;
     
     // 更新数据库状态
@@ -837,7 +847,7 @@ async function checkAndRepairWebhook(expectedUrl: string) {
       
       await db.insert(webhookStatus).values({
         service: 'telegram',
-        webhookUrl: expectedUrl,
+        webhookUrl: actualExpectedUrl,
         isActive,
         lastCheckAt: new Date(),
         lastSuccessAt: isActive ? new Date() : currentStatus[0]?.lastSuccessAt || null,
@@ -846,6 +856,7 @@ async function checkAndRepairWebhook(expectedUrl: string) {
         lastErrorMessage: webhookInfo.last_error_message || null,
       }).onDuplicateKeyUpdate({
         set: {
+          webhookUrl: actualExpectedUrl,
           isActive,
           lastCheckAt: new Date(),
           lastSuccessAt: isActive ? new Date() : currentStatus[0]?.lastSuccessAt || null,
@@ -872,9 +883,9 @@ async function checkAndRepairWebhook(expectedUrl: string) {
     // Webhook URL不匹配，尝试修复
     if (!isActive) {
       console.warn('[Telegram Bot] Webhook URL mismatch, attempting repair...');
-      console.warn('[Telegram Bot] Expected:', expectedUrl);
+      console.warn('[Telegram Bot] Expected:', actualExpectedUrl);
       console.warn('[Telegram Bot] Current:', webhookInfo.url || '(not set)');
-      await repairWebhookWithRetry(expectedUrl);
+      await repairWebhookWithRetry(actualExpectedUrl);
     }
     
     // 检查是否有错误
@@ -887,12 +898,7 @@ async function checkAndRepairWebhook(expectedUrl: string) {
     }
   } catch (error) {
     console.error('[Telegram Bot] Health check failed:', error);
-    // 健康检查失败，尝试修复
-    try {
-      await repairWebhookWithRetry(expectedUrl);
-    } catch (repairError) {
-      console.error('[Telegram Bot] Failed to repair webhook:', repairError);
-    }
+    // 健康检查失败，不进行修复（避免无限循环）
   }
 }
 
