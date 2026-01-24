@@ -347,20 +347,6 @@ export default function Home() {
           </div>
         </motion.div>
 
-        {/* 免责声明 */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="text-center py-12 border-t border-border/50"
-        >
-          <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
-            <span className="font-bold">⚠️ 免责声明：</span>
-            本平台的分析仅供参考，不构成任何投资建议。占卜结果基于传统方法和算法，不代表真实的市场走势。使用本平台进行的任何投资决策所产生的后果，用户需自行承担。
-          </p>
-        </motion.div>
-
         {/* 页脚 */}
         <motion.div
           initial={{ opacity: 0 }}

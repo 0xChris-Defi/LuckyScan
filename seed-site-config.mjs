@@ -78,7 +78,7 @@ const defaultConfigs = [
   },
   {
     configKey: "site.footer_copyright",
-    configValue: "© 2024 LuckyScan · Powered by Manus AI",
+    configValue: "© 2026 LuckyScan · 加密货币玄学分析平台",
     configType: "string",
     description: "页脚版权信息",
   },
