@@ -7,6 +7,7 @@ import TelegramConfig from "@/components/admin/TelegramConfig";
 import AdminLogs from "@/components/admin/AdminLogs";
 import SiteConfig from "@/components/admin/SiteConfig";
 import Statistics from "@/components/admin/Statistics";
+import QueryLogs from "@/components/admin/QueryLogs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 /**
@@ -108,19 +109,7 @@ export default function Admin() {
 
         {/* 查询记录 */}
         <Route path="/admin/query-logs">
-          <Card>
-            <CardHeader>
-              <CardTitle>查询记录</CardTitle>
-              <CardDescription>
-                查看所有用户的代币查询历史
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-12 text-muted-foreground">
-                查询记录功能开发中...
-              </div>
-            </CardContent>
-          </Card>
+          <QueryLogs />
         </Route>
 
         {/* 操作日志 */}

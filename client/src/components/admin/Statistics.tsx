@@ -3,7 +3,7 @@ import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, TrendingUp, Users, Coins, BarChart3 } from "lucide-react";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from "recharts";
+import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from "recharts";
 
 const COLORS = ["#10b981", "#3b82f6", "#8b5cf6", "#f59e0b"];
 
@@ -14,14 +14,32 @@ export default function Statistics() {
   const { data: stats, isLoading: statsLoading } = trpc.site.getStatistics.useQuery();
   const { data: trends, isLoading: trendsLoading } = trpc.site.getQueryTrends.useQuery({ days: trendDays });
   const { data: hotTokens, isLoading: hotTokensLoading } = trpc.site.getHotTokens.useQuery({ limit: 10 });
+  const { data: methodDist, isLoading: methodDistLoading } = trpc.site.getMethodDistribution.useQuery();
+  const { data: scoreDist, isLoading: scoreDistLoading } = trpc.site.getScoreDistribution.useQuery();
+  const { data: ratingDist, isLoading: ratingDistLoading } = trpc.site.getRatingDistribution.useQuery();
 
-  // 占卜方法分布数据（模拟数据，实际应从后端获取）
-  const methodDistribution = [
-    { name: "六爻", value: 35, color: COLORS[0] },
-    { name: "梅花易数", value: 25, color: COLORS[1] },
-    { name: "塔罗牌", value: 20, color: COLORS[2] },
-    { name: "占星骰子", value: 20, color: COLORS[3] },
-  ];
+  // 占卜方法分布数据（从后端获取）
+  const methodDistribution = methodDist?.map((item, index) => ({
+    ...item,
+    color: COLORS[index % COLORS.length],
+  })) || [];
+
+  // 评分分布数据（转换为直方图格式）
+  const scoreDistribution = scoreDist?.map(item => ({
+    range: item.range,
+    count: item.count,
+  })) || [];
+
+  // 评级分布数据（转换为饼图格式）
+  const ratingDistribution = ratingDist?.map((item, index) => ({
+    name: item.rating,
+    value: item.count,
+    color: item.rating === "大吉" ? "#10b981" :
+           item.rating === "吉" ? "#84cc16" :
+           item.rating === "中平" ? "#f59e0b" :
+           item.rating === "凶" ? "#f97316" :
+           "#ef4444",
+  })) || [];
 
   if (statsLoading) {
     return (
@@ -197,36 +215,138 @@ export default function Statistics() {
           <CardHeader>
             <CardTitle>占卜方法分布</CardTitle>
             <CardDescription>
-              四大占卜方法的使用比例
+              四大占卜方法的实际使用次数
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <ResponsiveContainer width="100%" height={300}>
-              <PieChart>
-                <Pie
-                  data={methodDistribution}
-                  cx="50%"
-                  cy="50%"
-                  labelLine={false}
-                  label={({ name, value }) => `${name} ${value}%`}
-                  outerRadius={80}
-                  fill="#8884d8"
-                  dataKey="value"
-                >
-                  {methodDistribution.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "hsl(var(--card))",
-                    border: "1px solid hsl(var(--border))",
-                    borderRadius: "8px",
-                  }}
-                />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
+            {methodDistLoading ? (
+              <div className="flex justify-center items-center h-[300px]">
+                <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+              </div>
+            ) : methodDistribution.length > 0 ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <PieChart>
+                  <Pie
+                    data={methodDistribution}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={false}
+                    label={({ name, value }) => `${name}: ${value}`}
+                    outerRadius={80}
+                    fill="#8884d8"
+                    dataKey="value"
+                  >
+                    {methodDistribution.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "hsl(var(--card))",
+                      border: "1px solid hsl(var(--border))",
+                      borderRadius: "8px",
+                    }}
+                  />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="text-center py-12 text-muted-foreground">
+                暂无数据
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* 评分分布直方图 */}
+        <Card>
+          <CardHeader>
+            <CardTitle>评分分布</CardTitle>
+            <CardDescription>
+              代币评分的分布情况（0-100分）
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {scoreDistLoading ? (
+              <div className="flex justify-center items-center h-[300px]">
+                <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+              </div>
+            ) : scoreDistribution.length > 0 ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={scoreDistribution}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                  <XAxis
+                    dataKey="range"
+                    stroke="hsl(var(--muted-foreground))"
+                    fontSize={12}
+                  />
+                  <YAxis
+                    stroke="hsl(var(--muted-foreground))"
+                    fontSize={12}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "hsl(var(--card))",
+                      border: "1px solid hsl(var(--border))",
+                      borderRadius: "8px",
+                    }}
+                  />
+                  <Bar dataKey="count" fill="#3b82f6" radius={[8, 8, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="text-center py-12 text-muted-foreground">
+                暂无数据
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* 评级分布饼图 */}
+        <Card>
+          <CardHeader>
+            <CardTitle>评级分布</CardTitle>
+            <CardDescription>
+              大凶/凶/中平/吉/大吉的分布情况
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {ratingDistLoading ? (
+              <div className="flex justify-center items-center h-[300px]">
+                <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+              </div>
+            ) : ratingDistribution.length > 0 ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <PieChart>
+                  <Pie
+                    data={ratingDistribution}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={false}
+                    label={({ name, value }) => `${name}: ${value}`}
+                    outerRadius={80}
+                    fill="#8884d8"
+                    dataKey="value"
+                  >
+                    {ratingDistribution.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "hsl(var(--card))",
+                      border: "1px solid hsl(var(--border))",
+                      borderRadius: "8px",
+                    }}
+                  />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="text-center py-12 text-muted-foreground">
+                暂无数据
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

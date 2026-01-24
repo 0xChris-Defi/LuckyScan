@@ -257,4 +257,129 @@ export const siteRouter = router({
         totalPages: Math.ceil(total / input.pageSize),
       };
     }),
+
+  /**
+   * 获取占卜方法使用分布（从查询记录聚合）
+   */
+  getMethodDistribution: protectedProcedure
+    .query(async ({ ctx }) => {
+      // 权限检查：仅admin可查看
+      if (ctx.user.role !== "admin") {
+        throw new TRPCError({ code: "FORBIDDEN", message: "需要管理员权限" });
+      }
+
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "数据库连接失败" });
+
+      // 查询每种占卜方法的使用次数（从 divination_cache 表聚合）
+      // 使用 divination_cache 表的各个 Data 字段判断是否使用了某种占卜方法
+      const result = await db
+        .select({
+          method: sql<string>`CASE 
+            WHEN ${divinationCache.liuyaoData} IS NOT NULL THEN 'liuyao'
+            WHEN ${divinationCache.meihuaData} IS NOT NULL THEN 'meihua'
+            WHEN ${divinationCache.tarotData} IS NOT NULL THEN 'tarot'
+            WHEN ${divinationCache.diceData} IS NOT NULL THEN 'dice'
+            ELSE 'unknown'
+          END`,
+          count: count(),
+        })
+        .from(divinationCache)
+        .groupBy(sql`CASE 
+          WHEN ${divinationCache.liuyaoData} IS NOT NULL THEN 'liuyao'
+          WHEN ${divinationCache.meihuaData} IS NOT NULL THEN 'meihua'
+          WHEN ${divinationCache.tarotData} IS NOT NULL THEN 'tarot'
+          WHEN ${divinationCache.diceData} IS NOT NULL THEN 'dice'
+          ELSE 'unknown'
+        END`);
+
+      // 转换为前端需要的格式
+      const methodNames: Record<string, string> = {
+        liuyao: "六爱",
+        meihua: "梅花易数",
+        tarot: "塔罗牌",
+        dice: "占星骰子",
+      };
+
+      return result
+        .filter(r => r.method !== "unknown")
+        .map(r => ({
+          name: methodNames[r.method] || r.method,
+          value: r.count,
+        }));
+    }),
+
+  /**
+   * 获取评分分布（0-20/20-40/40-60/60-80/80-100）
+   */
+  getScoreDistribution: protectedProcedure
+    .query(async ({ ctx }) => {
+      // 权限检查：仅admin可查看
+      if (ctx.user.role !== "admin") {
+        throw new TRPCError({ code: "FORBIDDEN", message: "需要管理员权限" });
+      }
+
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "数据库连接失败" });
+
+      // 查询评分分布（从 divination_cache 表）
+      const result = await db
+        .select({
+          range: sql<string>`CASE 
+            WHEN ${divinationCache.finalScore} >= 0 AND ${divinationCache.finalScore} < 20 THEN '0-20'
+            WHEN ${divinationCache.finalScore} >= 20 AND ${divinationCache.finalScore} < 40 THEN '20-40'
+            WHEN ${divinationCache.finalScore} >= 40 AND ${divinationCache.finalScore} < 60 THEN '40-60'
+            WHEN ${divinationCache.finalScore} >= 60 AND ${divinationCache.finalScore} < 80 THEN '60-80'
+            WHEN ${divinationCache.finalScore} >= 80 AND ${divinationCache.finalScore} <= 100 THEN '80-100'
+            ELSE 'unknown'
+          END`,
+          count: count(),
+        })
+        .from(divinationCache)
+        .where(sql`${divinationCache.finalScore} IS NOT NULL`)
+        .groupBy(sql`CASE 
+          WHEN ${divinationCache.finalScore} >= 0 AND ${divinationCache.finalScore} < 20 THEN '0-20'
+          WHEN ${divinationCache.finalScore} >= 20 AND ${divinationCache.finalScore} < 40 THEN '20-40'
+          WHEN ${divinationCache.finalScore} >= 40 AND ${divinationCache.finalScore} < 60 THEN '40-60'
+          WHEN ${divinationCache.finalScore} >= 60 AND ${divinationCache.finalScore} < 80 THEN '60-80'
+          WHEN ${divinationCache.finalScore} >= 80 AND ${divinationCache.finalScore} <= 100 THEN '80-100'
+          ELSE 'unknown'
+        END`);
+
+      return result
+        .filter(r => r.range !== "unknown")
+        .map(r => ({
+          range: r.range,
+          count: r.count,
+        }));
+    }),
+
+  /**
+   * 获取评级分布（大凶/凶/中平/吉/大吉）
+   */
+  getRatingDistribution: protectedProcedure
+    .query(async ({ ctx }) => {
+      // 权限检查：仅admin可查看
+      if (ctx.user.role !== "admin") {
+        throw new TRPCError({ code: "FORBIDDEN", message: "需要管理员权限" });
+      }
+
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "数据库连接失败" });
+
+      // 查询评级分布（从 divination_cache 表）
+      const result = await db
+        .select({
+          rating: divinationCache.rating,
+          count: count(),
+        })
+        .from(divinationCache)
+        .where(sql`${divinationCache.rating} IS NOT NULL`)
+        .groupBy(divinationCache.rating);
+
+      return result.map(r => ({
+        rating: r.rating,
+        count: r.count,
+      }));
+    }),
 });

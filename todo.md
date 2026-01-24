@@ -3063,3 +3063,31 @@
 - 后端API完成：siteRouter包含网站配置、统计数据、查询记录接口
 - 响应式侧边栏布局完成：AdminLayout组件、桌面端固定侧边栏、移动端抽屉式侧边栏
 - 下一步：实现网站配置、数据统计、查询记录界面
+
+
+## 新功能：查询记录和数据统计增强（2026-01-24）
+
+### Phase 1: 扩展后端API支持占卜方法统计
+- [x] 添加getMethodDistribution接口（占卜方法使用统计）
+- [x] 添加getScoreDistribution接口（评分分布统计）
+- [x] 添加getRatingDistribution接口（评级分布统计）
+
+### Phase 2: 实现查询记录页面
+- [x] 创建QueryLogs组件
+- [x] 查询记录表格（用户、代币、时间、评分、评级）
+- [x] 筛选功能（时间范围、用户、代币）
+- [x] 分页加载功能
+- [x] 导出CSV功能
+- [x] 集成到Admin页面
+
+### Phase 3: 增强数据统计Dashboard
+- [x] 替换占卜方法分布为实际数据（使用getMethodDistribution API）
+- [x] 添加评分分布直方图（使用getScoreDistribution API）
+- [x] 添加评级分布饼图（使用getRatingDistribution API）
+- [ ] 优化图表样式和交互
+
+### Phase 4: 测试并交付
+- [ ] 测试查询记录筛选和分页
+- [ ] 测试CSV导出功能
+- [ ] 测试数据统计准确性
+- [ ] 保存检查点
