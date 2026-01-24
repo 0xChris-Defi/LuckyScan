@@ -877,4 +877,85 @@ export const adminRouter = router({
         errorRate: Math.round(errorRate * 100) / 100,
       };
     }),
+
+  // 获取Webhook趋势数据
+  getWebhookTrend: protectedProcedure
+    .input(z.object({
+      timeRange: z.enum(['1h', '24h', '7d', '30d']),
+      granularity: z.enum(['hour', 'day']).optional(),
+    }))
+    .query(async ({ input, ctx }) => {
+      if (ctx.user.role !== 'admin') {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin access required' });
+      }
+
+      const db = await getDb();
+      const now = new Date();
+      let startTime: Date;
+      let granularity = input.granularity;
+
+      // 根据时间范围确定起始时间和默认粒度
+      switch (input.timeRange) {
+        case '1h':
+          startTime = new Date(now.getTime() - 60 * 60 * 1000);
+          granularity = granularity || 'hour';
+          break;
+        case '24h':
+          startTime = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+          granularity = granularity || 'hour';
+          break;
+        case '7d':
+          startTime = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+          granularity = granularity || 'day';
+          break;
+        case '30d':
+          startTime = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+          granularity = granularity || 'day';
+          break;
+      }
+
+      // 根据粒度选择时间格式
+      const timeFormat = granularity === 'hour' 
+        ? sql`DATE_FORMAT(created_at, '%Y-%m-%d %H:00:00')`
+        : sql`DATE_FORMAT(created_at, '%Y-%m-%d')`;
+
+      // 查询聚合数据
+      if (!db) {
+        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Database not available' });
+      }
+      
+      const trendData = await db.select({
+        timeSlot: timeFormat.as('time_slot'),
+        avgResponseTime: sql<number>`AVG(response_time)`,
+        p95ResponseTime: sql<number>`MAX(response_time)`,
+        requestCount: sql<number>`COUNT(*)`,
+        successCount: sql<number>`SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END)`,
+      })
+      .from(webhookLogs)
+      .where(
+        sql`service = 'telegram' AND created_at >= ${startTime} AND response_time IS NOT NULL`
+      )
+      .groupBy(timeFormat)
+      .orderBy(timeFormat);
+
+      // 格式化返回数据
+      const timestamps = trendData.map(d => String(d.timeSlot));
+      const avgResponseTimes = trendData.map(d => Math.round(Number(d.avgResponseTime) || 0));
+      const p95ResponseTimes = trendData.map(d => Math.round(Number(d.p95ResponseTime) || 0));
+      const requestCounts = trendData.map(d => Number(d.requestCount));
+      const successRates = trendData.map(d => {
+        const total = Number(d.requestCount);
+        const success = Number(d.successCount);
+        return total > 0 ? Math.round((success / total) * 100) : 0;
+      });
+
+      return {
+        timestamps,
+        avgResponseTimes,
+        p95ResponseTimes,
+        requestCounts,
+        successRates,
+        granularity,
+      };
+    }),
 });

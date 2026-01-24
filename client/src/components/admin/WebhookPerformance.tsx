@@ -2,12 +2,17 @@ import { useState } from 'react';
 import { trpc } from '@/lib/trpc';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2, Activity, Clock, CheckCircle2, XCircle, TrendingUp } from 'lucide-react';
+import { Loader2, Activity, Clock, CheckCircle2, XCircle, TrendingUp, LineChart as LineChartIcon } from 'lucide-react';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
 export function WebhookPerformance() {
   const [timeRange, setTimeRange] = useState<'1h' | '24h' | '7d' | '30d'>('24h');
 
   const { data, isLoading } = trpc.admin.getWebhookPerformance.useQuery({
+    timeRange,
+  });
+
+  const { data: trendData, isLoading: trendLoading } = trpc.admin.getWebhookTrend.useQuery({
     timeRange,
   });
 
@@ -142,6 +147,97 @@ export function WebhookPerformance() {
                   </span>
                 </div>
               </div>
+            </div>
+
+            {/* 响应时间趋势图表 */}
+            <div>
+              <h3 className="text-sm font-medium mb-3 flex items-center gap-2">
+                <LineChartIcon className="h-4 w-4" />
+                响应时间趋势
+              </h3>
+              {trendLoading ? (
+                <div className="flex items-center justify-center py-8 bg-muted/50 rounded-lg">
+                  <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                </div>
+              ) : !trendData || trendData.timestamps.length === 0 ? (
+                <div className="text-center py-8 bg-muted/50 rounded-lg text-muted-foreground text-sm">
+                  暂无趋势数据
+                </div>
+              ) : (
+                <div className="bg-muted/50 rounded-lg p-4">
+                  <ResponsiveContainer width="100%" height={300}>
+                    <LineChart
+                      data={trendData.timestamps.map((time, index) => ({
+                        time: trendData.granularity === 'hour' 
+                          ? time.substring(11, 16) // 显示 HH:MM
+                          : time.substring(5, 10), // 显示 MM-DD
+                        avg: trendData.avgResponseTimes[index],
+                        p95: trendData.p95ResponseTimes[index],
+                        count: trendData.requestCounts[index],
+                      }))}
+                      margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                      <XAxis 
+                        dataKey="time" 
+                        className="text-xs"
+                        tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                      />
+                      <YAxis 
+                        yAxisId="left"
+                        className="text-xs"
+                        tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                        label={{ value: '响应时间 (ms)', angle: -90, position: 'insideLeft', style: { fill: 'hsl(var(--muted-foreground))' } }}
+                      />
+                      <YAxis 
+                        yAxisId="right"
+                        orientation="right"
+                        className="text-xs"
+                        tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                        label={{ value: '请求数', angle: 90, position: 'insideRight', style: { fill: 'hsl(var(--muted-foreground))' } }}
+                      />
+                      <Tooltip 
+                        contentStyle={{ 
+                          backgroundColor: 'hsl(var(--background))', 
+                          border: '1px solid hsl(var(--border))',
+                          borderRadius: '8px'
+                        }}
+                        labelStyle={{ color: 'hsl(var(--foreground))' }}
+                      />
+                      <Legend />
+                      <Line 
+                        yAxisId="left"
+                        type="monotone" 
+                        dataKey="avg" 
+                        stroke="hsl(var(--primary))" 
+                        strokeWidth={2}
+                        name="平均响应时间"
+                        dot={false}
+                      />
+                      <Line 
+                        yAxisId="left"
+                        type="monotone" 
+                        dataKey="p95" 
+                        stroke="hsl(142 76% 36%)" 
+                        strokeWidth={2}
+                        name="P95响应时间"
+                        dot={false}
+                        strokeDasharray="5 5"
+                      />
+                      <Line 
+                        yAxisId="right"
+                        type="monotone" 
+                        dataKey="count" 
+                        stroke="hsl(var(--muted-foreground))" 
+                        strokeWidth={1}
+                        name="请求数"
+                        dot={false}
+                        opacity={0.5}
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
             </div>
           </div>
         )}

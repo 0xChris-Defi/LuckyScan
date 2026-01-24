@@ -237,4 +237,22 @@
 
 ### Phase 5: 测试并保存检查点
 - [x] 验证Admin面板显示
+- [x] 保存checkpoint（02901c71）
+
+
+## Webhook性能趋势图表
+
+### Phase 1: 添加后端趋势数据接口
+- [x] 在adminRouter.ts中添加getWebhookTrend接口
+- [x] 实现按小时/天聚合的响应时间数据查询
+- [x] 返回timestamps、avgResponseTimes、p95ResponseTimes、requestCounts、successRates
+
+### Phase 2: 实现前端图表组件
+- [x] 在WebhookPerformance.tsx中添加趋势图表区域
+- [x] 使用recharts绘制折线图（平均响应时间、P95响应时间、请求量）
+- [x] 支持自动切换时间粒度（小时/天）
+- [x] 双 Y 轴显示（左轴响应时间，右轴请求数）
+
+### Phase 3: 测试并保存检查点
+- [x] 验证图表显示
 - [ ] 保存checkpoint
