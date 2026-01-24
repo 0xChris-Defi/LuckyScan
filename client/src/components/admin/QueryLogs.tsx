@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Loader2, Download, Search } from "lucide-react";
+import { Loader2, Download, Search, ChevronDown, ChevronUp } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import DivinationReportDetail from "./DivinationReportDetail";
 
 /**
  * 查询记录页面
@@ -22,6 +23,7 @@ export default function QueryLogs() {
   const [endDate, setEndDate] = useState("");
   const [scoreRange, setScoreRange] = useState<"0-20" | "20-40" | "40-60" | "60-80" | "80-100" | "">("");
   const [rating, setRating] = useState<"大凶" | "凶" | "中平" | "吉" | "大吉" | "">("");
+  const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
 
   // 获取查询记录
   const { data, isLoading, refetch } = trpc.site.getQueryLogs.useQuery({
@@ -39,6 +41,19 @@ export default function QueryLogs() {
   const handleFilter = () => {
     setPage(1); // 重置到第一页
     refetch();
+  };
+
+  // 切换行展开/收起
+  const toggleRow = (id: number) => {
+    setExpandedRows(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(id)) {
+        newSet.delete(id);
+      } else {
+        newSet.add(id);
+      }
+      return newSet;
+    });
   };
 
   // 处理重置筛选
@@ -226,11 +241,17 @@ export default function QueryLogs() {
                       <TableHead>评分</TableHead>
                       <TableHead>评级</TableHead>
                       <TableHead>查询时间</TableHead>
+                      <TableHead className="w-12"></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {data.logs.map((log) => (
-                      <TableRow key={log.id}>
+                      <>
+                      <TableRow 
+                        key={log.id} 
+                        className="cursor-pointer hover:bg-muted/50"
+                        onClick={() => toggleRow(log.id)}
+                      >
                         <TableCell>{log.id}</TableCell>
                         <TableCell>{log.userId || "未登录"}</TableCell>
                         <TableCell className="font-mono text-xs">
@@ -263,7 +284,23 @@ export default function QueryLogs() {
                         <TableCell className="text-sm text-muted-foreground">
                           {new Date(log.createdAt).toLocaleString("zh-CN")}
                         </TableCell>
+                        <TableCell>
+                          {expandedRows.has(log.id) ? (
+                            <ChevronUp className="w-4 h-4" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4" />
+                          )}
+                        </TableCell>
                       </TableRow>
+                      {/* 展开的详情行 */}
+                      {expandedRows.has(log.id) && (
+                        <TableRow>
+                          <TableCell colSpan={9} className="bg-muted/30 p-6">
+                            <DivinationReportDetail reportData={log.reportData} />
+                          </TableCell>
+                        </TableRow>
+                      )}
+                      </>
                     ))}
                   </TableBody>
                 </Table>
