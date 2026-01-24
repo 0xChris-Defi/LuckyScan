@@ -2801,3 +2801,33 @@
 - [x] 保持专业的技术文档风格
 - [x] 验证Markdown格式正确性
 - [x] 更新中文README中的GitHub链接
+
+## 新需求：推送英文README并修复语言切换链接（2026-01-24）
+
+- [x] 修复中文README的英文链接（指向README_EN.md）
+- [x] 修复英文README的中文链接（指向README.md）
+- [x] 提交更改到Git
+- [x] 推送到GitHub仓库
+- [x] 验证GitHub上的链接跳转正确
+
+## 紧急问题：Telegram Bot webhook掉线（2026-01-24）
+
+- [x] 检查当前webhook状态
+- [x] 查看服务器日志排查原因
+- [x] 重新设置webhook
+- [x] 测试Bot响应是否正常
+
+## 新需求：更新Telegram Bot webhook为正式域名（2026-01-24）
+
+- [x] 更新webhook URL为 https://luckyscan.manus.space/api/telegram/webhook
+- [x] 验证webhook设置成功
+- [x] 测试Bot功能正常
+
+## 新需求：统一使用luckyscan.ai正式域名（2026-01-24）
+
+- [x] 更新Telegram Bot webhook为 https://luckyscan.ai/api/telegram/webhook
+- [x] 更新README.md中的域名引用（已使用luckyscan.ai）
+- [x] 更新README_EN.md中的域名引用（已使用luckyscan.ai）
+- [x] 更新DEPLOYMENT.md中的域名示例（文件不存在）
+- [x] 更新index.html中的og:url等元数据（已使用luckyscan.ai）
+- [x] 验证所有配置更新成功
