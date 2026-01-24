@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { eq, sql } from "drizzle-orm";
+import { eq, sql, desc } from "drizzle-orm";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { getDb } from "./db";
-import { systemConfig, adminLogs, webhookStatus, InsertSystemConfig, InsertAdminLog } from "../drizzle/schema";
+import { systemConfig, adminLogs, webhookStatus, webhookLogs, InsertSystemConfig, InsertAdminLog } from "../drizzle/schema";
 import { ALL_PRESET_TEMPLATES, getPresetTemplateById } from "../shared/presetTemplates";
 import { analyzeConfigImpact, estimateScoreImpact } from "../shared/configImpactAnalysis";
 
@@ -724,5 +724,157 @@ export const adminRouter = router({
       }
       
       return { success: true, message: 'Webhook重启成功' };
+    }),
+
+  /**
+   * 获取Webhook日志
+   */
+  getWebhookLogs: adminProcedure
+    .input(z.object({
+      limit: z.number().min(1).max(1000).default(100),
+      offset: z.number().min(0).default(0),
+      status: z.enum(['all', 'success', 'error']).default('all'),
+      messageType: z.string().optional(),
+    }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Database not available',
+        });
+      }
+      
+      // 构建where条件
+      const conditions = [eq(webhookLogs.service, 'telegram')];
+      
+      if (input.status !== 'all') {
+        conditions.push(eq(webhookLogs.status, input.status));
+      }
+      
+      if (input.messageType) {
+        conditions.push(eq(webhookLogs.messageType, input.messageType));
+      }
+      
+      // 查询日志
+      const logs = await db.select()
+        .from(webhookLogs)
+        .where(sql`${sql.join(conditions, sql` AND `)}`)
+        .orderBy(desc(webhookLogs.createdAt))
+        .limit(input.limit)
+        .offset(input.offset);
+      
+      // 查询总数
+      const totalResult = await db.select({ count: sql<number>`count(*)` })
+        .from(webhookLogs)
+        .where(sql`${sql.join(conditions, sql` AND `)}`);
+      
+      const total = totalResult[0]?.count || 0;
+      
+      return {
+        logs,
+        total,
+        hasMore: input.offset + input.limit < total,
+      };
+    }),
+
+  /**
+   * 获取Webhook性能指标
+   */
+  getWebhookPerformance: adminProcedure
+    .input(z.object({
+      timeRange: z.enum(['1h', '24h', '7d', '30d']).default('24h'),
+    }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Database not available',
+        });
+      }
+      
+      // 计算时间范围
+      const now = new Date();
+      let startTime: Date;
+      switch (input.timeRange) {
+        case '1h':
+          startTime = new Date(now.getTime() - 60 * 60 * 1000);
+          break;
+        case '24h':
+          startTime = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+          break;
+        case '7d':
+          startTime = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+          break;
+        case '30d':
+          startTime = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+          break;
+      }
+      
+      // 查询基本统计数据
+      const perfData = await db.select({
+        avgResponseTime: sql<number>`AVG(response_time)`,
+        maxResponseTime: sql<number>`MAX(response_time)`,
+        minResponseTime: sql<number>`MIN(response_time)`,
+        totalRequests: sql<number>`COUNT(*)`,
+        successRequests: sql<number>`SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END)`,
+        errorRequests: sql<number>`SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END)`,
+      })
+      .from(webhookLogs)
+      .where(
+        sql`service = 'telegram' AND created_at >= ${startTime}`
+      );
+      
+      // 查询所有响应时间用于计算百分位数
+      const responseTimes = await db.select({
+        responseTime: webhookLogs.responseTime,
+      })
+      .from(webhookLogs)
+      .where(
+        sql`service = 'telegram' AND created_at >= ${startTime} AND response_time IS NOT NULL`
+      )
+      .orderBy(webhookLogs.responseTime);
+      
+      // 计算百分位数
+      const times = responseTimes.map(r => r.responseTime).filter((t): t is number => t !== null);
+      const p50ResponseTime = times.length > 0 ? times[Math.floor(times.length * 0.5)] : 0;
+      const p95ResponseTime = times.length > 0 ? times[Math.floor(times.length * 0.95)] : 0;
+      const p99ResponseTime = times.length > 0 ? times[Math.floor(times.length * 0.99)] : 0;
+      
+      const data = perfData[0];
+      
+      if (!data || !data.totalRequests) {
+        return {
+          avgResponseTime: 0,
+          p50ResponseTime: 0,
+          p95ResponseTime: 0,
+          p99ResponseTime: 0,
+          maxResponseTime: 0,
+          minResponseTime: 0,
+          totalRequests: 0,
+          successRequests: 0,
+          errorRequests: 0,
+          successRate: 0,
+          errorRate: 0,
+        };
+      }
+      
+      const successRate = (Number(data.successRequests) / Number(data.totalRequests)) * 100;
+      const errorRate = (Number(data.errorRequests) / Number(data.totalRequests)) * 100;
+      
+      return {
+        avgResponseTime: Math.round(Number(data.avgResponseTime) || 0),
+        p50ResponseTime: Math.round(p50ResponseTime),
+        p95ResponseTime: Math.round(p95ResponseTime),
+        p99ResponseTime: Math.round(p99ResponseTime),
+        maxResponseTime: Number(data.maxResponseTime) || 0,
+        minResponseTime: Number(data.minResponseTime) || 0,
+        totalRequests: Number(data.totalRequests),
+        successRequests: Number(data.successRequests),
+        errorRequests: Number(data.errorRequests),
+        successRate: Math.round(successRate * 100) / 100,
+        errorRate: Math.round(errorRate * 100) / 100,
+      };
     }),
 });

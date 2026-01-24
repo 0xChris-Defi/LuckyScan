@@ -8,7 +8,7 @@ import { checkDivinationLimit, recordDivination, formatRemainingTime } from '../
 import { getDb } from '../db';
 import { divinationCache } from '../../drizzle/schema';
 import { eq, desc, sql, gte } from 'drizzle-orm';
-import { webhookStatus } from '../../drizzle/schema';
+import { webhookStatus, webhookLogs, InsertWebhookLog } from '../../drizzle/schema';
 import { notifyOwner } from '../_core/notification';
 
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
@@ -35,6 +35,68 @@ function detectChainType(address: string): 'solana' | 'ethereum' | null {
 
 // 创建Bot实例
 export const bot = new Telegraf(BOT_TOKEN);
+
+// Webhook日志记录中间件
+bot.use(async (ctx, next) => {
+  const startTime = Date.now();
+  let status: 'success' | 'error' = 'success';
+  let errorMessage: string | undefined;
+  
+  try {
+    await next();
+  } catch (error) {
+    status = 'error';
+    errorMessage = error instanceof Error ? error.message : String(error);
+    throw error; // 继续抛出错误
+  } finally {
+    const responseTime = Date.now() - startTime;
+    
+    // 异步记录日志，不阻塞消息处理
+    (async () => {
+      try {
+        const db = await getDb();
+        if (!db) return;
+        
+        // 获取消息类型
+        let messageType: string | undefined;
+        if (ctx.message) messageType = 'message';
+        else if (ctx.callbackQuery) messageType = 'callback_query';
+        else if (ctx.inlineQuery) messageType = 'inline_query';
+        else if (ctx.chosenInlineResult) messageType = 'chosen_inline_result';
+        
+        // 获取用户ID和群组ID
+        const userId = ctx.from?.id?.toString();
+        const chatId = ctx.chat?.id?.toString();
+        
+        const logEntry: InsertWebhookLog = {
+          service: 'telegram',
+          messageType,
+          userId,
+          chatId,
+          status,
+          errorMessage,
+          responseTime,
+        };
+        
+        await db.insert(webhookLogs).values(logEntry);
+        
+        // 自动清理：保留最近1000条日志
+        await db.execute(sql`
+          DELETE FROM webhook_logs 
+          WHERE id NOT IN (
+            SELECT id FROM webhook_logs 
+            WHERE service = 'telegram' 
+            ORDER BY created_at DESC 
+            LIMIT 1000
+          ) AND service = 'telegram'
+        `);
+      } catch (logError) {
+        // 日志记录失败不影响主流程
+        console.error('[Telegram Bot] Failed to log webhook request:', logError);
+      }
+    })();
+  }
+});
 
 // 请求频率限制（简单实现，生产环境建议使用Redis）
 const userRequestTimes = new Map<number, number[]>();

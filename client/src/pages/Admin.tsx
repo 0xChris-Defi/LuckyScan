@@ -11,6 +11,8 @@ import TGBotStats from "@/components/admin/TGBotStats";
 import Statistics from "@/components/admin/Statistics";
 import QueryLogs from "@/components/admin/QueryLogs";
 import WebhookMonitor from "@/components/admin/WebhookMonitor";
+import { WebhookLogs } from '@/components/admin/WebhookLogs';
+import { WebhookPerformance } from '@/components/admin/WebhookPerformance';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 /**
@@ -133,6 +135,16 @@ export default function Admin() {
         {/* Webhook监控 */}
         <Route path="/admin/webhook">
           <WebhookMonitor />
+        </Route>
+
+        {/* Webhook日志 */}
+        <Route path="/admin/webhook-logs">
+          <WebhookLogs />
+        </Route>
+
+        {/* Webhook性能监控 */}
+        <Route path="/admin/webhook-performance">
+          <WebhookPerformance />
         </Route>
 
         {/* 查询记录 */}

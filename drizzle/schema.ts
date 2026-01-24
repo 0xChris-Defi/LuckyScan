@@ -467,3 +467,35 @@ export const webhookStatus = mysqlTable("webhook_status", {
 
 export type WebhookStatus = typeof webhookStatus.$inferSelect;
 export type InsertWebhookStatus = typeof webhookStatus.$inferInsert;
+
+/**
+ * Webhook请求日志表
+ * 记录每次webhook请求的详细信息，用于问题排查和性能监控
+ */
+export const webhookLogs = mysqlTable("webhook_logs", {
+  id: int("id").autoincrement().primaryKey(),
+  /** 服务名称 (telegram/discord等) */
+  service: varchar("service", { length: 50 }).notNull(),
+  /** 消息类型 (message/callback_query/inline_query等) */
+  messageType: varchar("message_type", { length: 100 }),
+  /** 用户ID */
+  userId: varchar("user_id", { length: 100 }),
+  /** 群组ID */
+  chatId: varchar("chat_id", { length: 100 }),
+  /** 处理结果 (success/error) */
+  status: varchar("status", { length: 20 }).notNull(),
+  /** 错误信息 */
+  errorMessage: text("error_message"),
+  /** 响应时间(毫秒) */
+  responseTime: int("response_time"),
+  /** 请求时间 */
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  // 索引：根据服务和时间查询
+  serviceTimeIdx: index("serviceTimeIdx").on(table.service, table.createdAt),
+  // 索引：根据状态查询
+  statusIdx: index("statusIdx").on(table.status),
+}));
+
+export type WebhookLog = typeof webhookLogs.$inferSelect;
+export type InsertWebhookLog = typeof webhookLogs.$inferInsert;
