@@ -366,3 +366,71 @@ export const statisticsCache = mysqlTable("statistics_cache", {
 
 export type StatisticsCache = typeof statisticsCache.$inferSelect;
 export type InsertStatisticsCache = typeof statisticsCache.$inferInsert;
+
+/**
+ * Telegram用户表
+ * 存储与Bot互动的Telegram用户信息
+ */
+export const telegramUsers = mysqlTable("telegram_users", {
+  id: int("id").autoincrement().primaryKey(),
+  /** Telegram用户ID */
+  telegramId: varchar("telegramId", { length: 50 }).notNull().unique(),
+  /** 用户名 */
+  username: varchar("username", { length: 100 }),
+  /** 名字 */
+  firstName: varchar("firstName", { length: 100 }),
+  /** 姓氏 */
+  lastName: varchar("lastName", { length: 100 }),
+  /** 是否为Bot */
+  isBot: boolean("isBot").default(false).notNull(),
+  /** 语言代码 */
+  languageCode: varchar("languageCode", { length: 10 }),
+  /** 首次互动时间 */
+  firstInteractionAt: timestamp("firstInteractionAt").defaultNow().notNull(),
+  /** 最后互动时间 */
+  lastInteractionAt: timestamp("lastInteractionAt").defaultNow().onUpdateNow().notNull(),
+  /** 互动次数 */
+  interactionCount: int("interactionCount").default(0).notNull(),
+  /** 创建时间 */
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  /** 更新时间 */
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  telegramIdIdx: index("telegramIdIdx").on(table.telegramId),
+}));
+
+export type TelegramUser = typeof telegramUsers.$inferSelect;
+export type InsertTelegramUser = typeof telegramUsers.$inferInsert;
+
+/**
+ * Telegram群组表
+ * 存储Bot加入的群组信息
+ */
+export const telegramGroups = mysqlTable("telegram_groups", {
+  id: int("id").autoincrement().primaryKey(),
+  /** Telegram群组ID */
+  telegramGroupId: varchar("telegramGroupId", { length: 50 }).notNull().unique(),
+  /** 群组标题 */
+  title: varchar("title", { length: 255 }),
+  /** 群组类型（group, supergroup, channel） */
+  groupType: varchar("groupType", { length: 20 }),
+  /** 群组用户名 */
+  username: varchar("username", { length: 100 }),
+  /** 群组成员数量 */
+  memberCount: int("memberCount").default(0),
+  /** Bot加入时间 */
+  joinedAt: timestamp("joinedAt").defaultNow().notNull(),
+  /** 最后活跃时间 */
+  lastActiveAt: timestamp("lastActiveAt").defaultNow().onUpdateNow().notNull(),
+  /** 是否活跃（Bot是否还在群组中） */
+  isActive: boolean("isActive").default(true).notNull(),
+  /** 创建时间 */
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  /** 更新时间 */
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  telegramGroupIdIdx: index("telegramGroupIdIdx").on(table.telegramGroupId),
+}));
+
+export type TelegramGroup = typeof telegramGroups.$inferSelect;
+export type InsertTelegramGroup = typeof telegramGroups.$inferInsert;

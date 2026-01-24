@@ -114,3 +114,28 @@
 ## 移除首页中间版权信息（已完成）
 
 - [x] 移除评分体系和Footer组件之间的版权信息段落
+
+## TG Bot统计功能开发
+
+### Phase 1: 设计TG Bot统计数据结构和API
+- [x] 设计数据库表存储TG用户和群组信息（telegram_users和telegram_groups）
+- [x] 推送数据库schema更新
+
+### Phase 2: 实现后端统计API和数据收集
+- [x] 创建tgBotRouter处理统计API
+- [x] 实现获取粉丝数量和群组数量的接口（getStats）
+- [x] 实现获取用户列表、群组列表、每日新增统计等接口
+- [x] 在routers.ts中注册tgBotRouter
+
+### Phase 3: 创建前端TG Bot统计页面
+- [x] 创建TGBotStats组件展示统计数据
+- [x] 展示统计卡片（总粉丝数、活跃粉丝、总群组数、活跃群组）
+- [x] 展示最近用户列表、互动排行榜、群组列表
+- [x] 在Admin页面添加TG Bot统计路由
+- [x] 在AdminLayout侧边栏添加TG Bot统计菜单项
+
+### Phase 4: 测试并保存检查点
+- [x] 测试统计数据获取
+- [x] 编写单元测试（6个测试用例全部通过）
+- [x] 修复SQL GROUP BY问题
+- [x] 保存检查点

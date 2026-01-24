@@ -7,6 +7,7 @@ import TelegramConfig from "@/components/admin/TelegramConfig";
 import AdminLogs from "@/components/admin/AdminLogs";
 import SiteConfig from "@/components/admin/SiteConfig";
 import FooterConfig from "@/components/admin/FooterConfig";
+import TGBotStats from "@/components/admin/TGBotStats";
 import Statistics from "@/components/admin/Statistics";
 import QueryLogs from "@/components/admin/QueryLogs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -114,13 +115,18 @@ export default function Admin() {
             <CardHeader>
               <CardTitle>Telegram Bot 配置</CardTitle>
               <CardDescription>
-                管理Telegram Bot的webhook、欢迎消息和命令响应
+                配置Telegram Bot的Token和相关参数
               </CardDescription>
             </CardHeader>
             <CardContent>
               <TelegramConfig />
             </CardContent>
           </Card>
+        </Route>
+
+        {/* TG Bot统计 */}
+        <Route path="/admin/tg-stats">
+          <TGBotStats />
         </Route>
 
         {/* 查询记录 */}

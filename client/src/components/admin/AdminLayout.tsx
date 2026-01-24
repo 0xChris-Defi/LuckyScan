@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Menu, X, BarChart3, Settings, Bot, FileText, History, Globe, Layout } from "lucide-react";
+import { Menu, X, BarChart3, Settings, Bot, FileText, History, Globe, Layout, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -46,6 +46,12 @@ const menuItems: MenuItem[] = [
     label: "Telegram Bot",
     icon: <Bot className="w-5 h-5" />,
     path: "/admin/telegram",
+  },
+  {
+    id: "tg-stats",
+    label: "TG Bot统计",
+    icon: <Users className="w-5 h-5" />,
+    path: "/admin/tg-stats",
   },
   {
     id: "query-logs",
