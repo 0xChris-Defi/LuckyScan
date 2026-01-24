@@ -9,6 +9,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Loader2, Save, RotateCcw, AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 /**
  * 算法参数配置组件
@@ -68,6 +70,8 @@ export default function AlgorithmConfig() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [showTemplateDialog, setShowTemplateDialog] = useState(false);
+  const [selectedTemplate, setSelectedTemplate] = useState<string>("");
 
   // 获取配置
   const { data: configs, refetch } = trpc.admin.getAllConfigs.useQuery(undefined, {
@@ -109,6 +113,34 @@ export default function AlgorithmConfig() {
       });
     },
   });
+
+  // 获取预设模板
+  const { data: templates } = trpc.admin.getPresetTemplates.useQuery();
+
+  // 应用预设模板
+  const applyTemplateMutation = trpc.admin.applyPresetTemplate.useMutation({
+    onSuccess: (data) => {
+      toast({
+        title: "模板应用成功",
+        description: `已应用 ${data.template} 模板，更新了 ${data.appliedCount} 个配置项`,
+      });
+      setShowTemplateDialog(false);
+      refetch();
+    },
+    onError: (error) => {
+      toast({
+        title: "模板应用失败",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // 处理模板应用
+  const handleApplyTemplate = () => {
+    if (!selectedTemplate) return;
+    applyTemplateMutation.mutate({ templateId: selectedTemplate });
+  };
 
   // 加载配置
   useEffect(() => {
@@ -239,6 +271,37 @@ export default function AlgorithmConfig() {
 
   return (
     <div className="space-y-6">
+      {/* 预设模板选择器 */}
+      <Card>
+        <CardHeader>
+          <CardTitle>配置预设模板</CardTitle>
+          <CardDescription>
+            快速应用预设的算法参数配置方案
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex gap-4">
+            <Button
+              variant="outline"
+              onClick={() => setShowTemplateDialog(true)}
+              disabled={!templates || templates.length === 0}
+            >
+              选择预设模板
+            </Button>
+            <div className="flex-1" />
+            <Button
+              variant="outline"
+              onClick={() => initDefaultMutation.mutate()}
+              disabled={initDefaultMutation.isPending}
+            >
+              {initDefaultMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              <RotateCcw className="mr-2 h-4 w-4" />
+              恢复默认配置
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* 权重校验提示 */}
       {!isWeightValid && (
         <Alert variant="destructive">
@@ -747,6 +810,67 @@ export default function AlgorithmConfig() {
           恢复默认
         </Button>
       </div>
+
+      {/* 预设模板选择对话框 */}
+      <Dialog open={showTemplateDialog} onOpenChange={setShowTemplateDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>选择预设模板</DialogTitle>
+            <DialogDescription>
+              选择一个预设模板应用到当前配置。注意：这将覆盖所有现有的算法参数配置。
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>选择模板</Label>
+              <Select value={selectedTemplate} onValueChange={setSelectedTemplate}>
+                <SelectTrigger>
+                  <SelectValue placeholder="请选择一个模板" />
+                </SelectTrigger>
+                <SelectContent>
+                  {templates?.map((template) => (
+                    <SelectItem key={template.id} value={template.id}>
+                      {template.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* 模板详情 */}
+            {selectedTemplate && templates && (
+              <div className="rounded-lg border p-4 space-y-2">
+                <h4 className="font-medium">
+                  {templates.find(t => t.id === selectedTemplate)?.name}
+                </h4>
+                <p className="text-sm text-muted-foreground">
+                  {templates.find(t => t.id === selectedTemplate)?.description}
+                </p>
+                <div className="text-xs text-muted-foreground mt-2">
+                  将更新 {Object.keys(templates.find(t => t.id === selectedTemplate)?.configs || {}).length} 个配置项
+                </div>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setShowTemplateDialog(false)}
+            >
+              取消
+            </Button>
+            <Button
+              onClick={handleApplyTemplate}
+              disabled={!selectedTemplate || applyTemplateMutation.isPending}
+            >
+              {applyTemplateMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              应用模板
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

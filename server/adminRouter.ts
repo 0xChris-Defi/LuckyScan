@@ -4,6 +4,8 @@ import { eq, sql } from "drizzle-orm";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { getDb } from "./db";
 import { systemConfig, adminLogs, InsertSystemConfig, InsertAdminLog } from "../drizzle/schema";
+import { ALL_PRESET_TEMPLATES, getPresetTemplateById } from "../shared/presetTemplates";
+import { analyzeConfigImpact, estimateScoreImpact } from "../shared/configImpactAnalysis";
 
 /**
  * Admin专用procedure - 仅admin角色可访问
@@ -509,4 +511,138 @@ export const adminRouter = router({
 
     return { success: true, count: defaultConfigs.length };
   }),
+
+  /**
+   * 获取所有预设模板
+   */
+  getPresetTemplates: adminProcedure.query(async () => {
+    return ALL_PRESET_TEMPLATES;
+  }),
+
+  /**
+   * 应用预设模板
+   */
+  applyPresetTemplate: adminProcedure
+    .input(z.object({
+      templateId: z.string(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Database not available',
+        });
+      }
+
+      // 获取预设模板
+      const template = getPresetTemplateById(input.templateId);
+      if (!template) {
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'Template not found',
+        });
+      }
+
+      // 批量更新配置
+      const results = [];
+      for (const [key, value] of Object.entries(template.configs)) {
+        // 查找现有配置
+        const [existing] = await db
+          .select()
+          .from(systemConfig)
+          .where(eq(systemConfig.configKey, key));
+
+        const oldValue = existing?.configValue;
+
+        if (existing) {
+          // 更新现有配置
+          await db
+            .update(systemConfig)
+            .set({
+              configValue: value,
+              updatedBy: ctx.user.displayName || ctx.user.email || 'admin',
+              updatedAt: new Date(),
+            })
+            .where(eq(systemConfig.configKey, key));
+        } else {
+          // 创建新配置
+          await db.insert(systemConfig).values({
+            configKey: key,
+            configValue: value,
+            configType: 'number',
+            description: `Auto-created by template: ${template.name}`,
+            updatedBy: ctx.user.displayName || ctx.user.email || 'admin',
+          });
+        }
+
+        // 记录操作日志
+        await db.insert(adminLogs).values({
+          adminUser: ctx.user.displayName || ctx.user.email || 'admin',
+          action: existing ? 'UPDATE' : 'CREATE',
+          targetConfig: key,
+          oldValue: oldValue || null,
+          newValue: value,
+        });
+
+        results.push({ key, success: true });
+      }
+
+      // 记录模板应用日志
+      await db.insert(adminLogs).values({
+        adminUser: ctx.user.displayName || ctx.user.email || 'admin',
+        action: 'APPLY_TEMPLATE',
+        targetConfig: `template:${template.id}`,
+        oldValue: null,
+        newValue: template.name,
+      });
+
+      return {
+        success: true,
+        template: template.name,
+        appliedCount: results.length,
+      };
+    }),
+
+  /**
+   * 分析配置变更影响
+   */
+  analyzeConfigImpact: adminProcedure
+    .input(z.object({
+      newConfigs: z.record(z.string(), z.string()),
+      sampleScore: z.number().optional().default(50),
+    }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Database not available',
+        });
+      }
+
+      // 获取当前配置
+      const currentConfigs = await db.select().from(systemConfig);
+      const oldConfigMap: Record<string, string> = {};
+      for (const config of currentConfigs) {
+        oldConfigMap[config.configKey] = config.configValue;
+      }
+
+      // 分析影响
+      const analysis = analyzeConfigImpact(oldConfigMap, input.newConfigs);
+      
+      // 预估评分影响
+      const estimatedScore = estimateScoreImpact(
+        oldConfigMap,
+        input.newConfigs,
+        input.sampleScore
+      );
+
+      return {
+        ...analysis,
+        sampleScore: input.sampleScore,
+        estimatedScore,
+        scoreDelta: estimatedScore - input.sampleScore,
+      };
+    }),
 });
