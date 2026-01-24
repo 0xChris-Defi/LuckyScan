@@ -50,17 +50,17 @@ export default function SiteConfig() {
   // 加载配置到表单
   useEffect(() => {
     if (config) {
-      setTitle(config.title || "");
-      setDescription(config.description || "");
-      setLogo(config.logo || "");
-      setFavicon(config.favicon || "");
-      setContactEmail(config.contactEmail || "");
-      setSocialTwitter(config.socialTwitter || "");
-      setSocialTelegram(config.socialTelegram || "");
-      setSocialDiscord(config.socialDiscord || "");
-      setSocialGithub(config.socialGithub || "");
-      setSocialMedium(config.socialMedium || "");
-      setSocialYoutube(config.socialYoutube || "");
+      setTitle(config["site.title"] || "");
+      setDescription(config["site.description"] || "");
+      setLogo(config["site.logo"] || "");
+      setFavicon(config["site.favicon"] || "");
+      setContactEmail(config["site.contact_email"] || "");
+      setSocialTwitter(config["site.social_twitter"] || "");
+      setSocialTelegram(config["site.social_telegram"] || "");
+      setSocialDiscord(config["site.social_discord"] || "");
+      setSocialGithub(config["site.social_github"] || "");
+      setSocialMedium(config["site.social_medium"] || "");
+      setSocialYoutube(config["site.social_youtube"] || "");
     }
   }, [config]);
 
