@@ -304,4 +304,20 @@
 - [x] 检查webhook日志记录（最新2条记录均为成功）
 
 ### Phase 4: 保存检查点并交付
+- [x] 保存checkpoint
+
+## 配置生产域名作为Webhook URL
+
+### Phase 1: 配置生产域名
+- [x] 访问Admin后台webhook配置页面
+- [x] 切换到手动配置模式
+- [x] 输入生产域名 https://luckyscan.ai
+- [x] 保存并更新配置
+
+### Phase 2: 验证配置效果
+- [x] 检查webhook状态
+- [x] 查看Telegram服务器URL（已同步为https://luckyscan.ai/api/telegram/webhook）
+- [x] 验证配置已生效（配置模式：手动，配置时间：2026/01/24 19:09:20）
+
+### Phase 3: 保存检查点并交付
 - [ ] 保存checkpoint
