@@ -11,6 +11,7 @@ import { historyRouter } from "./historyRouter";
 import { favoritesRouter } from "./favoritesRouter";
 import { walletAuthRouter } from "./walletAuth";
 import { adminRouter } from "./adminRouter";
+import { siteRouter } from "./siteRouter";
 
 import { getOKXTokenData } from "./_core/okx";
 
@@ -23,6 +24,7 @@ export const appRouter = router({
   favorites: favoritesRouter,
   walletAuth: walletAuthRouter,
   admin: adminRouter,
+  site: siteRouter,
 
   
   token: router({

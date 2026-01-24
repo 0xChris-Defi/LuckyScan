@@ -1,6 +1,6 @@
 import { eq, sql, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, divinationCache, InsertDivinationCache, priceCache, InsertPriceCache, userFavorites, InsertUserFavorites, walletAccounts, InsertWalletAccount, systemConfig, InsertSystemConfig, adminLogs, InsertAdminLog } from "../drizzle/schema";
+import { InsertUser, users, divinationCache, InsertDivinationCache, priceCache, InsertPriceCache, userFavorites, InsertUserFavorites, walletAccounts, InsertWalletAccount, systemConfig, InsertSystemConfig, adminLogs, InsertAdminLog, siteConfig } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -400,4 +400,56 @@ export async function updateWalletLoginTime(walletAddress: string, chainType: 'e
     .update(walletAccounts)
     .set({ lastLoginAt: new Date() })
     .where(sql`${walletAccounts.chainType} = ${chainType} AND ${walletAccounts.walletAddress} = ${walletAddress}`);
+}
+
+
+// ==================== 网站配置相关操作 ====================
+
+/**
+ * 根据配置键获取网站配置
+ */
+export async function getSiteConfigByKey(configKey: string) {
+  const db = await getDb();
+  if (!db) return null;
+
+  const [config] = await db
+    .select()
+    .from(siteConfig)
+    .where(eq(siteConfig.configKey, configKey))
+    .limit(1);
+
+  return config || null;
+}
+
+/**
+ * 设置网站配置（插入或更新）
+ */
+export async function setSiteConfig(
+  configKey: string,
+  configValue: string,
+  configType: "string" | "number" | "json" | "boolean" | "url" = "string",
+  description?: string,
+  updatedBy?: string
+): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db
+    .insert(siteConfig)
+    .values({
+      configKey,
+      configValue,
+      configType,
+      description,
+      updatedBy,
+    })
+    .onDuplicateKeyUpdate({
+      set: {
+        configValue,
+        configType,
+        description,
+        updatedBy,
+        updatedAt: new Date(),
+      },
+    });
 }

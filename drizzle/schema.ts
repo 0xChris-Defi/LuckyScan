@@ -294,3 +294,50 @@ export const oauthAccounts = mysqlTable("oauth_accounts", {
 
 export type OAuthAccount = typeof oauthAccounts.$inferSelect;
 export type InsertOAuthAccount = typeof oauthAccounts.$inferInsert;
+
+/**
+ * 网站配置表
+ * 存储网站的基本信息和配置
+ */
+export const siteConfig = mysqlTable("site_config", {
+  id: int("id").autoincrement().primaryKey(),
+  /** 配置键（唯一） */
+  configKey: varchar("configKey", { length: 100 }).notNull().unique(),
+  /** 配置值 */
+  configValue: text("configValue"),
+  /** 配置类型 */
+  configType: mysqlEnum("configType", ["string", "number", "json", "boolean", "url"]).default("string").notNull(),
+  /** 配置描述 */
+  description: varchar("description", { length: 255 }),
+  /** 更新时间 */
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  /** 更新人 */
+  updatedBy: varchar("updatedBy", { length: 100 }),
+});
+
+export type SiteConfig = typeof siteConfig.$inferSelect;
+export type InsertSiteConfig = typeof siteConfig.$inferInsert;
+
+/**
+ * 统计数据缓存表
+ * 存储聚合后的统计数据，减少实时计算
+ */
+export const statisticsCache = mysqlTable("statistics_cache", {
+  id: int("id").autoincrement().primaryKey(),
+  /** 统计类型（daily_queries, total_queries, active_users等） */
+  statType: varchar("statType", { length: 50 }).notNull(),
+  /** 统计日期（对于按日统计的数据） */
+  statDate: varchar("statDate", { length: 10 }),
+  /** 统计值（JSON格式） */
+  statValue: text("statValue").notNull(),
+  /** 创建时间 */
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  /** 更新时间 */
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  // 索引：根据统计类型和日期查询
+  statTypeIdx: index("statTypeIdx").on(table.statType, table.statDate),
+}));
+
+export type StatisticsCache = typeof statisticsCache.$inferSelect;
+export type InsertStatisticsCache = typeof statisticsCache.$inferInsert;
