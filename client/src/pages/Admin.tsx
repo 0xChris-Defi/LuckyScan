@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { useLocation } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -17,6 +17,13 @@ export default function Admin() {
   const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState("algorithm");
 
+  // 权限检查和重定向
+  useEffect(() => {
+    if (!loading && (!user || user.role !== 'admin')) {
+      setLocation('/');
+    }
+  }, [user, loading, setLocation]);
+
   // 加载中
   if (loading) {
     return (
@@ -29,10 +36,16 @@ export default function Admin() {
     );
   }
 
-  // 未登录或非admin用户，重定向到首页
+  // 未登录或非admin用户，显示加载状态（等待重定向）
   if (!user || user.role !== 'admin') {
-    setLocation('/');
-    return null;
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-8 h-8 border-4 border-accent border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-muted-foreground">Redirecting...</p>
+        </div>
+      </div>
+    );
   }
 
   return (
