@@ -20,6 +20,8 @@ export default function QueryLogs() {
   const [contractAddress, setContractAddress] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [scoreRange, setScoreRange] = useState<"0-20" | "20-40" | "40-60" | "60-80" | "80-100" | "">("");
+  const [rating, setRating] = useState<"大凶" | "凶" | "中平" | "吉" | "大吉" | "">("");
 
   // 获取查询记录
   const { data, isLoading, refetch } = trpc.site.getQueryLogs.useQuery({
@@ -29,6 +31,8 @@ export default function QueryLogs() {
     contractAddress: contractAddress || undefined,
     startDate: startDate || undefined,
     endDate: endDate || undefined,
+    scoreRange: scoreRange || undefined,
+    rating: rating || undefined,
   });
 
   // 处理筛选
@@ -43,6 +47,8 @@ export default function QueryLogs() {
     setContractAddress("");
     setStartDate("");
     setEndDate("");
+    setScoreRange("");
+    setRating("");
     setPage(1);
   };
 
@@ -65,8 +71,8 @@ export default function QueryLogs() {
       log.contractAddress,
       log.tokenName || "-",
       log.tokenSymbol || "-",
-      log.totalScore,
-      log.level,
+      log.finalScore || "-",
+      log.rating || "-",
       new Date(log.createdAt).toLocaleString("zh-CN"),
     ]);
 
@@ -106,7 +112,7 @@ export default function QueryLogs() {
           <CardDescription>根据用户、代币、时间筛选查询记录</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="space-y-2">
               <Label htmlFor="userId">用户ID</Label>
               <Input
@@ -143,6 +149,38 @@ export default function QueryLogs() {
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
               />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="scoreRange">评分范围</Label>
+              <select
+                id="scoreRange"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                value={scoreRange}
+                onChange={(e) => setScoreRange(e.target.value as any)}
+              >
+                <option value="">全部</option>
+                <option value="0-20">0-20分（大凶）</option>
+                <option value="20-40">20-40分（凶）</option>
+                <option value="40-60">40-60分（中平）</option>
+                <option value="60-80">60-80分（吉）</option>
+                <option value="80-100">80-100分（大吉）</option>
+              </select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="rating">评级</Label>
+              <select
+                id="rating"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                value={rating}
+                onChange={(e) => setRating(e.target.value as any)}
+              >
+                <option value="">全部</option>
+                <option value="大凶">大凶</option>
+                <option value="凶">凶</option>
+                <option value="中平">中平</option>
+                <option value="吉">吉</option>
+                <option value="大吉">大吉</option>
+              </select>
             </div>
           </div>
           <div className="flex gap-2 mt-4">
@@ -202,24 +240,24 @@ export default function QueryLogs() {
                         <TableCell>{log.tokenSymbol || "-"}</TableCell>
                         <TableCell>
                           <span className={`font-semibold ${
-                            log.totalScore >= 80 ? "text-green-600" :
-                            log.totalScore >= 60 ? "text-green-500" :
-                            log.totalScore >= 40 ? "text-yellow-500" :
-                            log.totalScore >= 20 ? "text-orange-500" :
+                            (log.finalScore || 0) >= 80 ? "text-green-600" :
+                            (log.finalScore || 0) >= 60 ? "text-green-500" :
+                            (log.finalScore || 0) >= 40 ? "text-yellow-500" :
+                            (log.finalScore || 0) >= 20 ? "text-orange-500" :
                             "text-red-500"
                           }`}>
-                            {log.totalScore}
+                            {log.finalScore || "-"}
                           </span>
                         </TableCell>
                         <TableCell>
                           <span className={`px-2 py-1 rounded text-xs font-medium ${
-                            log.level === "大吉" ? "bg-green-100 text-green-800" :
-                            log.level === "吉" ? "bg-green-50 text-green-700" :
-                            log.level === "中平" ? "bg-yellow-100 text-yellow-800" :
-                            log.level === "凶" ? "bg-orange-100 text-orange-800" :
+                            log.rating === "大吉" ? "bg-green-100 text-green-800" :
+                            log.rating === "吉" ? "bg-green-50 text-green-700" :
+                            log.rating === "中平" ? "bg-yellow-100 text-yellow-800" :
+                            log.rating === "凶" ? "bg-orange-100 text-orange-800" :
                             "bg-red-100 text-red-800"
                           }`}>
-                            {log.level}
+                            {log.rating || "-"}
                           </span>
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground">

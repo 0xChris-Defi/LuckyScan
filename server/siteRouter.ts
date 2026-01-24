@@ -205,6 +205,8 @@ export const siteRouter = router({
       contractAddress: z.string().optional(),
       startDate: z.string().optional(), // YYYY-MM-DD
       endDate: z.string().optional(), // YYYY-MM-DD
+      scoreRange: z.enum(["0-20", "20-40", "40-60", "60-80", "80-100"]).optional(),
+      rating: z.enum(["大凶", "凶", "中平", "吉", "大吉"]).optional(),
     }))
     .query(async ({ input, ctx }) => {
       // 权限检查：仅admin可查看
@@ -231,23 +233,79 @@ export const siteRouter = router({
         endDate.setDate(endDate.getDate() + 1); // 包含结束日期当天
         conditions.push(sql`${divinationHistory.createdAt} < ${endDate}`);
       }
+      
+      // 评分范围筛选（需要JOIN divination_cache表）
+      if (input.scoreRange) {
+        const [min, max] = input.scoreRange.split("-").map(Number);
+        conditions.push(sql`${divinationCache.finalScore} >= ${min} AND ${divinationCache.finalScore} < ${max}`);
+      }
+      
+      // 评级筛选（需要JOIN divination_cache表）
+      if (input.rating) {
+        conditions.push(eq(divinationCache.rating, input.rating));
+      }
 
+      // 判断是否需要JOIN divination_cache表
+      const needJoin = input.scoreRange || input.rating;
+      
       // 计算总数
-      const totalResult = await db
-        .select({ count: count() })
-        .from(divinationHistory)
-        .where(conditions.length > 0 ? and(...conditions) : undefined);
+      let totalResult;
+      if (needJoin) {
+        totalResult = await db
+          .select({ count: count() })
+          .from(divinationHistory)
+          .leftJoin(divinationCache, eq(divinationHistory.contractAddress, divinationCache.contractAddress))
+          .where(conditions.length > 0 ? and(...conditions) : undefined);
+      } else {
+        totalResult = await db
+          .select({ count: count() })
+          .from(divinationHistory)
+          .where(conditions.length > 0 ? and(...conditions) : undefined);
+      }
       const total = totalResult[0]?.count || 0;
 
       // 获取分页数据
       const offset = (input.page - 1) * input.pageSize;
-      const logs = await db
-        .select()
-        .from(divinationHistory)
-        .where(conditions.length > 0 ? and(...conditions) : undefined)
-        .orderBy(desc(divinationHistory.createdAt))
-        .limit(input.pageSize)
-        .offset(offset);
+      let logs;
+      if (needJoin) {
+        logs = await db
+          .select({
+            id: divinationHistory.id,
+            userId: divinationHistory.userId,
+            contractAddress: divinationHistory.contractAddress,
+            tokenName: divinationCache.tokenName,
+            tokenSymbol: divinationCache.tokenSymbol,
+            reportData: divinationHistory.reportData,
+            createdAt: divinationHistory.createdAt,
+            finalScore: divinationCache.finalScore,
+            rating: divinationCache.rating,
+          })
+          .from(divinationHistory)
+          .leftJoin(divinationCache, eq(divinationHistory.contractAddress, divinationCache.contractAddress))
+          .where(conditions.length > 0 ? and(...conditions) : undefined)
+          .orderBy(desc(divinationHistory.createdAt))
+          .limit(input.pageSize)
+          .offset(offset);
+      } else {
+        // 即使不需要JOIN，也返回相同的字段结构以保持类型一致
+        logs = await db
+          .select({
+            id: divinationHistory.id,
+            userId: divinationHistory.userId,
+            contractAddress: divinationHistory.contractAddress,
+            tokenName: sql<string | null>`NULL`,
+            tokenSymbol: sql<string | null>`NULL`,
+            reportData: divinationHistory.reportData,
+            createdAt: divinationHistory.createdAt,
+            finalScore: sql<number | null>`NULL`,
+            rating: sql<string | null>`NULL`,
+          })
+          .from(divinationHistory)
+          .where(conditions.length > 0 ? and(...conditions) : undefined)
+          .orderBy(desc(divinationHistory.createdAt))
+          .limit(input.pageSize)
+          .offset(offset);
+      }
 
       return {
         logs,
