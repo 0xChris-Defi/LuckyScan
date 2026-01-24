@@ -22,6 +22,7 @@ function Router() {
       <Route path="/favorites" component={Favorites} />
       <Route path="/screenshot/:ca" component={Screenshot} />
       <Route path="/admin" component={Admin} />
+      <Route path="/admin/:page" component={Admin} />
 
       <Route path="/404" component={NotFound} />
       {/* Final fallback route */}
