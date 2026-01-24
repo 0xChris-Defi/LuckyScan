@@ -89,3 +89,8 @@
 - [x] 更新Twitter/X链接为 https://x.com/luckyscan_ai
 - [x] 更新Telegram链接为 https://t.me/luckyscan_tg_bot
 - [x] 更新seed脚本中的默认URL
+
+## 移除首页底部"Powered by Manus AI"文字
+
+- [x] 修改Footer组件移除右侧的"Powered by Manus AI"文字
+- [x] 将底部信息居中显示

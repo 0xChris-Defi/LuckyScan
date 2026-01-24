@@ -121,7 +121,7 @@ export default function Footer() {
         </div>
 
         {/* 底部信息 */}
-        <div className="mt-8 pt-8 border-t border-border/50 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
+        <div className="mt-8 pt-8 border-t border-border/50 flex flex-col md:flex-row items-center justify-center gap-4 text-sm text-muted-foreground">
           <div className="flex flex-wrap items-center gap-4">
             <span>
               {siteConfig?.["site.footer_copyright"] ||
@@ -144,17 +144,6 @@ export default function Footer() {
                 )}
               </>
             )}
-          </div>
-          <div className="text-xs">
-            Powered by{" "}
-            <a
-              href="https://manus.im"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-primary transition-colors"
-            >
-              Manus AI
-            </a>
           </div>
         </div>
       </div>
