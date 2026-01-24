@@ -457,6 +457,12 @@ export const webhookStatus = mysqlTable("webhook_status", {
   errorCount: int("errorCount").default(0).notNull(),
   /** 最后错误信息 */
   lastErrorMessage: text("lastErrorMessage"),
+  /** 管理员配置的webhook URL */
+  configuredUrl: varchar("configured_url", { length: 500 }),
+  /** 配置URL的时间 */
+  configuredAt: timestamp("configured_at"),
+  /** 配置者 */
+  configuredBy: varchar("configured_by", { length: 255 }),
   /** 创建时间 */
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   /** 更新时间 */

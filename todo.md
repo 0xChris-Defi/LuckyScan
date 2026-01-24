@@ -255,4 +255,32 @@
 
 ### Phase 3: 测试并保存检查点
 - [x] 验证图表显示
+- [x] 保存checkpoint（cb08f5b3）
+
+
+## Admin后台Telegram Webhook URL配置功能
+
+### Phase 1: 数据库Schema更新
+- [x] 在webhook_status表添加configured_url、configured_at、configured_by字段
+- [x] 运行pnpm db:push应用变更
+
+### Phase 2: 后端API实现
+- [x] 实现getWebhookConfig接口（获取当前配置）
+- [x] 实现updateWebhook接口（更新webhook URL）
+- [x] 实现testWebhook接口（测试连接）
+- [x] 更新getEffectiveWebhookUrl()逻辑（优先使用configured_url）
+- [x] 更新健康检查逻辑使用新的URL优先级
+
+### Phase 3: 前端UI实现
+- [x] 在WebhookMonitor.tsx中添加配置区域
+- [x] 实现配置方式切换（环境变量/手动配置）
+- [x] 实现URL输入框和验证
+- [x] 实现"测试连接"功能
+- [x] 实现"保存并更新"功能
+- [x] 显示Telegram服务器状态
+
+### Phase 4: 测试并保存检查点
+- [x] 测试URL验证逻辑
+- [x] 测试配置切换功能
+- [x] 测试webhook更新流程
 - [ ] 保存checkpoint

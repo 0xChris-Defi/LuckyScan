@@ -2,8 +2,12 @@ import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { RefreshCw, CheckCircle2, XCircle, AlertTriangle } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { RefreshCw, CheckCircle2, XCircle, AlertTriangle, Settings, TestTube } from "lucide-react";
 import { toast } from "sonner";
+import { useState } from "react";
 
 /**
  * Webhook监控组件
@@ -13,6 +17,12 @@ export default function WebhookMonitor() {
   const { data: status, refetch, isLoading } = trpc.admin.getWebhookStatus.useQuery(undefined, {
     refetchInterval: 30000, // 每30秒自动刷新
   });
+  
+  const { data: config, refetch: refetchConfig } = trpc.admin.getWebhookConfig.useQuery();
+  
+  const [configMode, setConfigMode] = useState<'env' | 'manual'>('env');
+  const [manualUrl, setManualUrl] = useState('');
+  const [showConfig, setShowConfig] = useState(false);
   
   const restartMutation = trpc.admin.restartWebhook.useMutation({
     onSuccess: () => {
@@ -24,11 +34,71 @@ export default function WebhookMonitor() {
     },
   });
   
+  const updateWebhookMutation = trpc.admin.updateWebhook.useMutation({
+    onSuccess: () => {
+      toast.success('Webhook URL更新成功');
+      refetch();
+      refetchConfig();
+      setShowConfig(false);
+    },
+    onError: (error) => {
+      toast.error(`更新失败: ${error.message}`);
+    },
+  });
+  
+  const testWebhookMutation = trpc.admin.testWebhook.useMutation({
+    onSuccess: (data) => {
+      if (data.success) {
+        toast.success(`连接成功！响应时间: ${data.responseTime}ms`);
+      } else {
+        toast.error(`连接失败: ${data.error}`);
+      }
+    },
+    onError: (error) => {
+      toast.error(`测试失败: ${error.message}`);
+    },
+  });
+  
   const handleRestart = async () => {
     if (confirm('确定要重启Telegram Webhook吗？')) {
       restartMutation.mutate();
     }
   };
+  
+  const handleUpdateWebhook = () => {
+    if (configMode === 'manual') {
+      if (!manualUrl) {
+        toast.error('请输入Webhook URL');
+        return;
+      }
+      if (!manualUrl.startsWith('https://')) {
+        toast.error('Webhook URL必须使用HTTPS');
+        return;
+      }
+    }
+    
+    updateWebhookMutation.mutate({
+      url: configMode === 'manual' ? manualUrl : undefined,
+      useEnvUrl: configMode === 'env',
+    });
+  };
+  
+  const handleTestConnection = () => {
+    const testUrl = configMode === 'manual' ? manualUrl : (config?.envUrl || '');
+    if (!testUrl) {
+      toast.error('请先输入URL');
+      return;
+    }
+    testWebhookMutation.mutate({ url: testUrl });
+  };
+  
+  // 初始化配置模式
+  useState(() => {
+    if (config) {
+      setConfigMode(config.isManualConfig ? 'manual' : 'env');
+      setManualUrl(config.configuredUrl || '');
+    }
+  });
   
   const formatDate = (date: Date | null | undefined) => {
     if (!date) return '从未';
@@ -155,6 +225,128 @@ export default function WebhookMonitor() {
               </div>
             </div>
           )}
+          
+          {/* Webhook URL配置 */}
+          <div className="pt-4 border-t space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium">配置 Webhook URL</span>
+              <Button 
+                onClick={() => setShowConfig(!showConfig)}
+                variant="ghost"
+                size="sm"
+              >
+                <Settings className="w-4 h-4 mr-1" />
+                {showConfig ? '隐藏配置' : '显示配置'}
+              </Button>
+            </div>
+            
+            {showConfig && (
+              <div className="space-y-4 p-4 bg-muted/30 rounded-lg">
+                {/* 配置方式选择 */}
+                <RadioGroup value={configMode} onValueChange={(v) => setConfigMode(v as 'env' | 'manual')}>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="env" id="env" />
+                    <Label htmlFor="env" className="cursor-pointer">
+                      使用环境变量 (PUBLIC_DOMAIN)
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="manual" id="manual" />
+                    <Label htmlFor="manual" className="cursor-pointer">
+                      手动配置 URL
+                    </Label>
+                  </div>
+                </RadioGroup>
+                
+                {/* 环境变量显示 */}
+                {configMode === 'env' && config?.envUrl && (
+                  <div className="space-y-2">
+                    <Label className="text-xs text-muted-foreground">当前环境变量</Label>
+                    <div className="p-2 bg-background rounded text-sm font-mono break-all">
+                      {config.envUrl}
+                    </div>
+                  </div>
+                )}
+                
+                {/* 手动配置输入 */}
+                {configMode === 'manual' && (
+                  <div className="space-y-2">
+                    <Label htmlFor="manual-url">Webhook URL</Label>
+                    <Input 
+                      id="manual-url"
+                      type="url"
+                      placeholder="https://your-domain.com"
+                      value={manualUrl}
+                      onChange={(e) => setManualUrl(e.target.value)}
+                      className="font-mono text-sm"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      请输入基础URL，系统会自动添加 /api/telegram/webhook
+                    </p>
+                  </div>
+                )}
+                
+                {/* Telegram服务器状态 */}
+                {config?.telegramUrl && (
+                  <div className="space-y-2">
+                    <Label className="text-xs text-muted-foreground">Telegram服务器当前URL</Label>
+                    <div className="p-2 bg-background rounded text-sm font-mono break-all">
+                      {config.telegramUrl}
+                    </div>
+                    {config.telegramInfo?.pending_update_count > 0 && (
+                      <p className="text-xs text-yellow-600 dark:text-yellow-400">
+                        ⚠️ 有 {config.telegramInfo.pending_update_count} 条待处理消息
+                      </p>
+                    )}
+                  </div>
+                )}
+                
+                {/* 配置历史 */}
+                {config?.lastConfiguredAt && (
+                  <div className="text-xs text-muted-foreground">
+                    最后配置: {formatDate(config.lastConfiguredAt)} 由 {config.lastConfiguredBy}
+                  </div>
+                )}
+                
+                {/* 操作按钮 */}
+                <div className="flex gap-2">
+                  <Button 
+                    onClick={handleTestConnection}
+                    variant="outline"
+                    size="sm"
+                    disabled={testWebhookMutation.isPending}
+                    className="flex-1"
+                  >
+                    {testWebhookMutation.isPending ? (
+                      <>
+                        <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
+                        测试中...
+                      </>
+                    ) : (
+                      <>
+                        <TestTube className="w-4 h-4 mr-1" />
+                        测试连接
+                      </>
+                    )}
+                  </Button>
+                  <Button 
+                    onClick={handleUpdateWebhook}
+                    disabled={updateWebhookMutation.isPending}
+                    className="flex-1"
+                  >
+                    {updateWebhookMutation.isPending ? (
+                      <>
+                        <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
+                        更新中...
+                      </>
+                    ) : (
+                      '保存并更新'
+                    )}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
           
           {/* 操作按钮 */}
           <div className="pt-4 border-t">

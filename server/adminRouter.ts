@@ -958,4 +958,215 @@ export const adminRouter = router({
         granularity,
       };
     }),
+
+  // 获取Telegram Webhook配置
+  getWebhookConfig: protectedProcedure
+    .query(async ({ ctx }) => {
+      if (ctx.user.role !== 'admin') {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin access required' });
+      }
+
+      const db = await getDb();
+      if (!db) {
+        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Database not available' });
+      }
+
+      // 从数据库获取配置
+      const [status] = await db.select()
+        .from(webhookStatus)
+        .where(eq(webhookStatus.service, 'telegram'))
+        .limit(1);
+
+      const envUrl = process.env.PUBLIC_DOMAIN || '';
+      const configuredUrl = status?.configuredUrl || null;
+      const isManualConfig = !!configuredUrl;
+      const currentUrl = configuredUrl || envUrl;
+
+      // 获取Telegram服务器状态
+      let telegramUrl = '';
+      let telegramInfo: any = {};
+      try {
+        const response = await fetch(
+          `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/getWebhookInfo`
+        );
+        const data = await response.json();
+        if (data.ok) {
+          telegramUrl = data.result.url;
+          telegramInfo = data.result;
+        }
+      } catch (error) {
+        console.error('[getWebhookConfig] Failed to get Telegram webhook info:', error);
+      }
+
+      return {
+        currentUrl,
+        configuredUrl,
+        envUrl,
+        telegramUrl,
+        telegramInfo,
+        isManualConfig,
+        lastConfiguredAt: status?.configuredAt || null,
+        lastConfiguredBy: status?.configuredBy || null,
+      };
+    }),
+
+  // 更新Telegram Webhook URL
+  updateWebhook: protectedProcedure
+    .input(z.object({
+      url: z.string().optional(),
+      useEnvUrl: z.boolean(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      if (ctx.user.role !== 'admin') {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin access required' });
+      }
+
+      const db = await getDb();
+      if (!db) {
+        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Database not available' });
+      }
+
+      let targetUrl: string;
+      let configuredUrl: string | null = null;
+
+      if (input.useEnvUrl) {
+        // 使用环境变量
+        targetUrl = process.env.PUBLIC_DOMAIN || '';
+        if (!targetUrl) {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'PUBLIC_DOMAIN environment variable not set' });
+        }
+      } else {
+        // 使用手动配置
+        if (!input.url) {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'URL is required for manual configuration' });
+        }
+        
+        // 验证URL格式
+        if (!input.url.startsWith('https://')) {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'Webhook URL must use HTTPS' });
+        }
+        
+        targetUrl = input.url;
+        configuredUrl = input.url;
+      }
+
+      // 添加webhook路径
+      const fullWebhookUrl = targetUrl + '/api/telegram/webhook';
+
+      // 调用Telegram API设置webhook
+      try {
+        const response = await fetch(
+          `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/setWebhook`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              url: fullWebhookUrl,
+              max_connections: 40,
+            }),
+          }
+        );
+
+        const data = await response.json();
+        if (!data.ok) {
+          throw new Error(data.description || 'Failed to set webhook');
+        }
+
+        // 更新数据库记录
+        const [existing] = await db.select()
+          .from(webhookStatus)
+          .where(eq(webhookStatus.service, 'telegram'))
+          .limit(1);
+
+        if (existing) {
+          await db.update(webhookStatus)
+            .set({
+              configuredUrl,
+              configuredAt: new Date(),
+              configuredBy: ctx.user.name || ctx.user.openId,
+              webhookUrl: fullWebhookUrl,
+              lastCheckAt: new Date(),
+              errorCount: 0,
+            })
+            .where(eq(webhookStatus.service, 'telegram'));
+        } else {
+          await db.insert(webhookStatus).values({
+            service: 'telegram',
+            webhookUrl: fullWebhookUrl,
+            configuredUrl,
+            configuredAt: new Date(),
+            configuredBy: ctx.user.name || ctx.user.openId,
+            lastCheckAt: new Date(),
+            errorCount: 0,
+          });
+        }
+
+        // 记录操作日志
+        const logEntry: InsertAdminLog = {
+          adminUser: ctx.user.name || ctx.user.openId || 'unknown',
+          action: 'update_webhook',
+          targetConfig: 'telegram_webhook',
+          newValue: fullWebhookUrl,
+        };
+        await db.insert(adminLogs).values(logEntry);
+
+        return {
+          success: true,
+          message: 'Webhook URL updated successfully',
+          newUrl: fullWebhookUrl,
+        };
+      } catch (error: any) {
+        console.error('[updateWebhook] Failed:', error);
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: error.message || 'Failed to update webhook',
+        });
+      }
+    }),
+
+  // 测试Webhook连接
+  testWebhook: protectedProcedure
+    .input(z.object({
+      url: z.string(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      if (ctx.user.role !== 'admin') {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin access required' });
+      }
+
+      // 验证URL格式
+      if (!input.url.startsWith('https://')) {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'Webhook URL must use HTTPS' });
+      }
+
+      const fullWebhookUrl = input.url + '/api/telegram/webhook';
+      const startTime = Date.now();
+
+      try {
+        // 发送测试请求
+        const response = await fetch(fullWebhookUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ test: true }),
+          signal: AbortSignal.timeout(5000), // 5秒超时
+        });
+
+        const responseTime = Date.now() - startTime;
+
+        return {
+          success: response.status === 200 || response.status === 404, // 404也算成功（服务器可达）
+          responseTime,
+          statusCode: response.status,
+          error: null,
+        };
+      } catch (error: any) {
+        const responseTime = Date.now() - startTime;
+        return {
+          success: false,
+          responseTime,
+          statusCode: 0,
+          error: error.message || 'Connection failed',
+        };
+      }
+    }),
 });
