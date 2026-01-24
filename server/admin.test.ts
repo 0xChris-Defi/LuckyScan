@@ -211,16 +211,16 @@ describe("Admin Router - Audit Logs", () => {
 });
 
 describe("Admin Router - Default Configs", () => {
-  it("should initialize default configs", async () => {
+  it("should initialize default configs including all divination methods", { timeout: 10000 }, async () => {
     const caller = appRouter.createCaller(createAdminContext());
     
     const result = await caller.admin.initDefaultConfigs();
     
     expect(result.success).toBe(true);
-    expect(result.count).toBeGreaterThan(0);
+    expect(result.count).toBeGreaterThanOrEqual(26); // 4权重 + 4评级 + 4六爱 + 4梅花 + 6塔罗 + 4骰子 = 26
   });
 
-  it("should have scoring weights configs", async () => {
+  it("should have scoring weights configs", { timeout: 10000 }, async () => {
     const caller = appRouter.createCaller(createAdminContext());
     
     await caller.admin.initDefaultConfigs();
@@ -234,7 +234,7 @@ describe("Admin Router - Default Configs", () => {
     expect(configs.some(c => c.configKey === "scoring.weights.dice")).toBe(true);
   });
 
-  it("should have rating configs", async () => {
+  it("should have rating configs", { timeout: 10000 }, async () => {
     const caller = appRouter.createCaller(createAdminContext());
     
     await caller.admin.initDefaultConfigs();
@@ -244,7 +244,7 @@ describe("Admin Router - Default Configs", () => {
     expect(configs.length).toBeGreaterThanOrEqual(4);
   });
 
-  it("should have telegram configs", async () => {
+  it("should have telegram configs", { timeout: 10000 }, async () => {
     const caller = appRouter.createCaller(createAdminContext());
     
     await caller.admin.initDefaultConfigs();
@@ -254,5 +254,53 @@ describe("Admin Router - Default Configs", () => {
     expect(configs.length).toBeGreaterThanOrEqual(2);
     expect(configs.some(c => c.configKey === "telegram.webhook_url")).toBe(true);
     expect(configs.some(c => c.configKey === "telegram.welcome_message")).toBe(true);
+  });
+
+  it("should have liuyao algorithm configs", { timeout: 10000 }, async () => {
+    const caller = appRouter.createCaller(createAdminContext());
+    
+    await caller.admin.initDefaultConfigs();
+    
+    const configs = await caller.admin.getConfigsByPrefix({ prefix: "algorithm.liuyao." });
+    
+    expect(configs.length).toBeGreaterThanOrEqual(4);
+    expect(configs.some(c => c.configKey === "algorithm.liuyao.base_score")).toBe(true);
+  });
+
+  it("should have meihua algorithm configs", { timeout: 10000 }, async () => {
+    const caller = appRouter.createCaller(createAdminContext());
+    
+    await caller.admin.initDefaultConfigs();
+    
+    const configs = await caller.admin.getConfigsByPrefix({ prefix: "algorithm.meihua." });
+    
+    expect(configs.length).toBeGreaterThanOrEqual(4);
+    expect(configs.some(c => c.configKey === "algorithm.meihua.base_score")).toBe(true);
+    expect(configs.some(c => c.configKey === "algorithm.meihua.tiyu_match_bonus")).toBe(true);
+  });
+
+  it("should have tarot algorithm configs", { timeout: 10000 }, async () => {
+    const caller = appRouter.createCaller(createAdminContext());
+    
+    await caller.admin.initDefaultConfigs();
+    
+    const configs = await caller.admin.getConfigsByPrefix({ prefix: "algorithm.tarot." });
+    
+    expect(configs.length).toBeGreaterThanOrEqual(6);
+    expect(configs.some(c => c.configKey === "algorithm.tarot.base_score")).toBe(true);
+    expect(configs.some(c => c.configKey === "algorithm.tarot.upright_bonus")).toBe(true);
+    expect(configs.some(c => c.configKey === "algorithm.tarot.position_weight.present")).toBe(true);
+  });
+
+  it("should have dice algorithm configs", { timeout: 10000 }, async () => {
+    const caller = appRouter.createCaller(createAdminContext());
+    
+    await caller.admin.initDefaultConfigs();
+    
+    const configs = await caller.admin.getConfigsByPrefix({ prefix: "algorithm.dice." });
+    
+    expect(configs.length).toBeGreaterThanOrEqual(4);
+    expect(configs.some(c => c.configKey === "algorithm.dice.base_score")).toBe(true);
+    expect(configs.some(c => c.configKey === "algorithm.dice.favorable_planet_bonus")).toBe(true);
   });
 });

@@ -387,6 +387,96 @@ export const adminRouter = router({
         description: '4-6个动爻减分',
       },
 
+      // 梅花易数算法参数
+      {
+        configKey: 'algorithm.meihua.base_score',
+        configValue: '50',
+        configType: 'number',
+        description: '梅花易数基础分',
+      },
+      {
+        configKey: 'algorithm.meihua.tiyu_match_bonus',
+        configValue: '20',
+        configType: 'number',
+        description: '体用相生加分',
+      },
+      {
+        configKey: 'algorithm.meihua.tiyu_conflict_penalty',
+        configValue: '-20',
+        configType: 'number',
+        description: '体用相克减分',
+      },
+      {
+        configKey: 'algorithm.meihua.mutual_bonus',
+        configValue: '10',
+        configType: 'number',
+        description: '互卦吉利加分',
+      },
+
+      // 塔罗牌算法参数
+      {
+        configKey: 'algorithm.tarot.base_score',
+        configValue: '50',
+        configType: 'number',
+        description: '塔罗牌基础分',
+      },
+      {
+        configKey: 'algorithm.tarot.upright_bonus',
+        configValue: '15',
+        configType: 'number',
+        description: '正位加分（正面牌）',
+      },
+      {
+        configKey: 'algorithm.tarot.reversed_penalty',
+        configValue: '-15',
+        configType: 'number',
+        description: '逆位减分（正面牌）',
+      },
+      {
+        configKey: 'algorithm.tarot.position_weight.past',
+        configValue: '0.2',
+        configType: 'number',
+        description: '过去位置权重',
+      },
+      {
+        configKey: 'algorithm.tarot.position_weight.present',
+        configValue: '0.5',
+        configType: 'number',
+        description: '现在位置权重',
+      },
+      {
+        configKey: 'algorithm.tarot.position_weight.future',
+        configValue: '0.3',
+        configType: 'number',
+        description: '未来位置权重',
+      },
+
+      // 占星骰子算法参数
+      {
+        configKey: 'algorithm.dice.base_score',
+        configValue: '50',
+        configType: 'number',
+        description: '占星骰子基础分',
+      },
+      {
+        configKey: 'algorithm.dice.favorable_planet_bonus',
+        configValue: '15',
+        configType: 'number',
+        description: '吉利行星加分（木星、金星）',
+      },
+      {
+        configKey: 'algorithm.dice.unfavorable_planet_penalty',
+        configValue: '-15',
+        configType: 'number',
+        description: '凶险行星减分（土星、火星）',
+      },
+      {
+        configKey: 'algorithm.dice.favorable_house_bonus',
+        configValue: '10',
+        configType: 'number',
+        description: '吉利宫位加分（2、5、8、11宫）',
+      },
+
       // Telegram Bot配置
       {
         configKey: 'telegram.webhook_url',

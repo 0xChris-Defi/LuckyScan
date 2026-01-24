@@ -32,12 +32,38 @@ export default function AlgorithmConfig() {
     bad: 20,
   });
 
-  // 六爻算法参数
+  // 六爱算法参数
   const [liuyaoParams, setLiuyaoParams] = useState({
     baseScore: 50,
     noMovingBonus: 10,
     oneMovingBonus: 15,
     manyMovingPenalty: -15,
+  });
+
+  // 梅花易数算法参数
+  const [meihuaParams, setMeihuaParams] = useState({
+    baseScore: 50,
+    tiyuMatchBonus: 20,
+    tiyuConflictPenalty: -20,
+    mutualBonus: 10,
+  });
+
+  // 塔罗牌算法参数
+  const [tarotParams, setTarotParams] = useState({
+    baseScore: 50,
+    uprightBonus: 15,
+    reversedPenalty: -15,
+    positionWeightPast: 0.2,
+    positionWeightPresent: 0.5,
+    positionWeightFuture: 0.3,
+  });
+
+  // 占星骰子算法参数
+  const [diceParams, setDiceParams] = useState({
+    baseScore: 50,
+    favorablePlanetBonus: 15,
+    unfavorablePlanetPenalty: -15,
+    favorableHouseBonus: 10,
   });
 
   const [loading, setLoading] = useState(true);
@@ -105,12 +131,38 @@ export default function AlgorithmConfig() {
         bad: Number(configMap.get('scoring.rating.bad.min') || 20),
       });
 
-      // 六爻算法参数
+      // 六爱算法参数
       setLiuyaoParams({
         baseScore: Number(configMap.get('algorithm.liuyao.base_score') || 50),
         noMovingBonus: Number(configMap.get('algorithm.liuyao.no_moving_bonus') || 10),
         oneMovingBonus: Number(configMap.get('algorithm.liuyao.one_moving_bonus') || 15),
         manyMovingPenalty: Number(configMap.get('algorithm.liuyao.many_moving_penalty') || -15),
+      });
+
+      // 梅花易数算法参数
+      setMeihuaParams({
+        baseScore: Number(configMap.get('algorithm.meihua.base_score') || 50),
+        tiyuMatchBonus: Number(configMap.get('algorithm.meihua.tiyu_match_bonus') || 20),
+        tiyuConflictPenalty: Number(configMap.get('algorithm.meihua.tiyu_conflict_penalty') || -20),
+        mutualBonus: Number(configMap.get('algorithm.meihua.mutual_bonus') || 10),
+      });
+
+      // 塔罗牌算法参数
+      setTarotParams({
+        baseScore: Number(configMap.get('algorithm.tarot.base_score') || 50),
+        uprightBonus: Number(configMap.get('algorithm.tarot.upright_bonus') || 15),
+        reversedPenalty: Number(configMap.get('algorithm.tarot.reversed_penalty') || -15),
+        positionWeightPast: Number(configMap.get('algorithm.tarot.position_weight.past') || 0.2),
+        positionWeightPresent: Number(configMap.get('algorithm.tarot.position_weight.present') || 0.5),
+        positionWeightFuture: Number(configMap.get('algorithm.tarot.position_weight.future') || 0.3),
+      });
+
+      // 占星骰子算法参数
+      setDiceParams({
+        baseScore: Number(configMap.get('algorithm.dice.base_score') || 50),
+        favorablePlanetBonus: Number(configMap.get('algorithm.dice.favorable_planet_bonus') || 15),
+        unfavorablePlanetPenalty: Number(configMap.get('algorithm.dice.unfavorable_planet_penalty') || -15),
+        favorableHouseBonus: Number(configMap.get('algorithm.dice.favorable_house_bonus') || 10),
       });
 
       setLoading(false);
@@ -134,11 +186,31 @@ export default function AlgorithmConfig() {
       { key: 'scoring.rating.neutral.min', value: String(ratings.neutral), type: 'number' as const, description: '中平最低分' },
       { key: 'scoring.rating.bad.min', value: String(ratings.bad), type: 'number' as const, description: '凶最低分' },
       
-      // 六爻算法参数
-      { key: 'algorithm.liuyao.base_score', value: String(liuyaoParams.baseScore), type: 'number' as const, description: '六爻基础分' },
-      { key: 'algorithm.liuyao.no_moving_bonus', value: String(liuyaoParams.noMovingBonus), type: 'number' as const, description: '0个动爻加分' },
-      { key: 'algorithm.liuyao.one_moving_bonus', value: String(liuyaoParams.oneMovingBonus), type: 'number' as const, description: '1个动爻加分' },
-      { key: 'algorithm.liuyao.many_moving_penalty', value: String(liuyaoParams.manyMovingPenalty), type: 'number' as const, description: '4-6个动爻减分' },
+      // 六爱算法参数
+      { key: 'algorithm.liuyao.base_score', value: String(liuyaoParams.baseScore), type: 'number' as const, description: '六爱基础分' },
+      { key: 'algorithm.liuyao.no_moving_bonus', value: String(liuyaoParams.noMovingBonus), type: 'number' as const, description: '0个动爱加分' },
+      { key: 'algorithm.liuyao.one_moving_bonus', value: String(liuyaoParams.oneMovingBonus), type: 'number' as const, description: '1个动爱加分' },
+      { key: 'algorithm.liuyao.many_moving_penalty', value: String(liuyaoParams.manyMovingPenalty), type: 'number' as const, description: '4-6个动爱减分' },
+      
+      // 梅花易数算法参数
+      { key: 'algorithm.meihua.base_score', value: String(meihuaParams.baseScore), type: 'number' as const, description: '梅花易数基础分' },
+      { key: 'algorithm.meihua.tiyu_match_bonus', value: String(meihuaParams.tiyuMatchBonus), type: 'number' as const, description: '体用相生加分' },
+      { key: 'algorithm.meihua.tiyu_conflict_penalty', value: String(meihuaParams.tiyuConflictPenalty), type: 'number' as const, description: '体用相克减分' },
+      { key: 'algorithm.meihua.mutual_bonus', value: String(meihuaParams.mutualBonus), type: 'number' as const, description: '互卦吉利加分' },
+      
+      // 塔罗牌算法参数
+      { key: 'algorithm.tarot.base_score', value: String(tarotParams.baseScore), type: 'number' as const, description: '塔罗牌基础分' },
+      { key: 'algorithm.tarot.upright_bonus', value: String(tarotParams.uprightBonus), type: 'number' as const, description: '正位加分（正面牌）' },
+      { key: 'algorithm.tarot.reversed_penalty', value: String(tarotParams.reversedPenalty), type: 'number' as const, description: '逆位减分（正面牌）' },
+      { key: 'algorithm.tarot.position_weight.past', value: String(tarotParams.positionWeightPast), type: 'number' as const, description: '过去位置权重' },
+      { key: 'algorithm.tarot.position_weight.present', value: String(tarotParams.positionWeightPresent), type: 'number' as const, description: '现在位置权重' },
+      { key: 'algorithm.tarot.position_weight.future', value: String(tarotParams.positionWeightFuture), type: 'number' as const, description: '未来位置权重' },
+      
+      // 占星骰子算法参数
+      { key: 'algorithm.dice.base_score', value: String(diceParams.baseScore), type: 'number' as const, description: '占星骰子基础分' },
+      { key: 'algorithm.dice.favorable_planet_bonus', value: String(diceParams.favorablePlanetBonus), type: 'number' as const, description: '吉利行星加分（木星、金星）' },
+      { key: 'algorithm.dice.unfavorable_planet_penalty', value: String(diceParams.unfavorablePlanetPenalty), type: 'number' as const, description: '凶险行星减分（土星、火星）' },
+      { key: 'algorithm.dice.favorable_house_bonus', value: String(diceParams.favorableHouseBonus), type: 'number' as const, description: '吉利宫位加分（2、5、8、11宫）' },
     ];
 
     batchSetMutation.mutate({ configs: configsToSave }, {
@@ -178,10 +250,13 @@ export default function AlgorithmConfig() {
       )}
 
       <Tabs defaultValue="weights" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="weights">评分权重</TabsTrigger>
           <TabsTrigger value="ratings">评级区间</TabsTrigger>
-          <TabsTrigger value="liuyao">六爻参数</TabsTrigger>
+          <TabsTrigger value="liuyao">六爱</TabsTrigger>
+          <TabsTrigger value="meihua">梅花</TabsTrigger>
+          <TabsTrigger value="tarot">塔罗</TabsTrigger>
+          <TabsTrigger value="dice">骰子</TabsTrigger>
         </TabsList>
 
         {/* 评分权重 */}
@@ -397,6 +472,245 @@ export default function AlgorithmConfig() {
                 />
                 <p className="text-sm text-muted-foreground">
                   动爻过多时的减分（负数表示减分）
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* 梅花易数算法参数 */}
+        <TabsContent value="meihua" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>梅花易数算法参数</CardTitle>
+              <CardDescription>
+                调整梅花易数占卜的评分算法参数
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-2">
+                <Label>基础分</Label>
+                <Input
+                  type="number"
+                  value={meihuaParams.baseScore}
+                  onChange={(e) => setMeihuaParams({ ...meihuaParams, baseScore: Number(e.target.value) })}
+                  min={0}
+                  max={100}
+                />
+                <p className="text-sm text-muted-foreground">
+                  所有卦象的起始分数
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label>体用相生加分</Label>
+                <Input
+                  type="number"
+                  value={meihuaParams.tiyuMatchBonus}
+                  onChange={(e) => setMeihuaParams({ ...meihuaParams, tiyuMatchBonus: Number(e.target.value) })}
+                  min={-50}
+                  max={50}
+                />
+                <p className="text-sm text-muted-foreground">
+                  体卦与用卦五行相生时的加分
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label>体用相克减分</Label>
+                <Input
+                  type="number"
+                  value={meihuaParams.tiyuConflictPenalty}
+                  onChange={(e) => setMeihuaParams({ ...meihuaParams, tiyuConflictPenalty: Number(e.target.value) })}
+                  min={-50}
+                  max={50}
+                />
+                <p className="text-sm text-muted-foreground">
+                  体卦与用卦五行相克时的减分（负数表示减分）
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label>互卦吉利加分</Label>
+                <Input
+                  type="number"
+                  value={meihuaParams.mutualBonus}
+                  onChange={(e) => setMeihuaParams({ ...meihuaParams, mutualBonus: Number(e.target.value) })}
+                  min={-50}
+                  max={50}
+                />
+                <p className="text-sm text-muted-foreground">
+                  互卦五行吉利时的加分
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* 塔罗牌算法参数 */}
+        <TabsContent value="tarot" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>塔罗牌算法参数</CardTitle>
+              <CardDescription>
+                调整塔罗牌占卜的评分算法参数
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-2">
+                <Label>基础分</Label>
+                <Input
+                  type="number"
+                  value={tarotParams.baseScore}
+                  onChange={(e) => setTarotParams({ ...tarotParams, baseScore: Number(e.target.value) })}
+                  min={0}
+                  max={100}
+                />
+                <p className="text-sm text-muted-foreground">
+                  所有牌阵的起始分数
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label>正位加分（正面牌）</Label>
+                <Input
+                  type="number"
+                  value={tarotParams.uprightBonus}
+                  onChange={(e) => setTarotParams({ ...tarotParams, uprightBonus: Number(e.target.value) })}
+                  min={-50}
+                  max={50}
+                />
+                <p className="text-sm text-muted-foreground">
+                  正面牌处于正位时的加分
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label>逆位减分（正面牌）</Label>
+                <Input
+                  type="number"
+                  value={tarotParams.reversedPenalty}
+                  onChange={(e) => setTarotParams({ ...tarotParams, reversedPenalty: Number(e.target.value) })}
+                  min={-50}
+                  max={50}
+                />
+                <p className="text-sm text-muted-foreground">
+                  正面牌处于逆位时的减分（负数表示减分）
+                </p>
+              </div>
+
+              <div className="pt-4 border-t">
+                <h4 className="font-medium mb-4">位置权重配置</h4>
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label>过去位置权重</Label>
+                    <Input
+                      type="number"
+                      step="0.1"
+                      value={tarotParams.positionWeightPast}
+                      onChange={(e) => setTarotParams({ ...tarotParams, positionWeightPast: Number(e.target.value) })}
+                      min={0}
+                      max={1}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>现在位置权重</Label>
+                    <Input
+                      type="number"
+                      step="0.1"
+                      value={tarotParams.positionWeightPresent}
+                      onChange={(e) => setTarotParams({ ...tarotParams, positionWeightPresent: Number(e.target.value) })}
+                      min={0}
+                      max={1}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>未来位置权重</Label>
+                    <Input
+                      type="number"
+                      step="0.1"
+                      value={tarotParams.positionWeightFuture}
+                      onChange={(e) => setTarotParams({ ...tarotParams, positionWeightFuture: Number(e.target.value) })}
+                      min={0}
+                      max={1}
+                    />
+                  </div>
+
+                  <div className="pt-2 text-sm text-muted-foreground">
+                    <p>当前权重总和: {(tarotParams.positionWeightPast + tarotParams.positionWeightPresent + tarotParams.positionWeightFuture).toFixed(2)}</p>
+                    <p className="text-xs mt-1">建议权重总和为1.0</p>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* 占星骰子算法参数 */}
+        <TabsContent value="dice" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>占星骰子算法参数</CardTitle>
+              <CardDescription>
+                调整占星骰子占卜的评分算法参数
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-2">
+                <Label>基础分</Label>
+                <Input
+                  type="number"
+                  value={diceParams.baseScore}
+                  onChange={(e) => setDiceParams({ ...diceParams, baseScore: Number(e.target.value) })}
+                  min={0}
+                  max={100}
+                />
+                <p className="text-sm text-muted-foreground">
+                  所有骰子组合的起始分数
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label>吉利行星加分</Label>
+                <Input
+                  type="number"
+                  value={diceParams.favorablePlanetBonus}
+                  onChange={(e) => setDiceParams({ ...diceParams, favorablePlanetBonus: Number(e.target.value) })}
+                  min={-50}
+                  max={50}
+                />
+                <p className="text-sm text-muted-foreground">
+                  木星、金星等吉利行星的加分
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label>凶险行星减分</Label>
+                <Input
+                  type="number"
+                  value={diceParams.unfavorablePlanetPenalty}
+                  onChange={(e) => setDiceParams({ ...diceParams, unfavorablePlanetPenalty: Number(e.target.value) })}
+                  min={-50}
+                  max={50}
+                />
+                <p className="text-sm text-muted-foreground">
+                  土星、火星等凶险行星的减分（负数表示减分）
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label>吉利宫位加分</Label>
+                <Input
+                  type="number"
+                  value={diceParams.favorableHouseBonus}
+                  onChange={(e) => setDiceParams({ ...diceParams, favorableHouseBonus: Number(e.target.value) })}
+                  min={-50}
+                  max={50}
+                />
+                <p className="text-sm text-muted-foreground">
+                  2、5、8、11宫等吉利宫位的加分
                 </p>
               </div>
             </CardContent>
