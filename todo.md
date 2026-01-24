@@ -2831,3 +2831,69 @@
 - [x] 更新DEPLOYMENT.md中的域名示例（文件不存在）
 - [x] 更新index.html中的og:url等元数据（已使用luckyscan.ai）
 - [x] 验证所有配置更新成功
+
+## 新需求：开发Admin后台管理系统（2026-01-24）
+
+### 功能需求
+- [x] 设计Admin系统架构和功能清单
+- [x] 创建system_config和admin_logs数据库表
+- [ ] 实现后端API（CRUD + 权限控制）
+- [ ] 开发Admin前端界面
+- [ ] 集成数据统计和可视化
+- [ ] 测试所有功能模块
+
+### 核心功能模块
+- [ ] 占卜算法参数配置（六爻、梅花、塔罗、骰子）
+- [ ] 综合评分权重调整
+- [ ] 热门代币管理
+- [ ] Telegram Bot配置
+- [ ] 用户统计和数据分析
+- [ ] 占卜历史记录查询
+- [ ] 系统日志查看
+
+
+## 新功能：Admin后台管理系统（2026-01-24）
+
+### Phase 1: 数据库设计
+- [x] 创建system_config表（配置项存储）
+- [x] 创建admin_logs表（操作日志）
+- [x] 运行数据库迁移
+
+### Phase 2: 后端API实现
+- [x] 实现adminProcedure权限控制（仅admin角色可访问）
+- [x] 实现getAllConfigs接口（获取所有配置）
+- [x] 实现getConfig接口（获取单个配置）
+- [x] 实现getConfigsByPrefix接口（按前缀批量获取）
+- [x] 实现setConfig接口（设置/更新配置）
+- [x] 实现batchSetConfigs接口（批量设置配置）
+- [x] 实现deleteConfig接口（删除配置）
+- [x] 实现getLogs接口（获取操作日志）
+- [x] 实现initDefaultConfigs接口（初始化默认配置）
+- [x] 所有操作自动记录审计日志
+
+### Phase 3: 前端页面实现
+- [x] 创建Admin主页面（/admin路由）
+- [x] 实现权限检查（非admin用户重定向）
+- [x] 实现Tab切换（算法参数、Telegram Bot、操作日志）
+- [x] 创建AlgorithmConfig组件（算法参数配置）
+  - [x] 评分权重配置（四大占卜方法）
+  - [x] 评级区间配置（大吉、吉、中平、凶、大凶）
+  - [x] 六爻算法参数配置
+  - [x] 权重总和校验（必须为100%）
+  - [x] 恢复默认配置功能
+- [x] 创建TelegramConfig组件（Telegram Bot配置）
+  - [x] Webhook URL配置
+  - [x] 欢迎消息配置
+  - [x] 使用说明和注意事项
+- [x] 创建AdminLogs组件（操作日志查看）
+  - [x] 日志列表展示（时间、操作人、操作类型、配置项、旧值、新值）
+  - [x] 分页功能
+  - [x] 刷新功能
+
+### Phase 4: 测试验证
+- [x] 编写单元测试（server/admin.test.ts）
+- [x] 测试权限控制（admin/user/未登录）
+- [x] 测试配置管理（CRUD操作）
+- [x] 测试日志记录（操作审计）
+- [x] 测试默认配置初始化
+- [ ] 保存检查点

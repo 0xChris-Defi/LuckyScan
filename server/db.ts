@@ -1,6 +1,6 @@
 import { eq, sql, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, divinationCache, InsertDivinationCache, priceCache, InsertPriceCache, userFavorites, InsertUserFavorite, walletAccounts, InsertWalletAccount } from "../drizzle/schema";
+import { InsertUser, users, divinationCache, InsertDivinationCache, priceCache, InsertPriceCache, userFavorites, InsertUserFavorites, walletAccounts, InsertWalletAccount, systemConfig, InsertSystemConfig, adminLogs, InsertAdminLog } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -198,7 +198,7 @@ export async function upsertPriceCache(data: InsertPriceCache) {
 /**
  * 添加收藏
  */
-export async function addFavorite(favorite: InsertUserFavorite): Promise<void> {
+export async function addFavorite(favorite: InsertUserFavorites): Promise<void> {
   const db = await getDb();
   if (!db) {
     throw new Error("Database not available");

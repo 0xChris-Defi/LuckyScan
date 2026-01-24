@@ -159,8 +159,53 @@ export const userFavorites = mysqlTable("user_favorites", {
   uniqueUserToken: unique().on(table.userId, table.contractAddress),
 }));
 
-export type UserFavorite = typeof userFavorites.$inferSelect;
-export type InsertUserFavorite = typeof userFavorites.$inferInsert;
+export type UserFavorite = typeof userFavorites.$inferSelect;export type InsertUserFavorites = typeof userFavorites.$inferInsert;
+
+/**
+ * 系统配置表
+ * 存储所有可配置的系统参数
+ */
+export const systemConfig = mysqlTable("system_config", {
+  id: int("id").autoincrement().primaryKey(),
+  /** 配置键（唯一） */
+  configKey: varchar("configKey", { length: 100 }).notNull().unique(),
+  /** 配置值 */
+  configValue: text("configValue").notNull(),
+  /** 配置类型 */
+  configType: mysqlEnum("configType", ["string", "number", "json", "boolean"]).default("string").notNull(),
+  /** 配置描述 */
+  description: varchar("description", { length: 255 }),
+  /** 更新时间 */
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  /** 更新人 */
+  updatedBy: varchar("updatedBy", { length: 100 }),
+});
+
+export type SystemConfig = typeof systemConfig.$inferSelect;
+export type InsertSystemConfig = typeof systemConfig.$inferInsert;
+
+/**
+ * 管理员操作日志表
+ * 记录所有配置修改操作
+ */
+export const adminLogs = mysqlTable("admin_logs", {
+  id: int("id").autoincrement().primaryKey(),
+  /** 管理员用户名 */
+  adminUser: varchar("adminUser", { length: 100 }).notNull(),
+  /** 操作类型 */
+  action: varchar("action", { length: 50 }).notNull(),
+  /** 目标配置项 */
+  targetConfig: varchar("targetConfig", { length: 100 }),
+  /** 旧值 */
+  oldValue: text("oldValue"),
+  /** 新值 */
+  newValue: text("newValue"),
+  /** 创建时间 */
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type AdminLog = typeof adminLogs.$inferSelect;
+export type InsertAdminLog = typeof adminLogs.$inferInsert;
 
 /**
  * 钱包账号绑定表

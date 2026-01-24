@@ -71,6 +71,13 @@
       "when": 1768995390228,
       "tag": "0009_clear_sharon_carter",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1769243957668,
+      "tag": "0010_low_living_lightning",
+      "breakpoints": true
     }
   ]
 }

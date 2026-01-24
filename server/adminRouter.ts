@@ -1,0 +1,422 @@
+import { z } from "zod";
+import { TRPCError } from "@trpc/server";
+import { eq, sql } from "drizzle-orm";
+import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import { getDb } from "./db";
+import { systemConfig, adminLogs, InsertSystemConfig, InsertAdminLog } from "../drizzle/schema";
+
+/**
+ * Admin专用procedure - 仅admin角色可访问
+ */
+const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
+  if (ctx.user.role !== 'admin') {
+    throw new TRPCError({ 
+      code: 'FORBIDDEN', 
+      message: 'Admin access required' 
+    });
+  }
+  return next({ ctx });
+});
+
+/**
+ * Admin路由 - 后台管理系统API
+ */
+export const adminRouter = router({
+  /**
+   * 获取所有配置项
+   */
+  getAllConfigs: adminProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) {
+      throw new TRPCError({
+        code: 'INTERNAL_SERVER_ERROR',
+        message: 'Database not available',
+      });
+    }
+    const configs = await db.select().from(systemConfig);
+    return configs;
+  }),
+
+  /**
+   * 获取单个配置项
+   */
+  getConfig: adminProcedure
+    .input(z.object({
+      key: z.string(),
+    }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Database not available',
+        });
+      }
+      const [config] = await db
+        .select()
+        .from(systemConfig)
+        .where(eq(systemConfig.configKey, input.key));
+      return config || null;
+    }),
+
+  /**
+   * 批量获取配置项（按前缀）
+   */
+  getConfigsByPrefix: adminProcedure
+    .input(z.object({
+      prefix: z.string(),
+    }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Database not available',
+        });
+      }
+      const configs = await db
+        .select()
+        .from(systemConfig)
+        .where(sql`${systemConfig.configKey} LIKE ${input.prefix + '%'}`);
+      return configs;
+    }),
+
+  /**
+   * 设置/更新配置项
+   */
+  setConfig: adminProcedure
+    .input(z.object({
+      key: z.string(),
+      value: z.string(),
+      type: z.enum(['string', 'number', 'json', 'boolean']).default('string'),
+      description: z.string().optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Database not available',
+        });
+      }
+      
+      // 检查配置是否已存在
+      const [existing] = await db
+        .select()
+        .from(systemConfig)
+        .where(eq(systemConfig.configKey, input.key));
+
+      let result;
+      if (existing) {
+        // 更新现有配置
+        result = await db
+          .update(systemConfig)
+          .set({
+            configValue: input.value,
+            configType: input.type,
+            description: input.description,
+            updatedBy: ctx.user.displayName || ctx.user.email || 'admin',
+          })
+          .where(eq(systemConfig.configKey, input.key));
+
+        // 记录操作日志
+        await db.insert(adminLogs).values({
+          adminUser: ctx.user.displayName || ctx.user.email || 'admin',
+          action: 'UPDATE_CONFIG',
+          targetConfig: input.key,
+          oldValue: existing.configValue,
+          newValue: input.value,
+        });
+      } else {
+        // 插入新配置
+        result = await db.insert(systemConfig).values({
+          configKey: input.key,
+          configValue: input.value,
+          configType: input.type,
+          description: input.description,
+          updatedBy: ctx.user.displayName || ctx.user.email || 'admin',
+        });
+
+        // 记录操作日志
+        await db.insert(adminLogs).values({
+          adminUser: ctx.user.displayName || ctx.user.email || 'admin',
+          action: 'CREATE_CONFIG',
+          targetConfig: input.key,
+          oldValue: null,
+          newValue: input.value,
+        });
+      }
+
+      return { success: true, key: input.key };
+    }),
+
+  /**
+   * 批量设置配置项
+   */
+  batchSetConfigs: adminProcedure
+    .input(z.object({
+      configs: z.array(z.object({
+        key: z.string(),
+        value: z.string(),
+        type: z.enum(['string', 'number', 'json', 'boolean']).default('string'),
+        description: z.string().optional(),
+      })),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Database not available',
+        });
+      }
+      const results = [];
+
+      for (const config of input.configs) {
+        // 检查配置是否已存在
+        const [existing] = await db
+          .select()
+          .from(systemConfig)
+          .where(eq(systemConfig.configKey, config.key));
+
+        if (existing) {
+          // 更新现有配置
+          await db
+            .update(systemConfig)
+            .set({
+              configValue: config.value,
+              configType: config.type,
+              description: config.description,
+              updatedBy: ctx.user.displayName || ctx.user.email || 'admin',
+            })
+            .where(eq(systemConfig.configKey, config.key));
+
+          // 记录操作日志
+          await db.insert(adminLogs).values({
+            adminUser: ctx.user.displayName || ctx.user.email || 'admin',
+            action: 'UPDATE_CONFIG',
+            targetConfig: config.key,
+            oldValue: existing.configValue,
+            newValue: config.value,
+          });
+        } else {
+          // 插入新配置
+          await db.insert(systemConfig).values({
+            configKey: config.key,
+            configValue: config.value,
+            configType: config.type,
+            description: config.description,
+            updatedBy: ctx.user.displayName || ctx.user.email || 'admin',
+          });
+
+          // 记录操作日志
+          await db.insert(adminLogs).values({
+            adminUser: ctx.user.displayName || ctx.user.email || 'admin',
+            action: 'CREATE_CONFIG',
+            targetConfig: config.key,
+            oldValue: null,
+            newValue: config.value,
+          });
+        }
+
+        results.push({ key: config.key, success: true });
+      }
+
+      return { success: true, results };
+    }),
+
+  /**
+   * 删除配置项
+   */
+  deleteConfig: adminProcedure
+    .input(z.object({
+      key: z.string(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Database not available',
+        });
+      }
+      
+      // 获取旧值用于日志
+      const [existing] = await db
+        .select()
+        .from(systemConfig)
+        .where(eq(systemConfig.configKey, input.key));
+
+      if (!existing) {
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'Config not found',
+        });
+      }
+
+      // 删除配置
+      await db
+        .delete(systemConfig)
+        .where(eq(systemConfig.configKey, input.key));
+
+      // 记录操作日志
+      await db.insert(adminLogs).values({
+        adminUser: ctx.user.displayName || ctx.user.email || 'admin',
+        action: 'DELETE_CONFIG',
+        targetConfig: input.key,
+        oldValue: existing.configValue,
+        newValue: null,
+      });
+
+      return { success: true, key: input.key };
+    }),
+
+  /**
+   * 获取操作日志
+   */
+  getLogs: adminProcedure
+    .input(z.object({
+      limit: z.number().default(100),
+      offset: z.number().default(0),
+    }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Database not available',
+        });
+      }
+      const logs = await db
+        .select()
+        .from(adminLogs)
+        .orderBy(sql`${adminLogs.createdAt} DESC`)
+        .limit(input.limit)
+        .offset(input.offset);
+      return logs;
+    }),
+
+  /**
+   * 初始化默认配置
+   */
+  initDefaultConfigs: adminProcedure.mutation(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) {
+      throw new TRPCError({
+        code: 'INTERNAL_SERVER_ERROR',
+        message: 'Database not available',
+      });
+    }
+    
+    const defaultConfigs: InsertSystemConfig[] = [
+      // 综合评分权重
+      {
+        configKey: 'scoring.weights.liuyao',
+        configValue: '35',
+        configType: 'number',
+        description: '六爻权重（%）',
+      },
+      {
+        configKey: 'scoring.weights.meihua',
+        configValue: '25',
+        configType: 'number',
+        description: '梅花易数权重（%）',
+      },
+      {
+        configKey: 'scoring.weights.tarot',
+        configValue: '20',
+        configType: 'number',
+        description: '塔罗牌权重（%）',
+      },
+      {
+        configKey: 'scoring.weights.dice',
+        configValue: '20',
+        configType: 'number',
+        description: '占星骰子权重（%）',
+      },
+
+      // 评级区间
+      {
+        configKey: 'scoring.rating.excellent.min',
+        configValue: '80',
+        configType: 'number',
+        description: '大吉最低分',
+      },
+      {
+        configKey: 'scoring.rating.good.min',
+        configValue: '60',
+        configType: 'number',
+        description: '吉最低分',
+      },
+      {
+        configKey: 'scoring.rating.neutral.min',
+        configValue: '40',
+        configType: 'number',
+        description: '中平最低分',
+      },
+      {
+        configKey: 'scoring.rating.bad.min',
+        configValue: '20',
+        configType: 'number',
+        description: '凶最低分',
+      },
+
+      // 六爻算法参数
+      {
+        configKey: 'algorithm.liuyao.base_score',
+        configValue: '50',
+        configType: 'number',
+        description: '六爻基础分',
+      },
+      {
+        configKey: 'algorithm.liuyao.no_moving_bonus',
+        configValue: '10',
+        configType: 'number',
+        description: '0个动爻加分',
+      },
+      {
+        configKey: 'algorithm.liuyao.one_moving_bonus',
+        configValue: '15',
+        configType: 'number',
+        description: '1个动爻加分',
+      },
+      {
+        configKey: 'algorithm.liuyao.many_moving_penalty',
+        configValue: '-15',
+        configType: 'number',
+        description: '4-6个动爻减分',
+      },
+
+      // Telegram Bot配置
+      {
+        configKey: 'telegram.webhook_url',
+        configValue: 'https://luckyscan.ai/api/telegram/webhook',
+        configType: 'string',
+        description: 'Telegram Bot Webhook URL',
+      },
+      {
+        configKey: 'telegram.welcome_message',
+        configValue: '👋 欢迎使用LuckyScan！\n\n输入代币CA地址开始占卜...',
+        configType: 'string',
+        description: 'Telegram Bot欢迎消息',
+      },
+    ];
+
+    // 插入默认配置（如果不存在）
+    for (const config of defaultConfigs) {
+      const [existing] = await db
+        .select()
+        .from(systemConfig)
+        .where(eq(systemConfig.configKey, config.configKey));
+
+      if (!existing) {
+        await db.insert(systemConfig).values({
+          ...config,
+          updatedBy: ctx.user.displayName || ctx.user.email || 'system',
+        });
+      }
+    }
+
+    return { success: true, count: defaultConfigs.length };
+  }),
+});

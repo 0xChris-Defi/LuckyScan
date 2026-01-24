@@ -10,6 +10,7 @@ import { divinationRouter } from "./divinationRouter";
 import { historyRouter } from "./historyRouter";
 import { favoritesRouter } from "./favoritesRouter";
 import { walletAuthRouter } from "./walletAuth";
+import { adminRouter } from "./adminRouter";
 
 import { getOKXTokenData } from "./_core/okx";
 
@@ -21,6 +22,7 @@ export const appRouter = router({
   history: historyRouter,
   favorites: favoritesRouter,
   walletAuth: walletAuthRouter,
+  admin: adminRouter,
 
   
   token: router({

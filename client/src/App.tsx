@@ -9,6 +9,7 @@ import Report from "./pages/Report";
 import History from "./pages/History";
 import Screenshot from "./pages/Screenshot";
 import Favorites from "./pages/Favorites";
+import Admin from "./pages/Admin";
 
 
 function Router() {
@@ -20,6 +21,7 @@ function Router() {
       <Route path="/history" component={History} />
       <Route path="/favorites" component={Favorites} />
       <Route path="/screenshot/:ca" component={Screenshot} />
+      <Route path="/admin" component={Admin} />
 
       <Route path="/404" component={NotFound} />
       {/* Final fallback route */}
