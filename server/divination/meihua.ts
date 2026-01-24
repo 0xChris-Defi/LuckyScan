@@ -254,8 +254,8 @@ function calculateMeihuaScore(ti: string, yong: string, relationship: string, be
   }
   
   // 根据卦名调整（吉卦加分，凶卦减分）
-  const jiGua = ["乾为天", "坤为地", "地天泰", "天地否", "水火既济", "火水未济"];
-  const xiongGua = ["天地否", "地天泰", "山泽损", "泽山咸"];
+  const jiGua = ["乾为天", "坤为地", "地天泰", "水火既济", "天雷无妄", "风雷益"];
+  const xiongGua = ["天地否", "山泽损", "泽山咸", "水山蹇", "地水师"];
   
   if (jiGua.some(g => bengua.name.includes(g.slice(0, 2)))) {
     score += 10;
