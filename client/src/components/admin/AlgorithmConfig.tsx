@@ -81,6 +81,7 @@ export default function AlgorithmConfig() {
   // 批量设置配置
   const batchSetMutation = trpc.admin.batchSetConfigs.useMutation({
     onSuccess: () => {
+      setSaving(false);
       toast({
         title: "保存成功",
         description: "算法参数已更新",
@@ -88,6 +89,7 @@ export default function AlgorithmConfig() {
       refetch();
     },
     onError: (error) => {
+      setSaving(false);
       toast({
         title: "保存失败",
         description: error.message,
@@ -245,9 +247,7 @@ export default function AlgorithmConfig() {
       { key: 'algorithm.dice.favorable_house_bonus', value: String(diceParams.favorableHouseBonus), type: 'number' as const, description: '吉利宫位加分（2、5、8、11宫）' },
     ];
 
-    batchSetMutation.mutate({ configs: configsToSave }, {
-      onSettled: () => setSaving(false),
-    });
+    batchSetMutation.mutate({ configs: configsToSave });
   };
 
   // 恢复默认
