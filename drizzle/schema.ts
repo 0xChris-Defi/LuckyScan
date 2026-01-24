@@ -463,6 +463,8 @@ export const webhookStatus = mysqlTable("webhook_status", {
   configuredAt: timestamp("configured_at"),
   /** 配置者 */
   configuredBy: varchar("configured_by", { length: 255 }),
+  /** 配置是否锁定（锁定后健康检查不会自动修改） */
+  configLocked: boolean("config_locked").default(false).notNull(),
   /** 创建时间 */
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   /** 更新时间 */

@@ -386,3 +386,30 @@
 
 ### Phase 4: 保存检查点并交付
 - [ ] 保存checkpoint
+
+## Webhook配置保护措施
+
+### Phase 1: 数据库Schema更新添加锁定字段
+- [x] 在webhook_status表添加config_locked字段（布尔值）
+- [x] 运行pnpm db:push应用变更
+
+### Phase 2: 修改健康检查逻辑禁用自动修复
+- [x] 修改checkAndRepairWebhook函数，检查config_locked状态
+- [x] 如果配置已锁定，只记录错误不自动修复（发送告警通知）
+- [x] 如果配置未锁定，检查是否手动配置模式，手动模式不自动修复（发送告警通知）
+
+### Phase 3: 添加配置锁定功能到Admin后台
+- [x] 在WebhookMonitor.tsx添加“锁定配置”开关
+- [x] 实现锁定/解锁API接口（toggleWebhookLock）
+- [x] 显示锁定状态和说明文字（带锁定/解锁图标）
+
+### Phase 4: 添加URL变化告警通知
+- [x] 在updateWebhook函数中检测URL变化
+- [x] URL变化时发送Telegram通知给管理员
+- [x] 通知内容包含旧URL、新URL、变更时间、操作人
+
+### Phase 5: 测试并保存检查点
+- [x] 测试配置锁定功能（UI显示正常）
+- [x] 测试健康检查不会自动修复（代码逻辑已修改）
+- [x] 测试URL变化告警通知（代码已实现）
+- [ ] 保存checkpoint

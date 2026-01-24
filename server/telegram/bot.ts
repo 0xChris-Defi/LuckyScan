@@ -880,11 +880,48 @@ async function checkAndRepairWebhook(expectedUrl: string) {
       }
     }
     
-    // Webhook URL不匹配，尝试修复
+    // Webhook URL不匹配，检查是否需要修复
     if (!isActive) {
-      console.warn('[Telegram Bot] Webhook URL mismatch, attempting repair...');
+      console.warn('[Telegram Bot] Webhook URL mismatch detected');
       console.warn('[Telegram Bot] Expected:', actualExpectedUrl);
       console.warn('[Telegram Bot] Current:', webhookInfo.url || '(not set)');
+      
+      // 检查配置是否锁定
+      if (db) {
+        const [status] = await db.select().from(webhookStatus).where(eq(webhookStatus.service, 'telegram')).limit(1);
+        
+        if (status?.configLocked) {
+          console.warn('[Telegram Bot] Config is locked, skipping auto-repair. Please fix manually in Admin panel.');
+          // 发送告警通知
+          try {
+            await notifyOwner({
+              title: '⚠️ Telegram Webhook URL不匹配',
+              content: `配置已锁定，未自动修复\n\n期望URL: ${actualExpectedUrl}\n当前URL: ${webhookInfo.url || '(未设置)'}\n\n请在Admin后台手动修复`
+            });
+          } catch (notifyError) {
+            console.error('[Telegram Bot] Failed to send notification:', notifyError);
+          }
+          return; // 锁定状态，不自动修复
+        }
+        
+        // 如果有configured_url，也不自动修复（手动配置模式）
+        if (status?.configuredUrl) {
+          console.warn('[Telegram Bot] Manual config mode detected, skipping auto-repair. Please fix manually in Admin panel.');
+          // 发送告警通知
+          try {
+            await notifyOwner({
+              title: '⚠️ Telegram Webhook URL不匹配',
+              content: `手动配置模式，未自动修复\n\n期望URL: ${actualExpectedUrl}\n当前URL: ${webhookInfo.url || '(未设置)'}\n\n请在Admin后台手动修复`
+            });
+          } catch (notifyError) {
+            console.error('[Telegram Bot] Failed to send notification:', notifyError);
+          }
+          return; // 手动配置模式，不自动修复
+        }
+      }
+      
+      // 只有在环境变量模式且未锁定时才自动修复
+      console.log('[Telegram Bot] Attempting auto-repair (env var mode)...');
       await repairWebhookWithRetry(actualExpectedUrl);
     }
     

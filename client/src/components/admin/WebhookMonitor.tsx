@@ -5,7 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { RefreshCw, CheckCircle2, XCircle, AlertTriangle, Settings, TestTube } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { RefreshCw, CheckCircle2, XCircle, AlertTriangle, Settings, TestTube, Lock, Unlock } from "lucide-react";
 import { toast } from "sonner";
 import { useState } from "react";
 
@@ -56,6 +57,17 @@ export default function WebhookMonitor() {
     },
     onError: (error) => {
       toast.error(`测试失败: ${error.message}`);
+    },
+  });
+  
+  const toggleLockMutation = trpc.admin.toggleWebhookLock.useMutation({
+    onSuccess: (data: { success: boolean; locked: boolean }) => {
+      toast.success(data.locked ? '配置已锁定' : '配置已解锁');
+      refetch();
+      refetchConfig();
+    },
+    onError: (error: any) => {
+      toast.error(`操作失败: ${error.message}`);
     },
   });
   
@@ -300,6 +312,31 @@ export default function WebhookMonitor() {
                     )}
                   </div>
                 )}
+                
+                {/* 配置锁定开关 */}
+                <div className="flex items-center justify-between p-3 bg-background rounded-lg border">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      {config?.configLocked ? (
+                        <Lock className="w-4 h-4 text-blue-600" />
+                      ) : (
+                        <Unlock className="w-4 h-4 text-muted-foreground" />
+                      )}
+                      <Label htmlFor="config-lock" className="cursor-pointer font-medium">
+                        锁定配置
+                      </Label>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      锁定后健康检查不会自动修改Webhook URL
+                    </p>
+                  </div>
+                  <Switch 
+                    id="config-lock"
+                    checked={config?.configLocked || false}
+                    onCheckedChange={(checked) => toggleLockMutation.mutate({ locked: checked })}
+                    disabled={toggleLockMutation.isPending}
+                  />
+                </div>
                 
                 {/* 配置历史 */}
                 {config?.lastConfiguredAt && (

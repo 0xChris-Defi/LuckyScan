@@ -1,0 +1,1 @@
+ALTER TABLE `webhook_status` ADD `config_locked` boolean DEFAULT false NOT NULL;

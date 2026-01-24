@@ -1007,6 +1007,7 @@ export const adminRouter = router({
         isManualConfig,
         lastConfiguredAt: status?.configuredAt || null,
         lastConfiguredBy: status?.configuredBy || null,
+        configLocked: status?.configLocked || false,
       };
     }),
 
@@ -1077,6 +1078,22 @@ export const adminRouter = router({
           .from(webhookStatus)
           .where(eq(webhookStatus.service, 'telegram'))
           .limit(1);
+
+        // 检测URL是否变化，发送告警通知
+        const oldUrl = existing?.webhookUrl || '（未设置）';
+        const urlChanged = existing && existing.webhookUrl !== fullWebhookUrl;
+        
+        if (urlChanged) {
+          try {
+            const { notifyOwner } = await import('./_core/notification');
+            await notifyOwner({
+              title: '🔔 Telegram Webhook URL已更新',
+              content: `旧URL: ${oldUrl}\n新URL: ${fullWebhookUrl}\n\n操作人: ${ctx.user.name || ctx.user.openId}\n时间: ${new Date().toLocaleString('zh-CN')}`
+            });
+          } catch (notifyError) {
+            console.error('[updateWebhook] Failed to send notification:', notifyError);
+          }
+        }
 
         if (existing) {
           await db.update(webhookStatus)
@@ -1167,6 +1184,49 @@ export const adminRouter = router({
           statusCode: 0,
           error: error.message || 'Connection failed',
         };
+      }
+    }),
+
+  // 切换Webhook配置锁定状态
+  toggleWebhookLock: protectedProcedure
+    .input(z.object({
+      locked: z.boolean(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      if (ctx.user.role !== 'admin') {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin access required' });
+      }
+
+      const db = await getDb();
+      if (!db) {
+        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Database not available' });
+      }
+
+      try {
+        // 更新锁定状态
+        await db.update(webhookStatus)
+          .set({ 
+            configLocked: input.locked,
+            updatedAt: new Date(),
+          })
+          .where(eq(webhookStatus.service, 'telegram'));
+
+        // 记录操作日志
+        await db.insert(adminLogs).values({
+          adminUser: ctx.user.name || ctx.user.openId || 'unknown',
+          action: input.locked ? 'LOCK_WEBHOOK_CONFIG' : 'UNLOCK_WEBHOOK_CONFIG',
+          targetConfig: 'telegram_webhook',
+          oldValue: (!input.locked).toString(),
+          newValue: input.locked.toString(),
+        });
+
+        return { success: true, locked: input.locked };
+      } catch (error: any) {
+        console.error('[toggleWebhookLock] Failed:', error);
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: error.message || 'Failed to toggle webhook lock',
+        });
       }
     }),
 });
