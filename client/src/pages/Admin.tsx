@@ -10,6 +10,7 @@ import FooterConfig from "@/components/admin/FooterConfig";
 import TGBotStats from "@/components/admin/TGBotStats";
 import Statistics from "@/components/admin/Statistics";
 import QueryLogs from "@/components/admin/QueryLogs";
+import WebhookMonitor from "@/components/admin/WebhookMonitor";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 /**
@@ -127,6 +128,11 @@ export default function Admin() {
         {/* TG Bot统计 */}
         <Route path="/admin/tg-stats">
           <TGBotStats />
+        </Route>
+
+        {/* Webhook监控 */}
+        <Route path="/admin/webhook">
+          <WebhookMonitor />
         </Route>
 
         {/* 查询记录 */}

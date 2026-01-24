@@ -434,3 +434,36 @@ export const telegramGroups = mysqlTable("telegram_groups", {
 
 export type TelegramGroup = typeof telegramGroups.$inferSelect;
 export type InsertTelegramGroup = typeof telegramGroups.$inferInsert;
+
+/**
+ * Webhook状态表
+ * 记录各个服务的webhook状态，用于监控和自动恢复
+ */
+export const webhookStatus = mysqlTable("webhook_status", {
+  id: int("id").autoincrement().primaryKey(),
+  /** 服务名称（telegram, discord等） */
+  service: varchar("service", { length: 50 }).notNull().unique(),
+  /** Webhook URL */
+  webhookUrl: varchar("webhookUrl", { length: 500 }).notNull(),
+  /** 是否激活 */
+  isActive: boolean("isActive").default(false).notNull(),
+  /** 最后检查时间 */
+  lastCheckAt: timestamp("lastCheckAt"),
+  /** 最后成功时间 */
+  lastSuccessAt: timestamp("lastSuccessAt"),
+  /** 最后错误时间 */
+  lastErrorAt: timestamp("lastErrorAt"),
+  /** 连续错误次数 */
+  errorCount: int("errorCount").default(0).notNull(),
+  /** 最后错误信息 */
+  lastErrorMessage: text("lastErrorMessage"),
+  /** 创建时间 */
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  /** 更新时间 */
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  serviceIdx: index("serviceIdx").on(table.service),
+}));
+
+export type WebhookStatus = typeof webhookStatus.$inferSelect;
+export type InsertWebhookStatus = typeof webhookStatus.$inferInsert;

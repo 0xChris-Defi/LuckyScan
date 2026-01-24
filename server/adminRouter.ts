@@ -3,7 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { eq, sql } from "drizzle-orm";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { getDb } from "./db";
-import { systemConfig, adminLogs, InsertSystemConfig, InsertAdminLog } from "../drizzle/schema";
+import { systemConfig, adminLogs, webhookStatus, InsertSystemConfig, InsertAdminLog } from "../drizzle/schema";
 import { ALL_PRESET_TEMPLATES, getPresetTemplateById } from "../shared/presetTemplates";
 import { analyzeConfigImpact, estimateScoreImpact } from "../shared/configImpactAnalysis";
 
@@ -644,5 +644,85 @@ export const adminRouter = router({
         estimatedScore,
         scoreDelta: estimatedScore - input.sampleScore,
       };
+    }),
+
+  /**
+   * 获取Webhook状态
+   */
+  getWebhookStatus: adminProcedure
+    .query(async () => {
+      const db = await getDb();
+      if (!db) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Database not available',
+        });
+      }
+      
+      const status = await db.select()
+        .from(webhookStatus)
+        .where(eq(webhookStatus.service, 'telegram'))
+        .limit(1);
+      
+      if (status.length === 0) {
+        return {
+          service: 'telegram',
+          isActive: false,
+          message: 'Webhook未初始化'
+        };
+      }
+      
+      const s = status[0];
+      return {
+        service: s.service,
+        webhookUrl: s.webhookUrl,
+        isActive: s.isActive,
+        lastCheckAt: s.lastCheckAt,
+        lastSuccessAt: s.lastSuccessAt,
+        lastErrorAt: s.lastErrorAt,
+        errorCount: s.errorCount,
+        lastErrorMessage: s.lastErrorMessage,
+      };
+    }),
+
+  /**
+   * 重启Webhook
+   */
+  restartWebhook: adminProcedure
+    .mutation(async () => {
+      const publicDomain = process.env.PUBLIC_DOMAIN;
+      if (!publicDomain) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'PUBLIC_DOMAIN environment variable is not set',
+        });
+      }
+      
+      const webhookUrl = `${publicDomain}/api/telegram/webhook`;
+      
+      // 动态导入bot模块避免循环依赖
+      const { stopBot, startBot } = await import('./telegram/bot');
+      
+      // 停止现有Bot
+      await stopBot();
+      
+      // 等待2秒
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      // 重新启动
+      await startBot(webhookUrl);
+      
+      // 记录日志
+      const db = await getDb();
+      if (db) {
+        await db.insert(adminLogs).values({
+          adminUser: 'system',
+          action: 'restart_webhook',
+          targetConfig: 'telegram_webhook',
+          newValue: webhookUrl,
+        });
+      }
+      
+      return { success: true, message: 'Webhook重启成功' };
     }),
 });

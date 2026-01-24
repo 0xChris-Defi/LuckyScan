@@ -8,6 +8,8 @@ import { checkDivinationLimit, recordDivination, formatRemainingTime } from '../
 import { getDb } from '../db';
 import { divinationCache } from '../../drizzle/schema';
 import { eq, desc, sql, gte } from 'drizzle-orm';
+import { webhookStatus } from '../../drizzle/schema';
+import { notifyOwner } from '../_core/notification';
 
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 
@@ -676,24 +678,144 @@ bot.on(message('text'), async (ctx) => {
 // Bot运行状态
 let botRunning = false;
 let webhookCheckInterval: NodeJS.Timeout | null = null;
+let retryCount = 0;
+const MAX_RETRY_COUNT = 5;
+const BASE_RETRY_DELAY = 1000; // 1秒
+
+// 指数退避计算
+function getRetryDelay(count: number): number {
+  return Math.min(BASE_RETRY_DELAY * Math.pow(2, count), 30000); // 最长30秒
+}
+
+// 带重试的Webhook修复
+async function repairWebhookWithRetry(expectedUrl: string, attempt: number = 0): Promise<void> {
+  try {
+    await bot.telegram.setWebhook(expectedUrl, {
+      drop_pending_updates: false,
+    });
+    
+    console.log(`✅ [Telegram Bot] Webhook repaired successfully (attempt ${attempt + 1})`);
+    retryCount = 0; // 重置重试计数
+    
+    // 更新数据库状态
+    const db = await getDb();
+    if (db) {
+      await db.insert(webhookStatus).values({
+        service: 'telegram',
+        webhookUrl: expectedUrl,
+        isActive: true,
+        lastCheckAt: new Date(),
+        lastSuccessAt: new Date(),
+        errorCount: 0,
+      }).onDuplicateKeyUpdate({
+        set: {
+          isActive: true,
+          lastSuccessAt: new Date(),
+          lastCheckAt: new Date(),
+          errorCount: 0,
+          updatedAt: new Date(),
+        }
+      });
+    }
+      
+  } catch (error) {
+    retryCount++;
+    
+    if (retryCount < MAX_RETRY_COUNT) {
+      const delay = getRetryDelay(retryCount);
+      console.warn(`[Telegram Bot] Repair failed (attempt ${retryCount}), retrying in ${delay}ms...`);
+      
+      await new Promise(resolve => setTimeout(resolve, delay));
+      return repairWebhookWithRetry(expectedUrl, retryCount);
+    } else {
+      console.error(`❌ [Telegram Bot] Repair failed after ${MAX_RETRY_COUNT} attempts`);
+      
+      // 发送告警
+      try {
+        await notifyOwner({
+          title: '🚨 Telegram Webhook修复失败',
+          content: `尝试${MAX_RETRY_COUNT}次后仍然失败\n错误信息：${error instanceof Error ? error.message : String(error)}`
+        });
+      } catch (notifyError) {
+        console.error('[Telegram Bot] Failed to send notification:', notifyError);
+      }
+      
+      throw error;
+    }
+  }
+}
 
 // 检查Webhook状态并自动重连
 async function checkAndRepairWebhook(expectedUrl: string) {
   try {
     const webhookInfo = await bot.telegram.getWebhookInfo();
+    const db = await getDb();
     
-    if (webhookInfo.url !== expectedUrl) {
-      console.warn('[Telegram Bot] Webhook URL mismatch, repairing...');
-      console.warn('[Telegram Bot] Expected:', expectedUrl);
-      console.warn('[Telegram Bot] Current:', webhookInfo.url || '(not set)');
+    const isActive = webhookInfo.url === expectedUrl;
+    const lastErrorAt = webhookInfo.last_error_date ? new Date(webhookInfo.last_error_date * 1000) : null;
+    
+    // 更新数据库状态
+    if (db) {
+      // 先查询当前状态
+      const currentStatus = await db.select().from(webhookStatus).where(eq(webhookStatus.service, 'telegram')).limit(1);
+      const currentErrorCount = currentStatus[0]?.errorCount || 0;
       
-      await bot.telegram.setWebhook(expectedUrl, {
-        drop_pending_updates: false, // 保留待处理的消息
+      // 计算新的错误计数
+      let newErrorCount = currentErrorCount;
+      if (lastErrorAt) {
+        const hoursSinceError = (Date.now() - lastErrorAt.getTime()) / (1000 * 60 * 60);
+        if (hoursSinceError < 1) {
+          newErrorCount = currentErrorCount + 1;
+        } else {
+          newErrorCount = 0;
+        }
+      } else {
+        newErrorCount = 0;
+      }
+      
+      await db.insert(webhookStatus).values({
+        service: 'telegram',
+        webhookUrl: expectedUrl,
+        isActive,
+        lastCheckAt: new Date(),
+        lastSuccessAt: isActive ? new Date() : currentStatus[0]?.lastSuccessAt || null,
+        lastErrorAt,
+        errorCount: newErrorCount,
+        lastErrorMessage: webhookInfo.last_error_message || null,
+      }).onDuplicateKeyUpdate({
+        set: {
+          isActive,
+          lastCheckAt: new Date(),
+          lastSuccessAt: isActive ? new Date() : currentStatus[0]?.lastSuccessAt || null,
+          lastErrorAt,
+          errorCount: newErrorCount,
+          lastErrorMessage: webhookInfo.last_error_message || null,
+          updatedAt: new Date(),
+        }
       });
       
-      console.log('[Telegram Bot] Webhook repaired successfully');
+      // 错误次数超过3次，发送告警
+      if (newErrorCount >= 3 && newErrorCount > currentErrorCount) {
+        try {
+          await notifyOwner({
+            title: '⚠️ Telegram Webhook异常',
+            content: `Webhook连续错误${newErrorCount}次\n最后错误：${webhookInfo.last_error_message || '未知'}\n错误时间：${lastErrorAt?.toISOString() || '未知'}`
+          });
+        } catch (notifyError) {
+          console.error('[Telegram Bot] Failed to send notification:', notifyError);
+        }
+      }
     }
     
+    // Webhook URL不匹配，尝试修复
+    if (!isActive) {
+      console.warn('[Telegram Bot] Webhook URL mismatch, attempting repair...');
+      console.warn('[Telegram Bot] Expected:', expectedUrl);
+      console.warn('[Telegram Bot] Current:', webhookInfo.url || '(not set)');
+      await repairWebhookWithRetry(expectedUrl);
+    }
+    
+    // 检查是否有错误
     if (webhookInfo.last_error_date) {
       const errorDate = new Date(webhookInfo.last_error_date * 1000);
       console.warn('[Telegram Bot] Last webhook error:', {
@@ -702,7 +824,13 @@ async function checkAndRepairWebhook(expectedUrl: string) {
       });
     }
   } catch (error) {
-    console.error('[Telegram Bot] Failed to check webhook:', error);
+    console.error('[Telegram Bot] Health check failed:', error);
+    // 健康检查失败，尝试修复
+    try {
+      await repairWebhookWithRetry(expectedUrl);
+    } catch (repairError) {
+      console.error('[Telegram Bot] Failed to repair webhook:', repairError);
+    }
   }
 }
 
@@ -736,13 +864,14 @@ export async function startBot(webhookUrl: string) {
     console.log('✅ [Telegram Bot] Webhook setup completed successfully');
     console.log('[Telegram Bot] Bot username:', bot.botInfo?.username || 'unknown');
     
-    // 开发环境下启动健康检查（每5分钟）
-    if (process.env.NODE_ENV !== 'production') {
-      webhookCheckInterval = setInterval(() => {
-        checkAndRepairWebhook(webhookUrl);
-      }, 5 * 60 * 1000); // 5分钟
-      console.log('[Telegram Bot] Webhook health check enabled (every 5 minutes)');
-    }
+    // 生产环境和开发环境都启用健康检查（1分钟间隔）
+    webhookCheckInterval = setInterval(() => {
+      checkAndRepairWebhook(webhookUrl);
+    }, 60 * 1000); // 1分钟
+    console.log('[Telegram Bot] Webhook health check enabled (every 1 minute)');
+    
+    // 立即执行一次健康检查
+    setTimeout(() => checkAndRepairWebhook(webhookUrl), 5000); // 5秒后检查
     
   } catch (error) {
     botRunning = false;
