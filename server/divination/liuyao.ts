@@ -158,8 +158,19 @@ export function generateLiuYao(timestamp?: number): LiuYaoResult {
   // 提取日干（用于计算六神）
   const dayGan = ganzhiData.day.charAt(0); // 获取日干支的第一个字（天干）
 
+  // 获取农历月份（用于月令旺衰判断）
+  const lunar = Solar.fromYmdHms(
+    new Date(ts).getFullYear(),
+    new Date(ts).getMonth() + 1,
+    new Date(ts).getDate(),
+    new Date(ts).getHours(),
+    new Date(ts).getMinutes(),
+    new Date(ts).getSeconds()
+  ).getLunar();
+  const lunarMonth = lunar.getMonth(); // 农历月份（1-12）
+  
   // 计算评分
-  const score = calculateLiuYaoScore(bengua, biangua);
+  const score = calculateLiuYaoScore(bengua, lunarMonth, dayGan, biangua);
   const level = getScoreLevel(score);
 
   return {
@@ -292,7 +303,7 @@ function getShiYingPosition(upper: number, lower: number): { shi: number; ying: 
  * 2. 优化动爻判断（区分世应用神）
  * 3. 简化五行生克（只判断核心关系）
  */
-function calculateLiuYaoScore(bengua: Hexagram, biangua?: Hexagram): number {
+function calculateLiuYaoScore(bengua: Hexagram, lunarMonth: number, dayGan: string, biangua?: Hexagram): number {
   let score = 50; // 基础分
   
   // 获取关键爻位
@@ -300,97 +311,291 @@ function calculateLiuYaoScore(bengua: Hexagram, biangua?: Hexagram): number {
   const yingLine = bengua.lines.find(l => l.marker === "应"); // 应爻（对方）
   const movingLines = bengua.lines.filter(l => l.moving); // 所有动爻
   
-  // === 1. 动爻数量基础分 ===
+  // 获取月令五行
+  const monthElement = getMonthElement(lunarMonth);
+  
+  // 获取六神顺序
+  const liushenOrder = getLiushenOrder(dayGan);
+  
+  // === 1. 动爻数量基础分（降低权重） ===
   const movingCount = movingLines.length;
   if (movingCount === 0) {
-    score += 10; // 无动爻，静卢，稳定
+    score += 6; // 无动爻，静卢，稳定
   } else if (movingCount === 1) {
-    score += 15; // 一爻动，最吉
+    score += 10; // 一爻动，最吉
   } else if (movingCount === 2 || movingCount === 3) {
-    score += 5; // 两三爻动，尚可
+    score += 3; // 两三爻动，尚可
   } else if (movingCount >= 4) {
-    score -= 15; // 四爻以上动，乱卢，凶
+    score -= 10; // 四爻以上动，乱卢，凶
   }
   
-  // === 2. 世爻状态（权重最高） ===
+  // === 2. 世爻状态（降低权重） ===
   if (shiLine) {
     // 世爻阴阳属性
     if (shiLine.type === "阳") {
-      score += 12; // 阳爻主动、强劲
+      score += 8; // 阳爻主动、强劲
     } else {
-      score += 6; // 阴爻柔顺、守势
+      score += 4; // 阴爻柔顺、守势
     }
     
     // 世爻六亲（用神判断）
     if (shiLine.liuqin === "财") {
-      score += 15; // 财爻持世，大吉（财运亨通）
+      score += 10; // 财爻持世，大吉（财运亨通）
     } else if (shiLine.liuqin === "子") {
-      score += 12; // 子孙持世，吉（生气旺盛）
+      score += 8; // 子孙持世，吉（生气旺盛）
     } else if (shiLine.liuqin === "兄") {
-      score -= 5; // 兄弟持世，不利（竞争耗财）
+      score -= 4; // 兄弟持世，不利（竞争耗财）
     } else if (shiLine.liuqin === "官") {
-      score -= 8; // 官鬶持世，凶（压力大）
+      score -= 6; // 官鬶持世，凶（压力大）
     } else if (shiLine.liuqin === "父") {
-      score += 3; // 父母持世，中平（有靠山）
+      score += 2; // 父母持世，中平（有靠山）
     }
     
     // 世爻动静
     if (shiLine.moving) {
-      score += 18; // 世爻发动，大吉（主动出击）
+      score += 12; // 世爻发动，大吉（主动出击）
     }
   }
   
-  // === 3. 应爻状态（权重次之） ===
+  // === 3. 应爻状态（降低权重） ===
   if (yingLine) {
     // 应爻阴阳属性
     if (yingLine.type === "阳") {
-      score += 6; // 应爻阳，对方强劲
+      score += 4; // 应爻阳，对方强劲
     } else {
-      score += 3; // 应爻阴，对方柔弱
+      score += 2; // 应爻阴，对方柔弱
     }
     
     // 应爻动静
     if (yingLine.moving) {
-      score -= 8; // 应爻发动，不利（对方主动）
+      score -= 6; // 应爻发动，不利（对方主动）
     }
   }
   
   // === 4. 用神动爻判断 ===
   // 找出财爻和子孙爻（通常为用神）
-  const yongshenLines = bengua.lines.filter(l => 
-    l.liuqin === "财" || l.liuqin === "子"
+  const yongshenMovingLines = bengua.lines.filter(l => 
+    (l.liuqin === "财" || l.liuqin === "子") && l.moving
   );
   
-  yongshenLines.forEach(line => {
-    if (line.moving) {
-      score += 10; // 用神发动，吉
-    }
+  yongshenMovingLines.forEach(() => {
+    score += 7; // 用神发动，吉
   });
   
   // === 5. 忌神动爻判断 ===
   // 找出官鬼和兄弟爻（通常为忌神）
-  const jishenLines = bengua.lines.filter(l => 
-    l.liuqin === "官" || l.liuqin === "兄"
+  const jishenMovingLines = bengua.lines.filter(l => 
+    (l.liuqin === "官" || l.liuqin === "兄") && l.moving
   );
   
-  jishenLines.forEach(line => {
-    if (line.moving) {
-      score -= 8; // 忌神发动，凶
-    }
+  jishenMovingLines.forEach(() => {
+    score -= 6; // 忌神发动，凶
   });
   
-  // === 6. 简化五行生克关系 ===
+  // === 6. 简化五行生克关系（降低权重） ===
   // 只判断世爻与其他关键爻的生克
   if (shiLine && yingLine) {
     const shengkeScore = checkShengke(shiLine.wuxing, yingLine.wuxing);
-    score += shengkeScore;
+    score += shengkeScore * 0.7; // 降低权重
   }
   
-  // === 7. 五行平衡度检查 ===
+  // === 7. 五行平衡度检查（降低权重） ===
   const balanceScore = checkWuxingBalance(bengua.lines);
-  score += balanceScore;
+  score += balanceScore * 0.6; // 降低权重
+  
+  // === 8. 六神配置评分（新增） ===
+  bengua.lines.forEach((line, index) => {
+    const liushen = liushenOrder[index];
+    const isShiyao = line.marker === "世";
+    const liushenScore = calculateLiushenScore(liushen, line.liuqin, isShiyao, line.moving);
+    score += liushenScore * 0.6; // 六神权重系数
+  });
+  
+  // === 9. 月令旺衰判断（新增） ===
+  // 世爻旺衰
+  if (shiLine) {
+    const shiStrength = getElementStrength(shiLine.wuxing, monthElement);
+    const shiStrengthScore = getStrengthScore(shiStrength, "世爻");
+    score += shiStrengthScore;
+  }
+  
+  // 应爻旺衰
+  if (yingLine) {
+    const yingStrength = getElementStrength(yingLine.wuxing, monthElement);
+    const yingStrengthScore = getStrengthScore(yingStrength, "应爻");
+    score += yingStrengthScore;
+  }
+  
+  // 用神旺衰（财爻、子孙爻）
+  const yongshenLines = bengua.lines.filter(l => 
+    l.liuqin === "财" || l.liuqin === "子"
+  );
+  yongshenLines.forEach(line => {
+    const strength = getElementStrength(line.wuxing, monthElement);
+    const strengthScore = getStrengthScore(strength, "用神");
+    score += strengthScore * 0.5; // 非世应爻权重降低
+  });
+  
+  // 忌神旺衰（官鬼、兄弟爻）
+  const jishenLines = bengua.lines.filter(l => 
+    l.liuqin === "官" || l.liuqin === "兄"
+  );
+  jishenLines.forEach(line => {
+    const strength = getElementStrength(line.wuxing, monthElement);
+    const strengthScore = getStrengthScore(strength, "忌神");
+    score += strengthScore * 0.5; // 非世应爻权重降低
+  });
   
   return Math.max(0, Math.min(100, score));
+}
+
+/**
+ * 获取农历月份对应的当令五行
+ */
+function getMonthElement(lunarMonth: number): string {
+  if ([1, 2].includes(lunarMonth)) return "木"; // 春季
+  if ([4, 5].includes(lunarMonth)) return "火"; // 夏季
+  if ([7, 8].includes(lunarMonth)) return "金"; // 秋季
+  if ([10, 11].includes(lunarMonth)) return "水"; // 冬季
+  return "土"; // 四季月（3, 6, 9, 12月）
+}
+
+/**
+ * 判断五行旺衰状态
+ * @param element 要判断的五行
+ * @param monthElement 当月令的五行
+ * @returns 旺、相、休、囚、死
+ */
+function getElementStrength(
+  element: string,
+  monthElement: string
+): "旺" | "相" | "休" | "囚" | "死" {
+  // 五行旺衰表
+  const strengthMap: Record<string, Record<string, "旺" | "相" | "休" | "囚" | "死">> = {
+    木: { 木: "旺", 火: "相", 水: "休", 金: "囚", 土: "死" },
+    火: { 火: "旺", 土: "相", 木: "休", 水: "囚", 金: "死" },
+    土: { 土: "旺", 金: "相", 火: "休", 木: "囚", 水: "死" },
+    金: { 金: "旺", 水: "相", 土: "休", 火: "囚", 木: "死" },
+    水: { 水: "旺", 木: "相", 金: "休", 土: "囚", 火: "死" },
+  };
+  return strengthMap[monthElement][element];
+}
+
+/**
+ * 根据旺衰状态计算分数
+ * @param strength 旺衰状态
+ * @param role 爻的角色
+ */
+function getStrengthScore(
+  strength: "旺" | "相" | "休" | "囚" | "死",
+  role: "世爻" | "应爻" | "用神" | "忌神"
+): number {
+  const scoreMap: Record<string, Record<string, number>> = {
+    世爻: { 旺: 20, 相: 12, 休: 5, 囚: -8, 死: -15 },
+    应爻: { 旺: -10, 相: -5, 休: 0, 囚: 5, 死: 10 },
+    用神: { 旺: 15, 相: 10, 休: 3, 囚: -5, 死: -10 },
+    忌神: { 旺: -15, 相: -10, 休: -3, 囚: 5, 死: 10 },
+  };
+  return scoreMap[role][strength];
+}
+
+/**
+ * 六神类型
+ */
+type LiushenType = "青龙" | "朱雀" | "勾陈" | "腾蛇" | "白虎" | "玄武";
+
+/**
+ * 根据日干获取六神顺序
+ */
+function getLiushenOrder(dayGan: string): LiushenType[] {
+  const orderMap: Record<string, LiushenType[]> = {
+    甲: ["青龙", "朱雀", "勾陈", "腾蛇", "白虎", "玄武"],
+    乙: ["青龙", "朱雀", "勾陈", "腾蛇", "白虎", "玄武"],
+    丙: ["朱雀", "勾陈", "腾蛇", "白虎", "玄武", "青龙"],
+    丁: ["朱雀", "勾陈", "腾蛇", "白虎", "玄武", "青龙"],
+    戊: ["勾陈", "腾蛇", "白虎", "玄武", "青龙", "朱雀"],
+    己: ["腾蛇", "白虎", "玄武", "青龙", "朱雀", "勾陈"],
+    庚: ["白虎", "玄武", "青龙", "朱雀", "勾陈", "腾蛇"],
+    辛: ["白虎", "玄武", "青龙", "朱雀", "勾陈", "腾蛇"],
+    壬: ["玄武", "青龙", "朱雀", "勾陈", "腾蛇", "白虎"],
+    癸: ["玄武", "青龙", "朱雀", "勾陈", "腾蛇", "白虎"],
+  };
+  return orderMap[dayGan] || orderMap["甲"]; // 默认用甲日
+}
+
+/**
+ * 计算六神评分
+ * @param liushen 六神类型
+ * @param liuqin 六亲（父母、兄弟、子孙、妻财、官鬼）
+ * @param isShiyao 是否世爻
+ * @param isDongyao 是否动爻
+ */
+function calculateLiushenScore(
+  liushen: LiushenType,
+  liuqin: string,
+  isShiyao: boolean,
+  isDongyao: boolean
+): number {
+  let score = 0;
+  
+  // 青龙评分（吉神）
+  if (liushen === "青龙") {
+    if (isShiyao) score += 15;
+    else if (liuqin === "财") score += 12;
+    else if (liuqin === "子") score += 10;
+    else if (liuqin === "官") score += 5;
+    else if (liuqin === "兄") score += 3;
+    if (isDongyao) score += 8;
+  }
+  
+  // 朱雀评分（中性偏凶）
+  if (liushen === "朱雀") {
+    if (isShiyao) score -= 8;
+    else if (liuqin === "官") score -= 12;
+    else if (liuqin === "兄") score -= 10;
+    else if (liuqin === "财") score -= 5;
+    else if (liuqin === "父") score += 5; // 特例：文书有利
+    if (isDongyao) score -= 5;
+  }
+  
+  // 勾陈评分（中性偏凶）
+  if (liushen === "勾陈") {
+    if (isShiyao) score -= 10;
+    else if (liuqin === "官") score -= 15;
+    else if (liuqin === "财") score -= 8;
+    else if (liuqin === "父") score += 3; // 特例：不动产有利
+    if (isDongyao) score -= 8;
+  }
+  
+  // 腾蛇评分（凶神）
+  if (liushen === "腾蛇") {
+    if (isShiyao) score -= 12;
+    else if (liuqin === "官") score -= 18;
+    else if (liuqin === "财") score -= 10;
+    else if (liuqin === "兄") score -= 8;
+    if (isDongyao) score -= 10;
+  }
+  
+  // 白虎评分（凶神）
+  if (liushen === "白虎") {
+    if (isShiyao) score -= 15;
+    else if (liuqin === "官") score -= 20;
+    else if (liuqin === "财") score -= 12;
+    else if (liuqin === "兄") score -= 10;
+    else if (liuqin === "子") score -= 8;
+    if (isDongyao) score -= 12;
+  }
+  
+  // 玄武评分（凶神）
+  if (liushen === "玄武") {
+    if (isShiyao) score -= 12;
+    else if (liuqin === "财") score -= 15;
+    else if (liuqin === "官") score -= 10;
+    else if (liuqin === "兄") score -= 8;
+    if (isDongyao) score -= 10;
+  }
+  
+  return score;
 }
 
 /**
