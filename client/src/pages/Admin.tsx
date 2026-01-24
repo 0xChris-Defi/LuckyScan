@@ -5,6 +5,8 @@ import { AdminLayout } from "@/components/admin/AdminLayout";
 import AlgorithmConfig from "@/components/admin/AlgorithmConfig";
 import TelegramConfig from "@/components/admin/TelegramConfig";
 import AdminLogs from "@/components/admin/AdminLogs";
+import SiteConfig from "@/components/admin/SiteConfig";
+import Statistics from "@/components/admin/Statistics";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 /**
@@ -49,38 +51,14 @@ export default function Admin() {
   return (
     <AdminLayout>
       <Switch>
-        {/* 默认路由：数据统计（暂时显示占位符） */}
+        {/* 默认路由：数据统计 */}
         <Route path="/admin">
-          <Card>
-            <CardHeader>
-              <CardTitle>数据统计</CardTitle>
-              <CardDescription>
-                查看网站的关键数据指标和趋势
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-12 text-muted-foreground">
-                数据统计功能开发中...
-              </div>
-            </CardContent>
-          </Card>
+          <Statistics />
         </Route>
 
         {/* 数据统计 */}
         <Route path="/admin/statistics">
-          <Card>
-            <CardHeader>
-              <CardTitle>数据统计</CardTitle>
-              <CardDescription>
-                查看网站的关键数据指标和趋势
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-12 text-muted-foreground">
-                数据统计功能开发中...
-              </div>
-            </CardContent>
-          </Card>
+          <Statistics />
         </Route>
 
         {/* 算法参数配置 */}
@@ -108,9 +86,7 @@ export default function Admin() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="text-center py-12 text-muted-foreground">
-                网站配置功能开发中...
-              </div>
+              <SiteConfig />
             </CardContent>
           </Card>
         </Route>
