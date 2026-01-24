@@ -83,3 +83,9 @@
 - [x] 创建seed-site-config.mjs初始化脚本
 - [x] 运行脚本插入14条默认配置数据
 - [x] 验证数据加载成功
+
+## 更新社交媒体链接配置
+
+- [x] 更新Twitter/X链接为 https://x.com/luckyscan_ai
+- [x] 更新Telegram链接为 https://t.me/luckyscan_tg_bot
+- [x] 更新seed脚本中的默认URL

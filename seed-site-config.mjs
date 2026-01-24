@@ -42,13 +42,13 @@ const defaultConfigs = [
   },
   {
     configKey: "site.social_twitter",
-    configValue: "https://twitter.com/luckyscan",
+    configValue: "https://x.com/luckyscan_ai",
     configType: "url",
     description: "Twitter链接",
   },
   {
     configKey: "site.social_telegram",
-    configValue: "https://t.me/luckyscan",
+    configValue: "https://t.me/luckyscan_tg_bot",
     configType: "url",
     description: "Telegram链接",
   },
