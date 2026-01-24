@@ -32,6 +32,9 @@ export const siteRouter = router({
         "site.social_github",
         "site.social_medium",
         "site.social_youtube",
+        "site.footer_copyright",
+        "site.footer_beian",
+        "site.footer_beian_url",
       ];
 
       const configs = await Promise.all(

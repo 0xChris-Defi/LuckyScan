@@ -6,6 +6,7 @@ import AlgorithmConfig from "@/components/admin/AlgorithmConfig";
 import TelegramConfig from "@/components/admin/TelegramConfig";
 import AdminLogs from "@/components/admin/AdminLogs";
 import SiteConfig from "@/components/admin/SiteConfig";
+import FooterConfig from "@/components/admin/FooterConfig";
 import Statistics from "@/components/admin/Statistics";
 import QueryLogs from "@/components/admin/QueryLogs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -88,6 +89,21 @@ export default function Admin() {
             </CardHeader>
             <CardContent>
               <SiteConfig />
+            </CardContent>
+          </Card>
+        </Route>
+
+        {/* 页脚配置 */}
+        <Route path="/admin/footer-config">
+          <Card>
+            <CardHeader>
+              <CardTitle>页脚配置</CardTitle>
+              <CardDescription>
+                管理网站页脚的版权信息、备案号和友情链接
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <FooterConfig />
             </CardContent>
           </Card>
         </Route>

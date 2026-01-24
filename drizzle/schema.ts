@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, unique, index } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, unique, index, boolean } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -317,6 +317,31 @@ export const siteConfig = mysqlTable("site_config", {
 
 export type SiteConfig = typeof siteConfig.$inferSelect;
 export type InsertSiteConfig = typeof siteConfig.$inferInsert;
+
+/**
+ * 友情链接表
+ * 存储网站页脚的友情链接
+ */
+export const friendLinks = mysqlTable("friend_links", {
+  id: int("id").autoincrement().primaryKey(),
+  /** 链接名称 */
+  name: varchar("name", { length: 100 }).notNull(),
+  /** 链接URL */
+  url: varchar("url", { length: 500 }).notNull(),
+  /** 链接描述 */
+  description: varchar("description", { length: 255 }),
+  /** 显示顺序 */
+  sortOrder: int("sortOrder").default(0).notNull(),
+  /** 是否启用 */
+  isEnabled: boolean("isEnabled").default(true).notNull(),
+  /** 创建时间 */
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  /** 更新时间 */
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type FriendLink = typeof friendLinks.$inferSelect;
+export type InsertFriendLink = typeof friendLinks.$inferInsert;
 
 /**
  * 统计数据缓存表

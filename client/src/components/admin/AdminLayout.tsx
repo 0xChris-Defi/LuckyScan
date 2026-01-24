@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Menu, X, BarChart3, Settings, Bot, FileText, History, Globe } from "lucide-react";
+import { Menu, X, BarChart3, Settings, Bot, FileText, History, Globe, Layout } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -34,6 +34,12 @@ const menuItems: MenuItem[] = [
     label: "网站配置",
     icon: <Globe className="w-5 h-5" />,
     path: "/admin/site-config",
+  },
+  {
+    id: "footer-config",
+    label: "页脚配置",
+    icon: <Layout className="w-5 h-5" />,
+    path: "/admin/footer-config",
   },
   {
     id: "telegram",

@@ -13,6 +13,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 
 import MiniPriceChart from "@/components/MiniPriceChart";
 import BottomSocialBar from "@/components/BottomSocialBar";
+import Footer from "@/components/Footer";
 
 
 export default function Home() {
@@ -392,6 +393,9 @@ export default function Home() {
         onOpenChange={setLoginDialogOpen}
       />
     </div>
+    
+    {/* 页脚 */}
+    <Footer />
     </>
   );
 }
