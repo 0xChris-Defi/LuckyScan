@@ -20,7 +20,10 @@ export async function generateDivinationReport(
   contractAddress: string,
   chain: 'solana' | 'ethereum' = 'solana'
 ) {
-  // 1. 获取代币信息
+  // 统一转换为小写，避免大小写敏感问题
+  const normalizedCA = contractAddress.toLowerCase();
+  
+  // 1. 获取代币信息（使用原始地址查询API）
   const tokenInfo = await getTokenInfo(contractAddress);
   if (!tokenInfo) {
     throw new Error("无法获取代币信息，请检查合约地址是否正确");
@@ -52,9 +55,9 @@ export async function generateDivinationReport(
     return "大凶";
   }
 
-  // 6. 保存到占卜缓存
+  // 6. 保存到占卜缓存（使用小写地址）
   await createDivinationCache({
-    contractAddress,
+    contractAddress: normalizedCA,
     tokenSymbol: tokenInfo.symbol,
     tokenName: tokenInfo.name,
     liuyaoData: JSON.stringify({

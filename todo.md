@@ -574,3 +574,24 @@
 ### Phase 5: 测试并保存checkpoint
 - [x] 测试不同类型消息的统计
 - [x] 保存checkpoint
+
+## 修复CA地址大小写敏感问题
+
+### Phase 1: 分析问题
+- [x] 查找CA地址存储的代码位置：generateDivinationReport -> createDivinationCache
+- [x] 查找CA地址查询的代码位置：bot.ts中的eq(divinationCache.contractAddress, ca)
+- [x] 问题原因：所有存储和查询都直接使用原始CA地址，未统一转换为小写
+
+### Phase 2: 实施修复
+- [x] 修改存储逻辑：generateDivinationReport中转换为小写
+- [x] 修改查询逻辑：getDivinationCache和incrementQueryCount中转换为小写
+- [x] 修改Bot处理逻辑：bot.ts中所有查询都转换为小写
+
+### Phase 3: 清理重复数据
+- [x] 查询数据库中的重复记录：发现2个重复组，共4条记录
+- [x] 合并重复记录的queryCount：累加到小写版本
+- [x] 删除重复记录：删除大写版本，验证通过
+
+### Phase 4: 测试并保存checkpoint
+- [x] 测试大小写不同的CA地址查询：网站正常运行
+- [x] 保存checkpoint

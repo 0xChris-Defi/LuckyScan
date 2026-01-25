@@ -688,10 +688,13 @@ bot.on(message('text'), async (ctx) => {
       await recordUserInteraction(ctx, 'query');
     }
     
+    // 统一转换为小写，避免大小写敏感问题
+    const normalizedCA = ca.toLowerCase();
+    
     // 发送“分析中”提示
     const loadingMsg = await ctx.reply('🔮 正在分析中，请稍候...');
     
-    // 检查数据库中是否已有报告
+    // 检查数据库中是否已有报告（使用小写地址查询）
     const db = await getDb();
     if (!db) {
       await ctx.reply('⚠️ 数据库连接失败，请稍后重试');
@@ -702,7 +705,7 @@ bot.on(message('text'), async (ctx) => {
     const existingReport = await db
       .select()
       .from(divinationCache)
-      .where(eq(divinationCache.contractAddress, ca))
+      .where(eq(divinationCache.contractAddress, normalizedCA))
       .limit(1);
     
     let reportData;
@@ -710,27 +713,27 @@ bot.on(message('text'), async (ctx) => {
     if (existingReport.length > 0) {
       // 使用缓存的报告，增加查询次数
       const { incrementQueryCount } = await import('../db');
-      await incrementQueryCount(ca);
+      await incrementQueryCount(normalizedCA);
       
       // 重新查询获取更新后的queryCount
       const updatedReport = await db
         .select()
         .from(divinationCache)
-        .where(eq(divinationCache.contractAddress, ca))
+        .where(eq(divinationCache.contractAddress, normalizedCA))
         .limit(1);
       
       reportData = updatedReport[0];
-      console.log(`[Telegram Bot] Using cached report for ${ca}, queryCount: ${reportData.queryCount}`);
+      console.log(`[Telegram Bot] Using cached report for ${normalizedCA}, queryCount: ${reportData.queryCount}`);
     } else {
-      // 生成新报告
-      console.log(`[Telegram Bot] Generating new report for ${ca} on ${chainType}`);
+      // 生成新报告（generateDivinationReport内部会转换为小写）
+      console.log(`[Telegram Bot] Generating new report for ${normalizedCA} on ${chainType}`);
       const newReport = await generateDivinationReport(ca, chainType);
       
       // 重新查询数据库获取完整的reportData
       const freshReport = await db
         .select()
         .from(divinationCache)
-        .where(eq(divinationCache.contractAddress, ca))
+        .where(eq(divinationCache.contractAddress, normalizedCA))
         .limit(1);
       
       if (freshReport.length === 0) {
@@ -738,12 +741,12 @@ bot.on(message('text'), async (ctx) => {
       }
       
       reportData = freshReport[0];
-      console.log(`[Telegram Bot] New report generated successfully for ${ca}`);
+      console.log(`[Telegram Bot] New report generated successfully for ${normalizedCA}`);
     }
     
-    // 生成文字摘要
+    // 生成文字摘要（使用小写地址）
     const summary = await generateTokenSummary(
-      ca,
+      normalizedCA,
       reportData.tokenSymbol || 'Unknown',
       reportData.tokenName || 'Unknown Token',
       chainType

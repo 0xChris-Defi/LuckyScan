@@ -100,10 +100,13 @@ export async function getDivinationCache(contractAddress: string) {
   const db = await getDb();
   if (!db) return null;
   
+  // 统一转换为小写
+  const normalizedCA = contractAddress.toLowerCase();
+  
   const result = await db
     .select()
     .from(divinationCache)
-    .where(eq(divinationCache.contractAddress, contractAddress))
+    .where(eq(divinationCache.contractAddress, normalizedCA))
     .limit(1);
   
   return result.length > 0 ? result[0] : null;
@@ -122,10 +125,13 @@ export async function incrementQueryCount(contractAddress: string) {
   const db = await getDb();
   if (!db) return;
   
+  // 统一转换为小写
+  const normalizedCA = contractAddress.toLowerCase();
+  
   await db
     .update(divinationCache)
     .set({ queryCount: sql`${divinationCache.queryCount} + 1` })
-    .where(eq(divinationCache.contractAddress, contractAddress));
+    .where(eq(divinationCache.contractAddress, normalizedCA));
 }
 
 // 获取热门代币（按查询次数排序）
