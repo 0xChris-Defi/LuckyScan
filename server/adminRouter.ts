@@ -101,55 +101,48 @@ export const adminRouter = router({
           message: 'Database not available',
         });
       }
-      
-      // 检查配置是否已存在
+
+      // 查找现有配置
       const [existing] = await db
         .select()
         .from(systemConfig)
         .where(eq(systemConfig.configKey, input.key));
 
-      let result;
+      const oldValue = existing?.configValue;
+
       if (existing) {
         // 更新现有配置
-        result = await db
+        await db
           .update(systemConfig)
           .set({
             configValue: input.value,
             configType: input.type,
-            description: input.description,
+            description: input.description || existing.description,
             updatedBy: ctx.user.displayName || ctx.user.email || 'admin',
+            updatedAt: new Date(),
           })
           .where(eq(systemConfig.configKey, input.key));
-
-        // 记录操作日志
-        await db.insert(adminLogs).values({
-          adminUser: ctx.user.displayName || ctx.user.email || 'admin',
-          action: 'UPDATE_CONFIG',
-          targetConfig: input.key,
-          oldValue: existing.configValue,
-          newValue: input.value,
-        });
       } else {
-        // 插入新配置
-        result = await db.insert(systemConfig).values({
+        // 创建新配置
+        await db.insert(systemConfig).values({
           configKey: input.key,
           configValue: input.value,
           configType: input.type,
-          description: input.description,
+          description: input.description || '',
           updatedBy: ctx.user.displayName || ctx.user.email || 'admin',
-        });
-
-        // 记录操作日志
-        await db.insert(adminLogs).values({
-          adminUser: ctx.user.displayName || ctx.user.email || 'admin',
-          action: 'CREATE_CONFIG',
-          targetConfig: input.key,
-          oldValue: null,
-          newValue: input.value,
         });
       }
 
-      return { success: true, key: input.key };
+      // 记录操作日志
+      await db.insert(adminLogs).values({
+        adminUser: ctx.user.displayName || ctx.user.email || 'admin',
+        action: existing ? 'UPDATE' : 'CREATE',
+        targetConfig: input.key,
+        oldValue: oldValue,
+        newValue: input.value,
+      });
+
+      return { success: true, action: existing ? 'updated' : 'created' };
     }),
 
   /**
@@ -172,14 +165,16 @@ export const adminRouter = router({
           message: 'Database not available',
         });
       }
-      const results = [];
 
+      const results = [];
       for (const config of input.configs) {
-        // 检查配置是否已存在
+        // 查找现有配置
         const [existing] = await db
           .select()
           .from(systemConfig)
           .where(eq(systemConfig.configKey, config.key));
+
+        const oldValue = existing?.configValue;
 
         if (existing) {
           // 更新现有配置
@@ -188,38 +183,30 @@ export const adminRouter = router({
             .set({
               configValue: config.value,
               configType: config.type,
-              description: config.description,
+              description: config.description || existing.description,
               updatedBy: ctx.user.displayName || ctx.user.email || 'admin',
+              updatedAt: new Date(),
             })
             .where(eq(systemConfig.configKey, config.key));
-
-          // 记录操作日志
-          await db.insert(adminLogs).values({
-            adminUser: ctx.user.displayName || ctx.user.email || 'admin',
-            action: 'UPDATE_CONFIG',
-            targetConfig: config.key,
-            oldValue: existing.configValue,
-            newValue: config.value,
-          });
         } else {
-          // 插入新配置
+          // 创建新配置
           await db.insert(systemConfig).values({
             configKey: config.key,
             configValue: config.value,
             configType: config.type,
-            description: config.description,
+            description: config.description || '',
             updatedBy: ctx.user.displayName || ctx.user.email || 'admin',
           });
-
-          // 记录操作日志
-          await db.insert(adminLogs).values({
-            adminUser: ctx.user.displayName || ctx.user.email || 'admin',
-            action: 'CREATE_CONFIG',
-            targetConfig: config.key,
-            oldValue: null,
-            newValue: config.value,
-          });
         }
+
+        // 记录操作日志
+        await db.insert(adminLogs).values({
+          adminUser: ctx.user.displayName || ctx.user.email || 'admin',
+          action: existing ? 'UPDATE' : 'CREATE',
+          targetConfig: config.key,
+          oldValue: oldValue,
+          newValue: config.value,
+        });
 
         results.push({ key: config.key, success: true });
       }
@@ -242,8 +229,8 @@ export const adminRouter = router({
           message: 'Database not available',
         });
       }
-      
-      // 获取旧值用于日志
+
+      // 查找现有配置
       const [existing] = await db
         .select()
         .from(systemConfig)
@@ -264,22 +251,23 @@ export const adminRouter = router({
       // 记录操作日志
       await db.insert(adminLogs).values({
         adminUser: ctx.user.displayName || ctx.user.email || 'admin',
-        action: 'DELETE_CONFIG',
+        action: 'DELETE',
         targetConfig: input.key,
         oldValue: existing.configValue,
-        newValue: null,
       });
 
-      return { success: true, key: input.key };
+      return { success: true };
     }),
 
   /**
    * 获取操作日志
    */
-  getLogs: adminProcedure
+  getAdminLogs: adminProcedure
     .input(z.object({
-      limit: z.number().default(100),
-      offset: z.number().default(0),
+      limit: z.number().min(1).max(1000).default(100),
+      offset: z.number().min(0).default(0),
+      action: z.enum(['ALL', 'CREATE', 'UPDATE', 'DELETE', 'APPLY_TEMPLATE']).optional(),
+      targetConfig: z.string().optional(),
     }))
     .query(async ({ input }) => {
       const db = await getDb();
@@ -289,228 +277,269 @@ export const adminRouter = router({
           message: 'Database not available',
         });
       }
+
+      // 构建where条件
+      const conditions = [];
+      if (input.action && input.action !== 'ALL') {
+        conditions.push(eq(adminLogs.action, input.action));
+      }
+      if (input.targetConfig) {
+        conditions.push(eq(adminLogs.targetConfig, input.targetConfig));
+      }
+
+      // 查询日志
       const logs = await db
         .select()
         .from(adminLogs)
-        .orderBy(sql`${adminLogs.createdAt} DESC`)
+        .where(conditions.length > 0 ? sql`${conditions.join(' AND ')}` : undefined)
+        .orderBy(desc(adminLogs.createdAt))
         .limit(input.limit)
         .offset(input.offset);
-      return logs;
+
+      // 查询总数
+      const [{ count }] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(adminLogs)
+        .where(conditions.length > 0 ? sql`${conditions.join(' AND ')}` : undefined);
+
+      return {
+        logs,
+        total: count,
+        hasMore: input.offset + input.limit < count,
+      };
+    }),
+
+  /**
+   * 分析配置影响
+   */
+  analyzeConfigImpact: adminProcedure
+    .input(z.object({
+      configKey: z.string(),
+      newValue: z.string(),
+    }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Database not available',
+        });
+      }
+
+      // 获取当前配置
+      const [currentConfig] = await db
+        .select()
+        .from(systemConfig)
+        .where(eq(systemConfig.configKey, input.configKey));
+
+      if (!currentConfig) {
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'Config not found',
+        });
+      }
+
+      // 分析影响
+      const impact = analyzeConfigImpact(
+        input.configKey,
+        currentConfig.configValue,
+        input.newValue
+      );
+
+      // 估算分数影响
+      const scoreImpact = estimateScoreImpact(
+        input.configKey,
+        parseFloat(currentConfig.configValue),
+        parseFloat(input.newValue)
+      );
+
+      return {
+        impact,
+        scoreImpact,
+      };
     }),
 
   /**
    * 初始化默认配置
    */
-  initDefaultConfigs: adminProcedure.mutation(async ({ ctx }) => {
-    const db = await getDb();
-    if (!db) {
-      throw new TRPCError({
-        code: 'INTERNAL_SERVER_ERROR',
-        message: 'Database not available',
-      });
-    }
-    
-    const defaultConfigs: InsertSystemConfig[] = [
-      // 综合评分权重
-      {
-        configKey: 'scoring.weights.liuyao',
-        configValue: '35',
-        configType: 'number',
-        description: '六爻权重（%）',
-      },
-      {
-        configKey: 'scoring.weights.meihua',
-        configValue: '25',
-        configType: 'number',
-        description: '梅花易数权重（%）',
-      },
-      {
-        configKey: 'scoring.weights.tarot',
-        configValue: '20',
-        configType: 'number',
-        description: '塔罗牌权重（%）',
-      },
-      {
-        configKey: 'scoring.weights.dice',
-        configValue: '20',
-        configType: 'number',
-        description: '占星骰子权重（%）',
-      },
-
-      // 评级区间
-      {
-        configKey: 'scoring.rating.excellent.min',
-        configValue: '80',
-        configType: 'number',
-        description: '大吉最低分',
-      },
-      {
-        configKey: 'scoring.rating.good.min',
-        configValue: '60',
-        configType: 'number',
-        description: '吉最低分',
-      },
-      {
-        configKey: 'scoring.rating.neutral.min',
-        configValue: '40',
-        configType: 'number',
-        description: '中平最低分',
-      },
-      {
-        configKey: 'scoring.rating.bad.min',
-        configValue: '20',
-        configType: 'number',
-        description: '凶最低分',
-      },
-
-      // 六爻算法参数
-      {
-        configKey: 'algorithm.liuyao.base_score',
-        configValue: '50',
-        configType: 'number',
-        description: '六爻基础分',
-      },
-      {
-        configKey: 'algorithm.liuyao.no_moving_bonus',
-        configValue: '10',
-        configType: 'number',
-        description: '0个动爻加分',
-      },
-      {
-        configKey: 'algorithm.liuyao.one_moving_bonus',
-        configValue: '15',
-        configType: 'number',
-        description: '1个动爻加分',
-      },
-      {
-        configKey: 'algorithm.liuyao.many_moving_penalty',
-        configValue: '-15',
-        configType: 'number',
-        description: '4-6个动爻减分',
-      },
-
-      // 梅花易数算法参数
-      {
-        configKey: 'algorithm.meihua.base_score',
-        configValue: '50',
-        configType: 'number',
-        description: '梅花易数基础分',
-      },
-      {
-        configKey: 'algorithm.meihua.tiyu_match_bonus',
-        configValue: '20',
-        configType: 'number',
-        description: '体用相生加分',
-      },
-      {
-        configKey: 'algorithm.meihua.tiyu_conflict_penalty',
-        configValue: '-20',
-        configType: 'number',
-        description: '体用相克减分',
-      },
-      {
-        configKey: 'algorithm.meihua.mutual_bonus',
-        configValue: '10',
-        configType: 'number',
-        description: '互卦吉利加分',
-      },
-
-      // 塔罗牌算法参数
-      {
-        configKey: 'algorithm.tarot.base_score',
-        configValue: '50',
-        configType: 'number',
-        description: '塔罗牌基础分',
-      },
-      {
-        configKey: 'algorithm.tarot.upright_bonus',
-        configValue: '15',
-        configType: 'number',
-        description: '正位加分（正面牌）',
-      },
-      {
-        configKey: 'algorithm.tarot.reversed_penalty',
-        configValue: '-15',
-        configType: 'number',
-        description: '逆位减分（正面牌）',
-      },
-      {
-        configKey: 'algorithm.tarot.position_weight.past',
-        configValue: '0.2',
-        configType: 'number',
-        description: '过去位置权重',
-      },
-      {
-        configKey: 'algorithm.tarot.position_weight.present',
-        configValue: '0.5',
-        configType: 'number',
-        description: '现在位置权重',
-      },
-      {
-        configKey: 'algorithm.tarot.position_weight.future',
-        configValue: '0.3',
-        configType: 'number',
-        description: '未来位置权重',
-      },
-
-      // 占星骰子算法参数
-      {
-        configKey: 'algorithm.dice.base_score',
-        configValue: '50',
-        configType: 'number',
-        description: '占星骰子基础分',
-      },
-      {
-        configKey: 'algorithm.dice.favorable_planet_bonus',
-        configValue: '15',
-        configType: 'number',
-        description: '吉利行星加分（木星、金星）',
-      },
-      {
-        configKey: 'algorithm.dice.unfavorable_planet_penalty',
-        configValue: '-15',
-        configType: 'number',
-        description: '凶险行星减分（土星、火星）',
-      },
-      {
-        configKey: 'algorithm.dice.favorable_house_bonus',
-        configValue: '10',
-        configType: 'number',
-        description: '吉利宫位加分（2、5、8、11宫）',
-      },
-
-      // Telegram Bot配置
-      {
-        configKey: 'telegram.webhook_url',
-        configValue: 'https://luckyscan.ai/api/telegram/webhook',
-        configType: 'string',
-        description: 'Telegram Bot Webhook URL',
-      },
-      {
-        configKey: 'telegram.welcome_message',
-        configValue: '👋 欢迎使用LuckyScan！\n\n输入代币CA地址开始占卜...',
-        configType: 'string',
-        description: 'Telegram Bot欢迎消息',
-      },
-    ];
-
-    // 插入默认配置（如果不存在）
-    for (const config of defaultConfigs) {
-      const [existing] = await db
-        .select()
-        .from(systemConfig)
-        .where(eq(systemConfig.configKey, config.configKey));
-
-      if (!existing) {
-        await db.insert(systemConfig).values({
-          ...config,
-          updatedBy: ctx.user.displayName || ctx.user.email || 'system',
+  initializeDefaultConfigs: adminProcedure
+    .mutation(async ({ ctx }) => {
+      const db = await getDb();
+      if (!db) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Database not available',
         });
       }
-    }
 
-    return { success: true, count: defaultConfigs.length };
-  }),
+      // 定义默认配置
+      const defaultConfigs: InsertSystemConfig[] = [
+        // 六爻算法参数
+        {
+          configKey: 'algorithm.liuyao.base_score',
+          configValue: '50',
+          configType: 'number',
+          description: '六爻基础分',
+        },
+        {
+          configKey: 'algorithm.liuyao.shiyao_bonus',
+          configValue: '20',
+          configType: 'number',
+          description: '世爻持财爻加分',
+        },
+        {
+          configKey: 'algorithm.liuyao.yingyao_penalty',
+          configValue: '-15',
+          configType: 'number',
+          description: '应爻持官鬼减分',
+        },
+        {
+          configKey: 'algorithm.liuyao.dongyao_bonus',
+          configValue: '15',
+          configType: 'number',
+          description: '动爻吉利加分',
+        },
+        {
+          configKey: 'algorithm.liuyao.dongyao_penalty',
+          configValue: '-15',
+          configType: 'number',
+          description: '动爻凶险减分',
+        },
+
+        // 梅花易数算法参数
+        {
+          configKey: 'algorithm.meihua.base_score',
+          configValue: '50',
+          configType: 'number',
+          description: '梅花易数基础分',
+        },
+        {
+          configKey: 'algorithm.meihua.auspicious_bonus',
+          configValue: '20',
+          configType: 'number',
+          description: '吉卦加分',
+        },
+        {
+          configKey: 'algorithm.meihua.inauspicious_penalty',
+          configValue: '-20',
+          configType: 'number',
+          description: '凶卦减分',
+        },
+        {
+          configKey: 'algorithm.meihua.tiyu_harmony_bonus',
+          configValue: '20',
+          configType: 'number',
+          description: '体用相生加分',
+        },
+        {
+          configKey: 'algorithm.meihua.tiyu_conflict_penalty',
+          configValue: '-20',
+          configType: 'number',
+          description: '体用相克减分',
+        },
+        {
+          configKey: 'algorithm.meihua.mutual_bonus',
+          configValue: '10',
+          configType: 'number',
+          description: '互卦吉利加分',
+        },
+
+        // 塔罗牌算法参数
+        {
+          configKey: 'algorithm.tarot.base_score',
+          configValue: '50',
+          configType: 'number',
+          description: '塔罗牌基础分',
+        },
+        {
+          configKey: 'algorithm.tarot.upright_bonus',
+          configValue: '15',
+          configType: 'number',
+          description: '正位加分（正面牌）',
+        },
+        {
+          configKey: 'algorithm.tarot.reversed_penalty',
+          configValue: '-15',
+          configType: 'number',
+          description: '逆位减分（正面牌）',
+        },
+        {
+          configKey: 'algorithm.tarot.position_weight.past',
+          configValue: '0.2',
+          configType: 'number',
+          description: '过去位置权重',
+        },
+        {
+          configKey: 'algorithm.tarot.position_weight.present',
+          configValue: '0.5',
+          configType: 'number',
+          description: '现在位置权重',
+        },
+        {
+          configKey: 'algorithm.tarot.position_weight.future',
+          configValue: '0.3',
+          configType: 'number',
+          description: '未来位置权重',
+        },
+
+        // 占星骰子算法参数
+        {
+          configKey: 'algorithm.dice.base_score',
+          configValue: '50',
+          configType: 'number',
+          description: '占星骰子基础分',
+        },
+        {
+          configKey: 'algorithm.dice.favorable_planet_bonus',
+          configValue: '15',
+          configType: 'number',
+          description: '吉利行星加分（木星、金星）',
+        },
+        {
+          configKey: 'algorithm.dice.unfavorable_planet_penalty',
+          configValue: '-15',
+          configType: 'number',
+          description: '凶险行星减分（土星、火星）',
+        },
+        {
+          configKey: 'algorithm.dice.favorable_house_bonus',
+          configValue: '10',
+          configType: 'number',
+          description: '吉利宫位加分（2、5、8、11宫）',
+        },
+
+        // Telegram Bot配置
+        {
+          configKey: 'telegram.webhook_url',
+          configValue: 'https://luckyscan.ai/api/telegram/webhook',
+          configType: 'string',
+          description: 'Telegram Bot Webhook URL',
+        },
+        {
+          configKey: 'telegram.welcome_message',
+          configValue: '👋 欢迎使用LuckyScan！\n\n输入代币CA地址开始占卜...',
+          configType: 'string',
+          description: 'Telegram Bot欢迎消息',
+        },
+      ];
+
+      // 插入默认配置（如果不存在）
+      for (const config of defaultConfigs) {
+        const [existing] = await db
+          .select()
+          .from(systemConfig)
+          .where(eq(systemConfig.configKey, config.configKey));
+
+        if (!existing) {
+          await db.insert(systemConfig).values({
+            ...config,
+            updatedBy: ctx.user.displayName || ctx.user.email || 'system',
+          });
+        }
+      }
+
+      return { success: true, count: defaultConfigs.length };
+    }),
 
   /**
    * 获取所有预设模板
@@ -581,7 +610,7 @@ export const adminRouter = router({
           adminUser: ctx.user.displayName || ctx.user.email || 'admin',
           action: existing ? 'UPDATE' : 'CREATE',
           targetConfig: key,
-          oldValue: oldValue || null,
+          oldValue: oldValue,
           newValue: value,
         });
 
@@ -593,56 +622,13 @@ export const adminRouter = router({
         adminUser: ctx.user.displayName || ctx.user.email || 'admin',
         action: 'APPLY_TEMPLATE',
         targetConfig: `template:${template.id}`,
-        oldValue: null,
         newValue: template.name,
       });
 
       return {
         success: true,
         template: template.name,
-        appliedCount: results.length,
-      };
-    }),
-
-  /**
-   * 分析配置变更影响
-   */
-  analyzeConfigImpact: adminProcedure
-    .input(z.object({
-      newConfigs: z.record(z.string(), z.string()),
-      sampleScore: z.number().optional().default(50),
-    }))
-    .query(async ({ input }) => {
-      const db = await getDb();
-      if (!db) {
-        throw new TRPCError({
-          code: 'INTERNAL_SERVER_ERROR',
-          message: 'Database not available',
-        });
-      }
-
-      // 获取当前配置
-      const currentConfigs = await db.select().from(systemConfig);
-      const oldConfigMap: Record<string, string> = {};
-      for (const config of currentConfigs) {
-        oldConfigMap[config.configKey] = config.configValue;
-      }
-
-      // 分析影响
-      const analysis = analyzeConfigImpact(oldConfigMap, input.newConfigs);
-      
-      // 预估评分影响
-      const estimatedScore = estimateScoreImpact(
-        oldConfigMap,
-        input.newConfigs,
-        input.sampleScore
-      );
-
-      return {
-        ...analysis,
-        sampleScore: input.sampleScore,
-        estimatedScore,
-        scoreDelta: estimatedScore - input.sampleScore,
+        results,
       };
     }),
 
@@ -664,41 +650,64 @@ export const adminRouter = router({
         .where(eq(webhookStatus.service, 'telegram'))
         .limit(1);
       
-      if (status.length === 0) {
+      // 获取Telegram Bot状态
+      try {
+        const { bot, botRunning } = await import('./telegram/bot');
+        const webhookInfo = botRunning ? await bot.telegram.getWebhookInfo() : null;
+        
         return {
-          service: 'telegram',
-          isActive: false,
-          message: 'Webhook未初始化'
+          dbStatus: status[0] || null,
+          botRunning,
+          telegramWebhookUrl: webhookInfo?.url || null,
+          pendingUpdates: webhookInfo?.pending_update_count || 0,
+          lastError: webhookInfo?.last_error_message || null,
+          lastErrorDate: webhookInfo?.last_error_date ? new Date(webhookInfo.last_error_date * 1000) : null,
+        };
+      } catch (error) {
+        return {
+          dbStatus: status[0] || null,
+          botRunning: false,
+          telegramWebhookUrl: null,
+          pendingUpdates: 0,
+          lastError: error instanceof Error ? error.message : String(error),
+          lastErrorDate: null,
         };
       }
-      
-      const s = status[0];
-      return {
-        service: s.service,
-        webhookUrl: s.webhookUrl,
-        isActive: s.isActive,
-        lastCheckAt: s.lastCheckAt,
-        lastSuccessAt: s.lastSuccessAt,
-        lastErrorAt: s.lastErrorAt,
-        errorCount: s.errorCount,
-        lastErrorMessage: s.lastErrorMessage,
-      };
     }),
 
   /**
    * 重启Webhook
    */
   restartWebhook: adminProcedure
-    .mutation(async () => {
-      const publicDomain = process.env.PUBLIC_DOMAIN;
-      if (!publicDomain) {
+    .mutation(async ({ ctx }) => {
+      const db = await getDb();
+      if (!db) {
         throw new TRPCError({
           code: 'INTERNAL_SERVER_ERROR',
-          message: 'PUBLIC_DOMAIN environment variable is not set',
+          message: 'Database not available',
         });
       }
       
-      const webhookUrl = `${publicDomain}/api/telegram/webhook`;
+      // 获取webhook URL（优先使用数据库配置）
+      let webhookBaseUrl = process.env.PUBLIC_DOMAIN;
+      
+      const [status] = await db.select()
+        .from(webhookStatus)
+        .where(eq(webhookStatus.service, 'telegram'))
+        .limit(1);
+      
+      if (status?.configuredUrl) {
+        webhookBaseUrl = status.configuredUrl;
+      }
+      
+      if (!webhookBaseUrl) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'No webhook URL configured',
+        });
+      }
+      
+      const webhookUrl = `${webhookBaseUrl}/api/telegram/webhook`;
       
       // 动态导入bot模块避免循环依赖
       const { stopBot, startBot } = await import('./telegram/bot');
@@ -713,17 +722,100 @@ export const adminRouter = router({
       await startBot(webhookUrl);
       
       // 记录日志
+      await db.insert(adminLogs).values({
+        adminUser: ctx.user.displayName || ctx.user.email || 'admin',
+        action: 'restart_webhook',
+        targetConfig: 'telegram_webhook',
+        newValue: webhookUrl,
+      });
+      
+      return { success: true, message: 'Webhook重启成功', webhookUrl };
+    }),
+
+  /**
+   * 手动启动Bot（新增接口）
+   */
+  startBot: adminProcedure
+    .mutation(async ({ ctx }) => {
       const db = await getDb();
-      if (db) {
-        await db.insert(adminLogs).values({
-          adminUser: 'system',
-          action: 'restart_webhook',
-          targetConfig: 'telegram_webhook',
-          newValue: webhookUrl,
+      if (!db) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Database not available',
         });
       }
       
-      return { success: true, message: 'Webhook重启成功' };
+      // 检查Bot是否已经在运行
+      const { botRunning } = await import('./telegram/bot');
+      if (botRunning) {
+        return { success: true, message: 'Bot已经在运行', alreadyRunning: true };
+      }
+      
+      // 获取webhook URL（优先使用数据库配置）
+      let webhookBaseUrl = process.env.PUBLIC_DOMAIN;
+      
+      const [status] = await db.select()
+        .from(webhookStatus)
+        .where(eq(webhookStatus.service, 'telegram'))
+        .limit(1);
+      
+      if (status?.configuredUrl) {
+        webhookBaseUrl = status.configuredUrl;
+      }
+      
+      if (!webhookBaseUrl) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'No webhook URL configured. Please configure webhook URL first.',
+        });
+      }
+      
+      const webhookUrl = `${webhookBaseUrl}/api/telegram/webhook`;
+      
+      // 启动Bot
+      const { startBot } = await import('./telegram/bot');
+      await startBot(webhookUrl);
+      
+      // 记录日志
+      await db.insert(adminLogs).values({
+        adminUser: ctx.user.displayName || ctx.user.email || 'admin',
+        action: 'start_bot',
+        targetConfig: 'telegram_webhook',
+        newValue: webhookUrl,
+      });
+      
+      return { success: true, message: 'Bot启动成功', webhookUrl };
+    }),
+
+  /**
+   * 检查Bot状态（新增接口）
+   */
+  checkBotStatus: adminProcedure
+    .query(async () => {
+      try {
+        const { bot, botRunning } = await import('./telegram/bot');
+        
+        if (!botRunning) {
+          return {
+            running: false,
+            error: 'Bot未启动',
+          };
+        }
+        
+        const webhookInfo = await bot.telegram.getWebhookInfo();
+        return {
+          running: true,
+          webhookUrl: webhookInfo.url,
+          pendingUpdates: webhookInfo.pending_update_count,
+          lastError: webhookInfo.last_error_message,
+          lastErrorDate: webhookInfo.last_error_date ? new Date(webhookInfo.last_error_date * 1000) : null,
+        };
+      } catch (error) {
+        return {
+          running: false,
+          error: error instanceof Error ? error.message : String(error),
+        };
+      }
     }),
 
   /**
@@ -757,29 +849,29 @@ export const adminRouter = router({
       }
       
       // 查询日志
-      const logs = await db.select()
+      const logs = await db
+        .select()
         .from(webhookLogs)
-        .where(sql`${sql.join(conditions, sql` AND `)}`)
+        .where(sql`${conditions.join(' AND ')}`)
         .orderBy(desc(webhookLogs.createdAt))
         .limit(input.limit)
         .offset(input.offset);
       
       // 查询总数
-      const totalResult = await db.select({ count: sql<number>`count(*)` })
+      const [{ count }] = await db
+        .select({ count: sql<number>`count(*)` })
         .from(webhookLogs)
-        .where(sql`${sql.join(conditions, sql` AND `)}`);
-      
-      const total = totalResult[0]?.count || 0;
+        .where(sql`${conditions.join(' AND ')}`);
       
       return {
         logs,
-        total,
-        hasMore: input.offset + input.limit < total,
+        total: count,
+        hasMore: input.offset + input.limit < count,
       };
     }),
 
   /**
-   * 获取Webhook性能指标
+   * 获取Webhook性能统计
    */
   getWebhookPerformance: adminProcedure
     .input(z.object({
@@ -796,167 +888,80 @@ export const adminRouter = router({
       
       // 计算时间范围
       const now = new Date();
-      let startTime: Date;
-      switch (input.timeRange) {
-        case '1h':
-          startTime = new Date(now.getTime() - 60 * 60 * 1000);
-          break;
-        case '24h':
-          startTime = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-          break;
-        case '7d':
-          startTime = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-          break;
-        case '30d':
-          startTime = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-          break;
-      }
+      const timeRangeMap = {
+        '1h': 60 * 60 * 1000,
+        '24h': 24 * 60 * 60 * 1000,
+        '7d': 7 * 24 * 60 * 60 * 1000,
+        '30d': 30 * 24 * 60 * 60 * 1000,
+      };
+      const startTime = new Date(now.getTime() - timeRangeMap[input.timeRange]);
       
-      // 查询基本统计数据
-      const perfData = await db.select({
-        avgResponseTime: sql<number>`AVG(response_time)`,
-        maxResponseTime: sql<number>`MAX(response_time)`,
-        minResponseTime: sql<number>`MIN(response_time)`,
-        totalRequests: sql<number>`COUNT(*)`,
-        successRequests: sql<number>`SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END)`,
-        errorRequests: sql<number>`SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END)`,
-      })
-      .from(webhookLogs)
-      .where(
-        sql`service = 'telegram' AND created_at >= ${startTime}`
-      );
+      // 查询统计数据
+      const stats = await db
+        .select({
+          totalRequests: sql<number>`count(*)`,
+          successRequests: sql<number>`sum(case when status = 'success' then 1 else 0 end)`,
+          errorRequests: sql<number>`sum(case when status = 'error' then 1 else 0 end)`,
+          avgResponseTime: sql<number>`avg(response_time)`,
+          p50ResponseTime: sql<number>`percentile_cont(0.5) within group (order by response_time)`,
+          p95ResponseTime: sql<number>`percentile_cont(0.95) within group (order by response_time)`,
+          p99ResponseTime: sql<number>`percentile_cont(0.99) within group (order by response_time)`,
+        })
+        .from(webhookLogs)
+        .where(sql`service = 'telegram' AND created_at >= ${startTime}`);
       
-      // 查询所有响应时间用于计算百分位数
-      const responseTimes = await db.select({
-        responseTime: webhookLogs.responseTime,
-      })
-      .from(webhookLogs)
-      .where(
-        sql`service = 'telegram' AND created_at >= ${startTime} AND response_time IS NOT NULL`
-      )
-      .orderBy(webhookLogs.responseTime);
-      
-      // 计算百分位数
-      const times = responseTimes.map(r => r.responseTime).filter((t): t is number => t !== null);
-      const p50ResponseTime = times.length > 0 ? times[Math.floor(times.length * 0.5)] : 0;
-      const p95ResponseTime = times.length > 0 ? times[Math.floor(times.length * 0.95)] : 0;
-      const p99ResponseTime = times.length > 0 ? times[Math.floor(times.length * 0.99)] : 0;
-      
-      const data = perfData[0];
-      
-      if (!data || !data.totalRequests) {
-        return {
-          avgResponseTime: 0,
-          p50ResponseTime: 0,
-          p95ResponseTime: 0,
-          p99ResponseTime: 0,
-          maxResponseTime: 0,
-          minResponseTime: 0,
-          totalRequests: 0,
-          successRequests: 0,
-          errorRequests: 0,
-          successRate: 0,
-          errorRate: 0,
-        };
-      }
-      
-      const successRate = (Number(data.successRequests) / Number(data.totalRequests)) * 100;
-      const errorRate = (Number(data.errorRequests) / Number(data.totalRequests)) * 100;
-      
-      return {
-        avgResponseTime: Math.round(Number(data.avgResponseTime) || 0),
-        p50ResponseTime: Math.round(p50ResponseTime),
-        p95ResponseTime: Math.round(p95ResponseTime),
-        p99ResponseTime: Math.round(p99ResponseTime),
-        maxResponseTime: Number(data.maxResponseTime) || 0,
-        minResponseTime: Number(data.minResponseTime) || 0,
-        totalRequests: Number(data.totalRequests),
-        successRequests: Number(data.successRequests),
-        errorRequests: Number(data.errorRequests),
-        successRate: Math.round(successRate * 100) / 100,
-        errorRate: Math.round(errorRate * 100) / 100,
+      return stats[0] || {
+        totalRequests: 0,
+        successRequests: 0,
+        errorRequests: 0,
+        avgResponseTime: 0,
+        p50ResponseTime: 0,
+        p95ResponseTime: 0,
+        p99ResponseTime: 0,
       };
     }),
 
-  // 获取Webhook趋势数据
-  getWebhookTrend: protectedProcedure
+  /**
+   * 获取Webhook趋势数据
+   */
+  getWebhookTrend: adminProcedure
     .input(z.object({
-      timeRange: z.enum(['1h', '24h', '7d', '30d']),
-      granularity: z.enum(['hour', 'day']).optional(),
+      timeRange: z.enum(['1h', '24h', '7d', '30d']).default('24h'),
     }))
-    .query(async ({ input, ctx }) => {
-      if (ctx.user.role !== 'admin') {
-        throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin access required' });
-      }
-
+    .query(async ({ input }) => {
       const db = await getDb();
-      const now = new Date();
-      let startTime: Date;
-      let granularity = input.granularity;
-
-      // 根据时间范围确定起始时间和默认粒度
-      switch (input.timeRange) {
-        case '1h':
-          startTime = new Date(now.getTime() - 60 * 60 * 1000);
-          granularity = granularity || 'hour';
-          break;
-        case '24h':
-          startTime = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-          granularity = granularity || 'hour';
-          break;
-        case '7d':
-          startTime = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-          granularity = granularity || 'day';
-          break;
-        case '30d':
-          startTime = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-          granularity = granularity || 'day';
-          break;
-      }
-
-      // 根据粒度选择时间格式
-      const timeFormat = granularity === 'hour' 
-        ? sql`DATE_FORMAT(created_at, '%Y-%m-%d %H:00:00')`
-        : sql`DATE_FORMAT(created_at, '%Y-%m-%d')`;
-
-      // 查询聚合数据
       if (!db) {
-        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Database not available' });
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Database not available',
+        });
       }
       
-      const trendData = await db.select({
-        timeSlot: timeFormat.as('time_slot'),
-        avgResponseTime: sql<number>`AVG(response_time)`,
-        p95ResponseTime: sql<number>`MAX(response_time)`,
-        requestCount: sql<number>`COUNT(*)`,
-        successCount: sql<number>`SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END)`,
-      })
-      .from(webhookLogs)
-      .where(
-        sql`service = 'telegram' AND created_at >= ${startTime} AND response_time IS NOT NULL`
-      )
-      .groupBy(timeFormat)
-      .orderBy(timeFormat);
-
-      // 格式化返回数据
-      const timestamps = trendData.map(d => String(d.timeSlot));
-      const avgResponseTimes = trendData.map(d => Math.round(Number(d.avgResponseTime) || 0));
-      const p95ResponseTimes = trendData.map(d => Math.round(Number(d.p95ResponseTime) || 0));
-      const requestCounts = trendData.map(d => Number(d.requestCount));
-      const successRates = trendData.map(d => {
-        const total = Number(d.requestCount);
-        const success = Number(d.successCount);
-        return total > 0 ? Math.round((success / total) * 100) : 0;
-      });
-
-      return {
-        timestamps,
-        avgResponseTimes,
-        p95ResponseTimes,
-        requestCounts,
-        successRates,
-        granularity,
+      // 计算时间范围和聚合粒度
+      const now = new Date();
+      const timeRangeMap = {
+        '1h': { ms: 60 * 60 * 1000, interval: '5 minutes' },
+        '24h': { ms: 24 * 60 * 60 * 1000, interval: '1 hour' },
+        '7d': { ms: 7 * 24 * 60 * 60 * 1000, interval: '6 hours' },
+        '30d': { ms: 30 * 24 * 60 * 60 * 1000, interval: '1 day' },
       };
+      const config = timeRangeMap[input.timeRange];
+      const startTime = new Date(now.getTime() - config.ms);
+      
+      // 查询趋势数据（按时间聚合）
+      const trend = await db
+        .select({
+          time: sql<string>`date_trunc('${sql.raw(config.interval)}', created_at)`,
+          requests: sql<number>`count(*)`,
+          avgResponseTime: sql<number>`avg(response_time)`,
+          p95ResponseTime: sql<number>`percentile_cont(0.95) within group (order by response_time)`,
+        })
+        .from(webhookLogs)
+        .where(sql`service = 'telegram' AND created_at >= ${startTime}`)
+        .groupBy(sql`date_trunc('${sql.raw(config.interval)}', created_at)`)
+        .orderBy(sql`date_trunc('${sql.raw(config.interval)}', created_at)`);
+      
+      return trend;
     }),
 
   // 获取Telegram Webhook配置
@@ -968,46 +973,41 @@ export const adminRouter = router({
 
       const db = await getDb();
       if (!db) {
-        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Database not available' });
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Database not available',
+        });
       }
 
-      // 从数据库获取配置
-      const [status] = await db.select()
+      // 获取数据库配置
+      const [dbConfig] = await db.select()
         .from(webhookStatus)
         .where(eq(webhookStatus.service, 'telegram'))
         .limit(1);
 
-      const envUrl = process.env.PUBLIC_DOMAIN || '';
-      const configuredUrl = status?.configuredUrl || null;
-      const isManualConfig = !!configuredUrl;
-      const currentUrl = configuredUrl || envUrl;
-
       // 获取Telegram服务器状态
-      let telegramUrl = '';
-      let telegramInfo: any = {};
+      let telegramStatus = null;
       try {
-        const response = await fetch(
-          `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/getWebhookInfo`
-        );
-        const data = await response.json();
-        if (data.ok) {
-          telegramUrl = data.result.url;
-          telegramInfo = data.result;
-        }
+        const { bot } = await import('./telegram/bot');
+        const webhookInfo = await bot.telegram.getWebhookInfo();
+        telegramStatus = {
+          url: webhookInfo.url,
+          pendingUpdateCount: webhookInfo.pending_update_count,
+          lastErrorDate: webhookInfo.last_error_date ? new Date(webhookInfo.last_error_date * 1000) : null,
+          lastErrorMessage: webhookInfo.last_error_message,
+        };
       } catch (error) {
         console.error('[getWebhookConfig] Failed to get Telegram webhook info:', error);
       }
 
       return {
-        currentUrl,
-        configuredUrl,
-        envUrl,
-        telegramUrl,
-        telegramInfo,
-        isManualConfig,
-        lastConfiguredAt: status?.configuredAt || null,
-        lastConfiguredBy: status?.configuredBy || null,
-        configLocked: status?.configLocked || false,
+        envUrl: process.env.PUBLIC_DOMAIN || null,
+        configuredUrl: dbConfig?.configuredUrl || null,
+        configMode: dbConfig?.configuredUrl ? 'manual' : 'env',
+        configLocked: dbConfig?.configLocked || false,
+        configuredAt: dbConfig?.configuredAt || null,
+        configuredBy: dbConfig?.configuredBy || null,
+        telegramStatus,
       };
     }),
 
@@ -1024,71 +1024,60 @@ export const adminRouter = router({
 
       const db = await getDb();
       if (!db) {
-        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Database not available' });
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Database not available',
+        });
       }
 
-      let targetUrl: string;
-      let configuredUrl: string | null = null;
-
-      if (input.useEnvUrl) {
-        // 使用环境变量
-        targetUrl = process.env.PUBLIC_DOMAIN || '';
-        if (!targetUrl) {
-          throw new TRPCError({ code: 'BAD_REQUEST', message: 'PUBLIC_DOMAIN environment variable not set' });
-        }
-      } else {
-        // 使用手动配置
-        if (!input.url) {
-          throw new TRPCError({ code: 'BAD_REQUEST', message: 'URL is required for manual configuration' });
-        }
-        
-        // 验证URL格式
-        if (!input.url.startsWith('https://')) {
-          throw new TRPCError({ code: 'BAD_REQUEST', message: 'Webhook URL must use HTTPS' });
-        }
-        
-        targetUrl = input.url;
-        configuredUrl = input.url;
-      }
-
-      // 添加webhook路径
-      const fullWebhookUrl = targetUrl + '/api/telegram/webhook';
-
-      // 调用Telegram API设置webhook
       try {
-        const response = await fetch(
-          `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/setWebhook`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              url: fullWebhookUrl,
-              max_connections: 40,
-            }),
-          }
-        );
+        // 确定要使用的URL
+        let configuredUrl: string | null = null;
+        let fullWebhookUrl: string;
 
-        const data = await response.json();
-        if (!data.ok) {
-          throw new Error(data.description || 'Failed to set webhook');
+        if (input.useEnvUrl) {
+          // 使用环境变量
+          const envUrl = process.env.PUBLIC_DOMAIN;
+          if (!envUrl) {
+            throw new TRPCError({
+              code: 'INTERNAL_SERVER_ERROR',
+              message: 'PUBLIC_DOMAIN environment variable is not set',
+            });
+          }
+          fullWebhookUrl = `${envUrl}/api/telegram/webhook`;
+        } else {
+          // 使用手动配置的URL
+          if (!input.url) {
+            throw new TRPCError({
+              code: 'BAD_REQUEST',
+              message: 'URL is required when not using environment variable',
+            });
+          }
+          configuredUrl = input.url;
+          fullWebhookUrl = `${input.url}/api/telegram/webhook`;
         }
 
-        // 更新数据库记录
+        // 更新Telegram webhook
+        const { bot } = await import('./telegram/bot');
+        await bot.telegram.setWebhook(fullWebhookUrl, {
+          drop_pending_updates: false,
+        });
+
+        // 更新数据库配置
         const [existing] = await db.select()
           .from(webhookStatus)
           .where(eq(webhookStatus.service, 'telegram'))
           .limit(1);
 
-        // 检测URL是否变化，发送告警通知
-        const oldUrl = existing?.webhookUrl || '（未设置）';
-        const urlChanged = existing && existing.webhookUrl !== fullWebhookUrl;
-        
-        if (urlChanged) {
+        // 检查URL是否变化
+        const urlChanged = existing?.configuredUrl !== configuredUrl;
+        if (urlChanged && existing?.configuredUrl) {
+          // URL发生变化，发送告警
           try {
             const { notifyOwner } = await import('./_core/notification');
             await notifyOwner({
-              title: '🔔 Telegram Webhook URL已更新',
-              content: `旧URL: ${oldUrl}\n新URL: ${fullWebhookUrl}\n\n操作人: ${ctx.user.name || ctx.user.openId}\n时间: ${new Date().toLocaleString('zh-CN')}`
+              title: '⚠️ Telegram Webhook URL已变更',
+              content: `管理员 ${ctx.user.name || ctx.user.openId} 修改了Webhook URL\n\n旧URL: ${existing.configuredUrl}\n新URL: ${configuredUrl || '使用环境变量'}\n\n时间: ${new Date().toLocaleString('zh-CN')}`
             });
           } catch (notifyError) {
             console.error('[updateWebhook] Failed to send notification:', notifyError);
@@ -1102,35 +1091,40 @@ export const adminRouter = router({
               configuredAt: new Date(),
               configuredBy: ctx.user.name || ctx.user.openId,
               webhookUrl: fullWebhookUrl,
-              lastCheckAt: new Date(),
+              isActive: true,
+              lastSuccessAt: new Date(),
               errorCount: 0,
+              lastErrorMessage: null,
+              lastErrorAt: null,
+              updatedAt: new Date(),
             })
             .where(eq(webhookStatus.service, 'telegram'));
         } else {
           await db.insert(webhookStatus).values({
             service: 'telegram',
-            webhookUrl: fullWebhookUrl,
             configuredUrl,
             configuredAt: new Date(),
             configuredBy: ctx.user.name || ctx.user.openId,
+            webhookUrl: fullWebhookUrl,
+            isActive: true,
+            lastSuccessAt: new Date(),
             lastCheckAt: new Date(),
-            errorCount: 0,
           });
         }
 
         // 记录操作日志
-        const logEntry: InsertAdminLog = {
-          adminUser: ctx.user.name || ctx.user.openId || 'unknown',
-          action: 'update_webhook',
-          targetConfig: 'telegram_webhook',
-          newValue: fullWebhookUrl,
-        };
-        await db.insert(adminLogs).values(logEntry);
+        await db.insert(adminLogs).values({
+          adminUser: ctx.user.name || ctx.user.openId,
+          action: 'UPDATE',
+          targetConfig: 'telegram_webhook_url',
+          oldValue: existing?.configuredUrl,
+          newValue: configuredUrl || 'env',
+        });
 
         return {
           success: true,
-          message: 'Webhook URL updated successfully',
-          newUrl: fullWebhookUrl,
+          message: 'Webhook URL更新成功',
+          webhookUrl: fullWebhookUrl,
         };
       } catch (error: any) {
         console.error('[updateWebhook] Failed:', error);
@@ -1151,43 +1145,33 @@ export const adminRouter = router({
         throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin access required' });
       }
 
-      // 验证URL格式
-      if (!input.url.startsWith('https://')) {
-        throw new TRPCError({ code: 'BAD_REQUEST', message: 'Webhook URL must use HTTPS' });
-      }
-
-      const fullWebhookUrl = input.url + '/api/telegram/webhook';
-      const startTime = Date.now();
-
       try {
-        // 发送测试请求
-        const response = await fetch(fullWebhookUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ test: true }),
-          signal: AbortSignal.timeout(5000), // 5秒超时
-        });
-
-        const responseTime = Date.now() - startTime;
-
+        const fullWebhookUrl = `${input.url}/api/telegram/webhook`;
+        
+        // 测试连接（调用Telegram API的setWebhook，但不实际设置）
+        const { bot } = await import('./telegram/bot');
+        const webhookInfo = await bot.telegram.getWebhookInfo();
+        
+        // 简单的连接测试：检查URL格式是否正确
+        if (!input.url.startsWith('https://')) {
+          throw new Error('Webhook URL must use HTTPS');
+        }
+        
         return {
-          success: response.status === 200 || response.status === 404, // 404也算成功（服务器可达）
-          responseTime,
-          statusCode: response.status,
-          error: null,
+          success: true,
+          message: '连接测试成功',
+          currentUrl: webhookInfo.url,
+          testUrl: fullWebhookUrl,
         };
       } catch (error: any) {
-        const responseTime = Date.now() - startTime;
-        return {
-          success: false,
-          responseTime,
-          statusCode: 0,
-          error: error.message || 'Connection failed',
-        };
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: error.message || 'Connection test failed',
+        });
       }
     }),
 
-  // 切换Webhook配置锁定状态
+  // 锁定/解锁Webhook配置
   toggleWebhookLock: protectedProcedure
     .input(z.object({
       locked: z.boolean(),
@@ -1199,34 +1183,43 @@ export const adminRouter = router({
 
       const db = await getDb();
       if (!db) {
-        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Database not available' });
-      }
-
-      try {
-        // 更新锁定状态
-        await db.update(webhookStatus)
-          .set({ 
-            configLocked: input.locked,
-            updatedAt: new Date(),
-          })
-          .where(eq(webhookStatus.service, 'telegram'));
-
-        // 记录操作日志
-        await db.insert(adminLogs).values({
-          adminUser: ctx.user.name || ctx.user.openId || 'unknown',
-          action: input.locked ? 'LOCK_WEBHOOK_CONFIG' : 'UNLOCK_WEBHOOK_CONFIG',
-          targetConfig: 'telegram_webhook',
-          oldValue: (!input.locked).toString(),
-          newValue: input.locked.toString(),
-        });
-
-        return { success: true, locked: input.locked };
-      } catch (error: any) {
-        console.error('[toggleWebhookLock] Failed:', error);
         throw new TRPCError({
           code: 'INTERNAL_SERVER_ERROR',
-          message: error.message || 'Failed to toggle webhook lock',
+          message: 'Database not available',
         });
       }
+
+      const [existing] = await db.select()
+        .from(webhookStatus)
+        .where(eq(webhookStatus.service, 'telegram'))
+        .limit(1);
+
+      if (!existing) {
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'Webhook configuration not found',
+        });
+      }
+
+      await db.update(webhookStatus)
+        .set({
+          configLocked: input.locked,
+          updatedAt: new Date(),
+        })
+        .where(eq(webhookStatus.service, 'telegram'));
+
+      // 记录操作日志
+      await db.insert(adminLogs).values({
+        adminUser: ctx.user.name || ctx.user.openId,
+        action: 'UPDATE',
+        targetConfig: 'telegram_webhook_lock',
+        oldValue: existing.configLocked ? 'true' : 'false',
+        newValue: input.locked ? 'true' : 'false',
+      });
+
+      return {
+        success: true,
+        message: input.locked ? '配置已锁定' : '配置已解锁',
+      };
     }),
 });

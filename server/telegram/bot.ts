@@ -10,6 +10,7 @@ import { divinationCache } from '../../drizzle/schema';
 import { eq, desc, sql, gte } from 'drizzle-orm';
 import { webhookStatus, webhookLogs, InsertWebhookLog } from '../../drizzle/schema';
 import { notifyOwner } from '../_core/notification';
+import { recordUserInteraction, recordGroupInteraction } from './userStats';
 
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 
@@ -35,6 +36,21 @@ function detectChainType(address: string): 'solana' | 'ethereum' | null {
 
 // 创建Bot实例
 export const bot = new Telegraf(BOT_TOKEN);
+
+// 用户统计记录中间件（在webhook日志之前）
+bot.use(async (ctx, next) => {
+  // 记录用户互动
+  if (ctx.from) {
+    await recordUserInteraction(ctx);
+  }
+  
+  // 记录群组互动
+  if (ctx.chat && (ctx.chat.type === 'group' || ctx.chat.type === 'supergroup' || ctx.chat.type === 'channel')) {
+    await recordGroupInteraction(ctx);
+  }
+  
+  await next();
+});
 
 // Webhook日志记录中间件
 bot.use(async (ctx, next) => {
@@ -740,6 +756,7 @@ bot.on(message('text'), async (ctx) => {
 // Bot运行状态
 let botRunning = false;
 let webhookCheckInterval: NodeJS.Timeout | null = null;
+let startupCheckInterval: NodeJS.Timeout | null = null;
 let retryCount = 0;
 const MAX_RETRY_COUNT = 5;
 const BASE_RETRY_DELAY = 1000; // 1秒
@@ -1027,3 +1044,57 @@ process.once('SIGTERM', () => {
   console.log('[Telegram Bot] Received SIGTERM, cleaning up...');
   stopBot().then(() => process.exit(0));
 });
+
+// 定期检查Bot是否在运行，如果未运行则尝试启动
+function enableStartupCheck() {
+  if (startupCheckInterval) {
+    return; // 已启用
+  }
+  
+  startupCheckInterval = setInterval(async () => {
+    if (!botRunning) {
+      console.warn('[Telegram Bot] Bot is not running, attempting to start...');
+      
+      try {
+        const db = await getDb();
+        let webhookBaseUrl = process.env.PUBLIC_DOMAIN;
+        
+        if (db) {
+          const [status] = await db.select()
+            .from(webhookStatus)
+            .where(eq(webhookStatus.service, 'telegram'))
+            .limit(1);
+          
+          if (status?.configuredUrl) {
+            webhookBaseUrl = status.configuredUrl;
+          }
+        }
+        
+        if (webhookBaseUrl) {
+          const webhookUrl = `${webhookBaseUrl}/api/telegram/webhook`;
+          await startBot(webhookUrl);
+          console.log('✅ [Telegram Bot] Bot started successfully via startup check');
+          
+          // 发送通知
+          try {
+            await notifyOwner({
+              title: '✅ Telegram Bot自动启动成功',
+              content: `Bot检测到未运行状态，已自动重启\n\nWebhook URL: ${webhookUrl}\n时间: ${new Date().toLocaleString('zh-CN')}`
+            });
+          } catch (notifyError) {
+            console.error('[Telegram Bot] Failed to send notification:', notifyError);
+          }
+        } else {
+          console.error('[Telegram Bot] No webhook URL available for startup check');
+        }
+      } catch (error) {
+        console.error('[Telegram Bot] Failed to start bot via startup check:', error);
+      }
+    }
+  }, 5 * 60 * 1000); // 每5分钟检查一次
+  
+  console.log('[Telegram Bot] Startup check enabled (every 5 minutes)');
+}
+
+// 导出启动检查函数
+export { enableStartupCheck };

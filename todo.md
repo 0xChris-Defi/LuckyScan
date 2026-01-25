@@ -412,4 +412,53 @@
 - [x] 测试配置锁定功能（UI显示正常）
 - [x] 测试健康检查不会自动修复（代码逻辑已修改）
 - [x] 测试URL变化告警通知（代码已实现）
+- [x] 保存checkpoint
+
+## 修复Bot分析功能失败问题
+
+### Phase 1: 检查服务器日志查看错误信息
+- [x] 检查服务器实时日志查看分析失败的错误堆栈
+- [x] 检查webhook日志查看请求记录
+- [x] 确定分析失败的具体原因（Could not find Chrome）
+
+### Phase 2: 检查分析代码逻辑
+- [x] 检查CA地址解析逻辑（正常）
+- [x] 检查API调用代码（使用puppeteer生成截图）
+- [x] 检查错误处理逻辑（问题：缺少Chrome浏览器）
+
+### Phase 3: 修复分析功能问题
+- [x] 根据诊断结果修复代码（安装Chromium并配置executablePath）
+- [ ] 测试修复效果
+
+### Phase 4: 测试并保存检查点
+- [ ] 在Telegram中测试分析功能
+- [ ] 验证分析结果正确返回
+- [ ] 保存checkpoint
+
+## 完善TG Bot统计功能
+
+### Phase 1: 检查当前统计页面和数据结构
+- [x] 访问TG Bot统计页面查看当前状态（所有数据为0）
+- [x] 检查数据库schema中的统计相关表（telegram_users, telegram_groups已存在）
+- [x] 确定需要统计的数据维度（用户数、互动次数、群组数）
+
+### Phase 2: 实现统计数据收集逻辑
+- [x] 在Bot消息处理中添加统计数据记录（创建userStats.ts）
+- [x] 实现用户统计（recordUserInteraction函数）
+- [x] 实现群组统计（recordGroupInteraction函数）
+- [x] 实现互动次数记录（interactionCount字段自动递增）
+
+### Phase 3: 实现统计API接口
+- [x] 创建getTelegramStats API接口（tgBotRouter.ts已存在）
+- [x] 实现数据聚合查询逻辑（getStats, getRecentUsers, getGroups, getTopUsers）
+- [x] 返回统计数据JSON
+
+### Phase 4: 完善前端统计页面
+- [x] 更新TGBotStats.tsx组件（已实现）
+- [x] 添加数据可视化图表（表格已实现）
+- [x] 显示关键指标卡片（四个指标卡片已实现）
+
+### Phase 5: 测试并保存检查点
+- [ ] 测试统计数据显示
+- [ ] 验证数据准确性
 - [ ] 保存checkpoint

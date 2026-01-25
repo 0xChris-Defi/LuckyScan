@@ -96,50 +96,95 @@ async function startServer() {
     console.log(`Port ${preferredPort} is busy, using port ${port} instead`);
   }
 
-  server.listen(port, async () => {
-    console.log(`Server running on http://localhost:${port}/`);
-    
-    // 启动Telegram Bot（Webhook模式）
-    if (process.env.TELEGRAM_BOT_TOKEN) {
-      try {
-        console.log('[Server] Setting up Telegram Bot webhook...');
+  // 获取Webhook URL（带降级策略）
+  async function getWebhookBaseUrl(): Promise<string | null> {
+    try {
+      // 优先级1：数据库配置的URL
+      const { getDb } = await import('../db');
+      const db = await getDb();
+      
+      if (db) {
+        const { webhookStatus } = await import('../../drizzle/schema');
+        const { eq } = await import('drizzle-orm');
         
-        // 优先使用数据库中的configured_url，其次使用PUBLIC_DOMAIN
-        const { getDb } = await import('../db');
-        const db = await getDb();
-        let webhookBaseUrl = process.env.PUBLIC_DOMAIN;
+        const [status] = await db.select()
+          .from(webhookStatus)
+          .where(eq(webhookStatus.service, 'telegram'))
+          .limit(1);
         
-        if (db) {
-          const { webhookStatus } = await import('../../drizzle/schema');
-          const { eq } = await import('drizzle-orm');
-          const [status] = await db.select()
-            .from(webhookStatus)
-            .where(eq(webhookStatus.service, 'telegram'))
-            .limit(1);
-          
-          if (status?.configuredUrl) {
-            webhookBaseUrl = status.configuredUrl;
-            console.log('[Server] Using configured webhook URL from database:', webhookBaseUrl);
-          } else {
-            console.log('[Server] Using PUBLIC_DOMAIN environment variable:', webhookBaseUrl);
-          }
+        if (status?.configuredUrl) {
+          console.log('[Server] Using configured webhook URL from database:', status.configuredUrl);
+          return status.configuredUrl;
         }
+      }
+    } catch (dbError) {
+      console.warn('[Server] Failed to query database for webhook URL:', dbError);
+    }
+    
+    // 优先级2：环境变量 PUBLIC_DOMAIN
+    if (process.env.PUBLIC_DOMAIN) {
+      console.log('[Server] Using PUBLIC_DOMAIN environment variable:', process.env.PUBLIC_DOMAIN);
+      return process.env.PUBLIC_DOMAIN;
+    }
+    
+    console.error('[Server] No webhook URL available (neither configured_url nor PUBLIC_DOMAIN is set)');
+    return null;
+  }
+
+  // 启动Bot的重试逻辑
+  async function startBotWithRetry(maxRetries = 5, retryDelay = 3000): Promise<boolean> {
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        console.log(`[Server] Attempting to start Telegram Bot (attempt ${attempt}/${maxRetries})...`);
+        
+        // 获取Webhook URL（带降级策略）
+        const webhookBaseUrl = await getWebhookBaseUrl();
         
         if (!webhookBaseUrl) {
-          console.error('[Server] No webhook URL available (neither configured_url nor PUBLIC_DOMAIN is set)');
-          console.error('[Server] Telegram Bot will not work without a public HTTPS URL');
-          return;
+          throw new Error('No webhook URL available');
         }
         
         const webhookUrl = `${webhookBaseUrl}/api/telegram/webhook`;
         await startBot(webhookUrl);
-        console.log('[Server] Telegram Bot webhook setup completed successfully');
+        
+        console.log('✅ [Server] Telegram Bot started successfully');
+        return true;
       } catch (error) {
-        console.error('[Server] Failed to setup Telegram Bot webhook:', {
+        console.error(`❌ [Server] Failed to start Telegram Bot (attempt ${attempt}/${maxRetries}):`, {
           error: error instanceof Error ? error.message : String(error),
-          stack: error instanceof Error ? error.stack : undefined
         });
+        
+        if (attempt < maxRetries) {
+          console.log(`[Server] Retrying in ${retryDelay}ms...`);
+          await new Promise(resolve => setTimeout(resolve, retryDelay));
+        }
       }
+    }
+    
+    // 所有重试都失败，发送告警
+    console.error('❌ [Server] Failed to start Telegram Bot after all retries');
+    try {
+      const { notifyOwner } = await import('./notification');
+      await notifyOwner({
+        title: '🚨 Telegram Bot启动失败',
+        content: `服务器重启后，Bot启动失败（尝试${maxRetries}次）\n\n请在Admin后台检查webhook配置并手动重启`
+      });
+    } catch (notifyError) {
+      console.error('[Server] Failed to send notification:', notifyError);
+    }
+    
+    return false;
+  }
+
+  server.listen(port, async () => {
+    console.log(`Server running on http://localhost:${port}/`);
+    
+    // 启动Telegram Bot（带重试）
+    if (process.env.TELEGRAM_BOT_TOKEN) {
+      // 延迟启动，确保数据库连接已建立
+      setTimeout(async () => {
+        await startBotWithRetry(5, 3000);
+      }, 2000); // 延迟2秒启动
     } else {
       console.warn('[Server] TELEGRAM_BOT_TOKEN not set, Telegram Bot will not start');
     }
