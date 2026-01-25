@@ -627,3 +627,32 @@
 - [x] 修复字段数量或数据类型不匹配的问题：添加queryCount字段
 - [x] 测试修复后的查询功能：查询成功，命中缓存
 - [x] 保存checkpoint
+
+## 修复React Hook错误（Invalid hook call）
+
+- [ ] 分析错误日志，确认是React版本冲突或多实例问题
+- [ ] 检查package.json中的React相关依赖版本
+- [ ] 清理node_modules并重新安装依赖
+- [ ] 测试修复后的应用
+- [ ] 保存checkpoint
+
+## 修复React Hook错误（Invalid hook call）
+
+### Phase 1: 分析错误原因
+- [x] 检查错误日志（Cannot read properties of null (reading 'useState')）
+- [x] 确认问题类型（React版本冲突导致多个React实例）
+- [x] 检查依赖树（发现多个React版本：17.0.2, 18.2.0, 19.0.0, 19.1.0, 19.2.1）
+
+### Phase 2: 修复React版本冲突
+- [x] 在package.json中添加pnpm overrides强制统一React版本
+- [x] 移除不匹配的wouter patch配置
+- [x] 清理node_modules和锁文件
+- [x] 重新安装所有依赖（强制使用React 19.2.3）
+
+### Phase 3: 验证修复效果
+- [x] 重启开发服务器
+- [x] 检查页面是否正常加载（成功加载，无React Hook错误）
+- [x] 验证React版本统一（所有依赖使用React 19.2.3）
+
+### Phase 4: 保存检查点
+- [ ] 保存checkpoint
