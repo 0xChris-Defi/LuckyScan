@@ -181,10 +181,19 @@ async function startServer() {
     
     // 启动Telegram Bot（带重试）
     if (process.env.TELEGRAM_BOT_TOKEN) {
-      // 延迟启动，确保数据库连接已建立
-      setTimeout(async () => {
-        await startBotWithRetry(5, 3000);
-      }, 2000); // 延迟2秒启动
+      // 检查是否为生产环境（通过NODE_ENV或PUBLIC_DOMAIN判断）
+      const isProduction = process.env.NODE_ENV === 'production' || 
+                          (process.env.PUBLIC_DOMAIN && !process.env.PUBLIC_DOMAIN.includes('manus.computer'));
+      
+      if (!isProduction) {
+        console.warn('[Server] Development environment detected. Telegram Bot auto-start is DISABLED to prevent overwriting production webhook.');
+        console.warn('[Server] To start Bot in development, manually configure webhook URL in Admin panel.');
+      } else {
+        // 只在生产环境启动Bot
+        setTimeout(async () => {
+          await startBotWithRetry(5, 3000);
+        }, 2000); // 延蠅2秒启动
+      }
     } else {
       console.warn('[Server] TELEGRAM_BOT_TOKEN not set, Telegram Bot will not start');
     }

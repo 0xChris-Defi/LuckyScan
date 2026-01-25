@@ -533,7 +533,14 @@
 ## 发布到正式生产环境
 
 - [x] 检查项目状态和TypeScript错误
-- [ ] 创建发布前的checkpoint
+- [x] 创建发布前的checkpoint
 - [ ] 通过Management UI点击Publish按钮发布
 - [ ] 发布后更新webhook URL为生产域名
 - [ ] 测试生产环境Bot功能
+
+## 查询实际webhook URL并隔离开发/生产环境
+
+- [x] 调用Telegram API查询实际生效的webhook URL
+- [x] 分析开发环境重启影响生产环境的原因
+- [x] 实施解决方案：禁用开发环境的自动webhook设置
+- [x] 确保只有生产环境能修改webhook配置
