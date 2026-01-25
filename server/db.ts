@@ -117,7 +117,24 @@ export async function createDivinationCache(data: InsertDivinationCache) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   
-  await db.insert(divinationCache).values(data);
+  // 确保contractAddress被转换为小写
+  const normalizedData = {
+    ...data,
+    contractAddress: data.contractAddress.toLowerCase(),
+  };
+  
+  try {
+    await db.insert(divinationCache).values(normalizedData);
+  } catch (error: any) {
+    // 如果是唯一约束冲突（Duplicate entry），说明已经有其他请求插入了，忽略错误
+    if (error.code === 'ER_DUP_ENTRY' || error.message?.includes('Duplicate entry')) {
+      console.log(`[createDivinationCache] Record already exists for ${normalizedData.contractAddress}, skipping insert`);
+      return;
+    }
+    console.error('[createDivinationCache] Insert failed:', error);
+    console.error('[createDivinationCache] Data:', JSON.stringify(normalizedData, null, 2));
+    throw error;
+  }
 }
 
 // 增加查询次数

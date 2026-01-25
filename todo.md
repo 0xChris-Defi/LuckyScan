@@ -674,4 +674,13 @@
 - [x] 检查服务器日志（Vite正常运行）
 - [x] 修复发现的问题（移除index.html中的固定版本号）
 - [x] 测试前端显示（成功加载所有内容）
+- [x] 保存checkpoint
+
+## 修复divination_cache表插入错误
+
+- [x] 检查drizzle/schema.ts中divination_cache表定义
+- [x] 检查server/db.ts或routers.ts中的插入逻辑
+- [x] 分析错误原因（唯一约束冲突 + contractAddress未转小写）
+- [x] 修复发现的问题（添加小写转换和重复错误处理）
+- [x] 测试插入操作（占卜查询功能正常工作）
 - [ ] 保存checkpoint
