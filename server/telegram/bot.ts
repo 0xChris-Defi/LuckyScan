@@ -39,17 +39,14 @@ export const bot = new Telegraf(BOT_TOKEN);
 
 // 用户统计记录中间件（在webhook日志之前）
 bot.use(async (ctx, next) => {
-  // 记录用户互动
-  if (ctx.from) {
-    await recordUserInteraction(ctx);
-  }
+  // 先执行后续处理，然后根据是否响应来决定互动类型
+  // 暂时先记录为普通消息，在具体处理函数中再记录有效互动
+  await next();
   
   // 记录群组互动
   if (ctx.chat && (ctx.chat.type === 'group' || ctx.chat.type === 'supergroup' || ctx.chat.type === 'channel')) {
     await recordGroupInteraction(ctx);
   }
-  
-  await next();
 });
 
 // Webhook日志记录中间件
@@ -135,7 +132,11 @@ function checkRateLimit(userId: number): boolean {
 }
 
 // 启动命令
-bot.command('start', (ctx) => {
+bot.command('start', async (ctx) => {
+  // 记录为有效互动（Bot响应了命令）
+  if (ctx.from) {
+    await recordUserInteraction(ctx, 'effective');
+  }
   const firstName = ctx.from.first_name || '朋友';
   ctx.reply(
     `✨ 欢迎使用 LuckyScan，${firstName}！\n\n` +
@@ -161,7 +162,11 @@ bot.command('start', (ctx) => {
 });
 
 // 帮助命令
-bot.command('help', (ctx) => {
+bot.command('help', async (ctx) => {
+  // 记录为有效互动
+  if (ctx.from) {
+    await recordUserInteraction(ctx, 'effective');
+  }
   ctx.reply(
     '📖 详细使用帮助\n\n' +
     '🔍 如何使用？\n' +
@@ -190,7 +195,11 @@ bot.command('help', (ctx) => {
 });
 
 // 示例命令
-bot.command('example', (ctx) => {
+bot.command('example', async (ctx) => {
+  // 记录为有效互动
+  if (ctx.from) {
+    await recordUserInteraction(ctx, 'effective');
+  }
   ctx.reply(
     '📝 示例 CA 地址\n\n' +
     '🔹 Solana 链示例：\n' +
@@ -207,6 +216,10 @@ bot.command('example', (ctx) => {
 
 // 统计命令
 bot.command('stats', async (ctx) => {
+  // 记录为有效互动
+  if (ctx.from) {
+    await recordUserInteraction(ctx, 'effective');
+  }
   const userId = ctx.from.id;
   try {
     const db = await getDb();
@@ -258,7 +271,11 @@ bot.command('stats', async (ctx) => {
 });
 
 // 关于命令
-bot.command('about', (ctx) => {
+bot.command('about', async (ctx) => {
+  // 记录为有效互动
+  if (ctx.from) {
+    await recordUserInteraction(ctx, 'effective');
+  }
   ctx.reply(
     '✨ LuckyScan - 加密货币玄学分析平台\n\n' +
     '🔮 关于我们：\n' +
@@ -373,6 +390,10 @@ function getTopTokensKeyboard(currentRange: 'day' | 'week' | 'month' | 'all') {
 }
 
 bot.command('top', async (ctx) => {
+  // 记录为有效互动
+  if (ctx.from) {
+    await recordUserInteraction(ctx, 'effective');
+  }
   try {
     const topTokens = await getTopTokens('all');
     
@@ -662,7 +683,12 @@ bot.on(message('text'), async (ctx) => {
   }
   
   try {
-    // 发送"分析中"提示
+    // 记录为查询类型的互动（有效且是查询）
+    if (ctx.from) {
+      await recordUserInteraction(ctx, 'query');
+    }
+    
+    // 发送“分析中”提示
     const loadingMsg = await ctx.reply('🔮 正在分析中，请稍候...');
     
     // 检查数据库中是否已有报告

@@ -544,3 +544,33 @@
 - [x] 分析开发环境重启影响生产环境的原因
 - [x] 实施解决方案：禁用开发环境的自动webhook设置
 - [x] 确保只有生产环境能修改webhook配置
+
+## 分析“最近互动用户”统计逻辑
+
+- [x] 查找最近互动用户的数据查询代码
+- [x] 分析互动的定义和记录时机
+- [x] 确认群聊消息是否计入互动统计
+- [x] 向用户解释统计原则
+
+## 优化互动统计逻辑（区分互动类型）
+
+### Phase 1: 更新数据库schema
+- [x] 在telegram_users表添加effectiveInteractionCount（有效互动次数）
+- [x] 在telegram_users表添加queryCount（查询次数）
+- [x] 推送数据库schema更新
+
+### Phase 2: 修改recordUserInteraction逻辑
+- [x] 添加interactionType参数（'message' | 'effective' | 'query'）
+- [x] 根据类型更新不同的计数器
+
+### Phase 3: 更新Bot中间件
+- [x] 识别消息类型（普通消息/命令/CA查询）
+- [x] 传递正确的interactionType到recordUserInteraction
+
+### Phase 4: 更新前端显示
+- [x] 在最近互动用户表格中显示多维度统计
+- [x] 添加说明文字解释不同统计维度
+
+### Phase 5: 测试并保存checkpoint
+- [x] 测试不同类型消息的统计
+- [x] 保存checkpoint

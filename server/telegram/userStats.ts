@@ -3,11 +3,18 @@ import { telegramUsers, telegramGroups } from '../../drizzle/schema';
 import { eq, sql } from 'drizzle-orm';
 import type { Context } from 'telegraf';
 
+export type InteractionType = 'message' | 'effective' | 'query';
+
 /**
  * 记录或更新Telegram用户统计数据
  * 在每次用户与Bot互动时调用
+ * @param ctx Telegraf context
+ * @param type 互动类型
+ *   - 'message': 普通消息（只增加interactionCount）
+ *   - 'effective': 有效互动（增加interactionCount和effectiveInteractionCount）
+ *   - 'query': CA查询（增加所有计数器）
  */
-export async function recordUserInteraction(ctx: Context) {
+export async function recordUserInteraction(ctx: Context, type: InteractionType = 'message') {
   try {
     const db = await getDb();
     if (!db) {
@@ -36,18 +43,28 @@ export async function recordUserInteraction(ctx: Context) {
     const now = new Date();
 
     if (existingUser.length > 0) {
-      // 用户已存在，更新互动次数和最后互动时间
+      // 用户已存在，根据互动类型更新不同的计数器
+      const updateData: any = {
+        username,
+        firstName,
+        lastName,
+        languageCode,
+        lastInteractionAt: now,
+        interactionCount: sql`${telegramUsers.interactionCount} + 1`,
+        updatedAt: now,
+      };
+
+      // 根据互动类型增加相应计数器
+      if (type === 'effective' || type === 'query') {
+        updateData.effectiveInteractionCount = sql`${telegramUsers.effectiveInteractionCount} + 1`;
+      }
+      if (type === 'query') {
+        updateData.queryCount = sql`${telegramUsers.queryCount} + 1`;
+      }
+
       await db
         .update(telegramUsers)
-        .set({
-          username,
-          firstName,
-          lastName,
-          languageCode,
-          lastInteractionAt: now,
-          interactionCount: sql`${telegramUsers.interactionCount} + 1`,
-          updatedAt: now,
-        })
+        .set(updateData)
         .where(eq(telegramUsers.telegramId, telegramId));
     } else {
       // 新用户，插入记录
@@ -61,6 +78,8 @@ export async function recordUserInteraction(ctx: Context) {
         firstInteractionAt: now,
         lastInteractionAt: now,
         interactionCount: 1,
+        effectiveInteractionCount: (type === 'effective' || type === 'query') ? 1 : 0,
+        queryCount: type === 'query' ? 1 : 0,
         createdAt: now,
         updatedAt: now,
       });

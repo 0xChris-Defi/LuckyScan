@@ -389,8 +389,12 @@ export const telegramUsers = mysqlTable("telegram_users", {
   firstInteractionAt: timestamp("firstInteractionAt").defaultNow().notNull(),
   /** 最后互动时间 */
   lastInteractionAt: timestamp("lastInteractionAt").defaultNow().onUpdateNow().notNull(),
-  /** 互动次数 */
+  /** 互动次数（总数，包括所有消息） */
   interactionCount: int("interactionCount").default(0).notNull(),
+  /** 有效互动次数（只统计Bot响应的消息） */
+  effectiveInteractionCount: int("effectiveInteractionCount").default(0).notNull(),
+  /** 查询次数（只统计CA地址分析请求） */
+  queryCount: int("queryCount").default(0).notNull(),
   /** 创建时间 */
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   /** 更新时间 */

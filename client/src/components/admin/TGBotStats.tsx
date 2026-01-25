@@ -89,7 +89,14 @@ export default function TGBotStats() {
       <Card>
         <CardHeader>
           <CardTitle>最近互动用户</CardTitle>
-          <CardDescription>最近与Bot互动的10位用户</CardDescription>
+          <CardDescription>
+            最近与Bot互动的10位用户。
+            <span className="text-xs block mt-1">
+              💬 互动次数：所有消息 | 
+              ✅ 有效互动：Bot响应的消息 | 
+              🔍 查询次数：CA地址分析请求
+            </span>
+          </CardDescription>
         </CardHeader>
         <CardContent>
           {usersLoading ? (
@@ -103,6 +110,8 @@ export default function TGBotStats() {
                   <TableHead>用户名</TableHead>
                   <TableHead>名字</TableHead>
                   <TableHead>互动次数</TableHead>
+                  <TableHead>有效互动</TableHead>
+                  <TableHead>查询次数</TableHead>
                   <TableHead>最后互动时间</TableHead>
                 </TableRow>
               </TableHeader>
@@ -115,7 +124,15 @@ export default function TGBotStats() {
                     <TableCell>
                       {[user.firstName, user.lastName].filter(Boolean).join(" ") || "-"}
                     </TableCell>
-                    <TableCell>{user.interactionCount}</TableCell>
+                    <TableCell>
+                      <span className="text-muted-foreground">{user.interactionCount}</span>
+                    </TableCell>
+                    <TableCell>
+                      <span className="font-medium text-primary">{user.effectiveInteractionCount || 0}</span>
+                    </TableCell>
+                    <TableCell>
+                      <span className="font-semibold text-green-600">{user.queryCount || 0}</span>
+                    </TableCell>
                     <TableCell className="text-muted-foreground">
                       {format(new Date(user.lastInteractionAt), "yyyy-MM-dd HH:mm", { locale: zhCN })}
                     </TableCell>
@@ -150,6 +167,8 @@ export default function TGBotStats() {
                   <TableHead>用户名</TableHead>
                   <TableHead>名字</TableHead>
                   <TableHead>互动次数</TableHead>
+                  <TableHead>有效互动</TableHead>
+                  <TableHead>查询次数</TableHead>
                   <TableHead>首次互动</TableHead>
                 </TableRow>
               </TableHeader>
@@ -163,7 +182,15 @@ export default function TGBotStats() {
                     <TableCell>
                       {[user.firstName, user.lastName].filter(Boolean).join(" ") || "-"}
                     </TableCell>
-                    <TableCell className="font-semibold">{user.interactionCount}</TableCell>
+                    <TableCell>
+                      <span className="text-muted-foreground">{user.interactionCount}</span>
+                    </TableCell>
+                    <TableCell>
+                      <span className="font-medium text-primary">{user.effectiveInteractionCount || 0}</span>
+                    </TableCell>
+                    <TableCell>
+                      <span className="font-semibold text-green-600">{user.queryCount || 0}</span>
+                    </TableCell>
                     <TableCell className="text-muted-foreground">
                       {format(new Date(user.firstInteractionAt), "yyyy-MM-dd", { locale: zhCN })}
                     </TableCell>
