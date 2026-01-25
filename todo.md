@@ -515,3 +515,25 @@
 - [x] 测试性能指标显示
 - [x] 测试重启历史记录
 - [x] 保存checkpoint
+
+## Webhook掉线问题检查和修复
+
+- [x] 检查当前webhook配置和Bot状态
+- [x] 验证数据库中的webhook URL配置
+- [x] 检查Telegram Bot的webhook状态
+- [x] 修复问题并重启webhook
+
+## Webhook再次掉线问题检查（Bot发送无反应）
+
+- [x] 检查当前开发服务器URL和数据库配置是否匹配
+- [x] 检查Telegram Bot的webhook实际状态
+- [x] 检查webhook日志和错误信息
+- [x] 修复并重启webhook
+
+## 发布到正式生产环境
+
+- [x] 检查项目状态和TypeScript错误
+- [ ] 创建发布前的checkpoint
+- [ ] 通过Management UI点击Publish按钮发布
+- [ ] 发布后更新webhook URL为生产域名
+- [ ] 测试生产环境Bot功能
