@@ -618,3 +618,12 @@
 - [x] 测试无效地址的拦截
 - [x] 测试有效地址的正常查询
 - [x] 保存checkpoint
+
+## 修复前端查询无反应问题（divination_cache插入失败）
+
+- [x] 分析console错误日志，确认是数据库插入失败
+- [x] 检查divination_cache表的schema定义
+- [x] 检查createDivinationCache函数的插入逻辑
+- [x] 修复字段数量或数据类型不匹配的问题：添加queryCount字段
+- [x] 测试修复后的查询功能：查询成功，命中缓存
+- [x] 保存checkpoint

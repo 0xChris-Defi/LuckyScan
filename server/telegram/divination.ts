@@ -136,6 +136,7 @@ export async function generateDivinationReport(
     diceScore: diceResult.score,
     finalScore: scores.total_score,
     rating: scores.level,
+    queryCount: 1,
   });
 
   console.log(`[Telegram Bot] Generated new divination report for ${contractAddress}`);
