@@ -507,3 +507,29 @@ export const webhookLogs = mysqlTable("webhook_logs", {
 
 export type WebhookLog = typeof webhookLogs.$inferSelect;
 export type InsertWebhookLog = typeof webhookLogs.$inferInsert;
+
+/**
+ * Bot重启历史记录表
+ * 记录每次Bot启动/重启的详细信息，用于运维追踪和问题排查
+ */
+export const botRestartHistory = mysqlTable("bot_restart_history", {
+  id: int("id").autoincrement().primaryKey(),
+  /** 服务名称 (telegram/discord等) */
+  service: varchar("service", { length: 50 }).notNull(),
+  /** 重启原因 (manual/auto/startup/health_check等) */
+  reason: varchar("reason", { length: 100 }).notNull(),
+  /** 操作人（手动重启时记录，自动重启为system） */
+  operator: varchar("operator", { length: 255 }).notNull(),
+  /** 是否成功 */
+  success: boolean("success").notNull(),
+  /** 错误信息（失败时记录） */
+  errorMessage: text("error_message"),
+  /** 重启时间 */
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  // 索引：根据服务和时间查询
+  serviceTimeIdx: index("serviceTimeIdx").on(table.service, table.createdAt),
+}));
+
+export type BotRestartHistory = typeof botRestartHistory.$inferSelect;
+export type InsertBotRestartHistory = typeof botRestartHistory.$inferInsert;

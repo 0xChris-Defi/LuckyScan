@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
-import { RefreshCw, CheckCircle2, XCircle, AlertTriangle, Settings, TestTube, Lock, Unlock, PlayCircle, Activity } from "lucide-react";
+import { RefreshCw, CheckCircle2, XCircle, AlertTriangle, Settings, TestTube, Lock, Unlock, PlayCircle, Activity, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { useState } from "react";
 
@@ -26,6 +26,14 @@ export default function WebhookMonitor() {
     refetchInterval: 10000, // 每10秒自动刷新
   });
   
+  // Bot性能指标查询（每30秒刷新）
+  const { data: performance, refetch: refetchPerformance } = trpc.admin.getBotPerformance.useQuery(undefined, {
+    refetchInterval: 30000, // 每30秒自动刷新
+  });
+  
+  // Bot重启历史查询
+  const { data: restartHistory, refetch: refetchHistory } = trpc.admin.getBotRestartHistory.useQuery();
+  
   const [configMode, setConfigMode] = useState<'env' | 'manual'>('env');
   const [manualUrl, setManualUrl] = useState('');
   const [showConfig, setShowConfig] = useState(false);
@@ -35,6 +43,8 @@ export default function WebhookMonitor() {
       toast.success('Webhook重启成功');
       refetch();
       refetchBotStatus();
+      refetchPerformance();
+      refetchHistory();
     },
     onError: (error) => {
       toast.error(`Webhook重启失败: ${error.message}`);
@@ -46,6 +56,8 @@ export default function WebhookMonitor() {
       toast.success(data.message || 'Bot启动成功');
       refetch();
       refetchBotStatus();
+      refetchPerformance();
+      refetchHistory();
     },
     onError: (error) => {
       toast.error(`Bot启动失败: ${error.message}`);
@@ -483,6 +495,58 @@ export default function WebhookMonitor() {
               )}
             </Button>
           </div>
+          
+          {/* Bot性能指标 */}
+          <div className="pt-4 border-t">
+            <h3 className="text-sm font-semibold mb-3">性能指标（今日）</h3>
+            <div className="grid grid-cols-3 gap-4">
+              <div className="p-3 bg-muted/30 rounded-lg">
+                <div className="text-xs text-muted-foreground mb-1">处理消息数</div>
+                <div className="text-2xl font-bold">{performance?.todayMessages || 0}</div>
+              </div>
+              <div className="p-3 bg-muted/30 rounded-lg">
+                <div className="text-xs text-muted-foreground mb-1">成功率</div>
+                <div className="text-2xl font-bold">{performance?.successRate?.toFixed(1) || '0.0'}%</div>
+              </div>
+              <div className="p-3 bg-muted/30 rounded-lg">
+                <div className="text-xs text-muted-foreground mb-1">平均响应</div>
+                <div className="text-2xl font-bold">{performance?.avgResponseTime || 0}ms</div>
+              </div>
+            </div>
+          </div>
+          
+          {/* Bot重启历史 */}
+          {restartHistory && restartHistory.length > 0 && (
+            <div className="pt-4 border-t">
+              <h3 className="text-sm font-semibold mb-3">重启历史（最近10条）</h3>
+              <div className="space-y-2">
+                {restartHistory.map((record) => (
+                  <div key={record.id} className="flex items-center justify-between p-2 bg-muted/20 rounded text-xs">
+                    <div className="flex items-center gap-2 flex-1">
+                      <Clock className="w-3 h-3 text-muted-foreground" />
+                      <span className="text-muted-foreground">
+                        {new Date(record.createdAt).toLocaleString('zh-CN')}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-muted-foreground">
+                        {record.reason === 'manual' ? '手动启动' : 
+                         record.reason === 'manual_restart' ? '手动重启' :
+                         record.reason === 'auto_startup_check' ? '自动检查' : record.reason}
+                      </span>
+                      <span className="text-muted-foreground">·</span>
+                      <span className="text-muted-foreground">{record.operator}</span>
+                      {record.success ? (
+                        <CheckCircle2 className="w-3 h-3 text-green-500" />
+                      ) : (
+                        <XCircle className="w-3 h-3 text-red-500" />
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           
           {/* 说明文字 */}
           <div className="text-xs text-muted-foreground space-y-1 pt-2 border-t">

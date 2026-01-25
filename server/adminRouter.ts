@@ -3,7 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { eq, sql, desc } from "drizzle-orm";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { getDb } from "./db";
-import { systemConfig, adminLogs, webhookStatus, webhookLogs, InsertSystemConfig, InsertAdminLog } from "../drizzle/schema";
+import { systemConfig, adminLogs, webhookStatus, webhookLogs, botRestartHistory, InsertSystemConfig, InsertAdminLog } from "../drizzle/schema";
 import { ALL_PRESET_TEMPLATES, getPresetTemplateById } from "../shared/presetTemplates";
 import { analyzeConfigImpact, estimateScoreImpact } from "../shared/configImpactAnalysis";
 
@@ -719,15 +719,33 @@ export const adminRouter = router({
       await new Promise(resolve => setTimeout(resolve, 2000));
       
       // 重新启动
-      await startBot(webhookUrl);
+      let success = true;
+      let errorMessage = null;
       
-      // 记录日志
-      await db.insert(adminLogs).values({
-        adminUser: ctx.user.displayName || ctx.user.email || 'admin',
-        action: 'restart_webhook',
-        targetConfig: 'telegram_webhook',
-        newValue: webhookUrl,
-      });
+      try {
+        await startBot(webhookUrl);
+      } catch (error: any) {
+        success = false;
+        errorMessage = error.message;
+        throw error;
+      } finally {
+        // 记录重启历史
+        await db.insert(botRestartHistory).values({
+          service: 'telegram',
+          reason: 'manual_restart',
+          operator: ctx.user.displayName || ctx.user.email || 'admin',
+          success,
+          errorMessage,
+        });
+        
+        // 记录日志
+        await db.insert(adminLogs).values({
+          adminUser: ctx.user.displayName || ctx.user.email || 'admin',
+          action: 'restart_webhook',
+          targetConfig: 'telegram_webhook',
+          newValue: webhookUrl,
+        });
+      }
       
       return { success: true, message: 'Webhook重启成功', webhookUrl };
     }),
@@ -774,15 +792,33 @@ export const adminRouter = router({
       
       // 启动Bot
       const { startBot } = await import('./telegram/bot');
-      await startBot(webhookUrl);
+      let success = true;
+      let errorMessage = null;
       
-      // 记录日志
-      await db.insert(adminLogs).values({
-        adminUser: ctx.user.displayName || ctx.user.email || 'admin',
-        action: 'start_bot',
-        targetConfig: 'telegram_webhook',
-        newValue: webhookUrl,
-      });
+      try {
+        await startBot(webhookUrl);
+      } catch (error: any) {
+        success = false;
+        errorMessage = error.message;
+        throw error;
+      } finally {
+        // 记录重启历史
+        await db.insert(botRestartHistory).values({
+          service: 'telegram',
+          reason: 'manual',
+          operator: ctx.user.displayName || ctx.user.email || 'admin',
+          success,
+          errorMessage,
+        });
+        
+        // 记录日志
+        await db.insert(adminLogs).values({
+          adminUser: ctx.user.displayName || ctx.user.email || 'admin',
+          action: 'start_bot',
+          targetConfig: 'telegram_webhook',
+          newValue: webhookUrl,
+        });
+      }
       
       return { success: true, message: 'Bot启动成功', webhookUrl };
     }),
@@ -1221,5 +1257,90 @@ export const adminRouter = router({
         success: true,
         message: input.locked ? '配置已锁定' : '配置已解锁',
       };
+    }),
+
+  // 获取Bot性能指标
+  getBotPerformance: protectedProcedure
+    .query(async ({ ctx }) => {
+      if (ctx.user.role !== 'admin') {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin access required' });
+      }
+
+      const db = await getDb();
+      if (!db) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Database not available',
+        });
+      }
+
+      try {
+        // 获取今日的开始时间（UTC 00:00:00）
+        const todayStart = new Date();
+        todayStart.setUTCHours(0, 0, 0, 0);
+
+        // 查询今日的webhook日志
+        const todayLogs = await db.select()
+          .from(webhookLogs)
+          .where(sql`${webhookLogs.service} = 'telegram' AND ${webhookLogs.createdAt} >= ${todayStart}`);
+
+        // 计算性能指标
+        const totalMessages = todayLogs.length;
+        const successMessages = todayLogs.filter(log => log.status === 'success').length;
+        const successRate = totalMessages > 0 ? (successMessages / totalMessages * 100).toFixed(1) : '0.0';
+
+        // 计算平均响应时间（只计算成功的请求）
+        const responseTimes = todayLogs
+          .filter(log => log.status === 'success' && log.responseTime)
+          .map(log => log.responseTime!);
+        const avgResponseTime = responseTimes.length > 0
+          ? Math.round(responseTimes.reduce((sum, time) => sum + time, 0) / responseTimes.length)
+          : 0;
+
+        return {
+          todayMessages: totalMessages,
+          successRate: parseFloat(successRate),
+          avgResponseTime,
+        };
+      } catch (error: any) {
+        console.error('[getBotPerformance] Failed:', error);
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: error.message || 'Failed to get bot performance',
+        });
+      }
+    }),
+
+  // 获取Bot重启历史记录
+  getBotRestartHistory: protectedProcedure
+    .query(async ({ ctx }) => {
+      if (ctx.user.role !== 'admin') {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin access required' });
+      }
+
+      const db = await getDb();
+      if (!db) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Database not available',
+        });
+      }
+
+      try {
+        // 查询最近10条重启记录
+        const history = await db.select()
+          .from(botRestartHistory)
+          .where(eq(botRestartHistory.service, 'telegram'))
+          .orderBy(desc(botRestartHistory.createdAt))
+          .limit(10);
+
+        return history;
+      } catch (error: any) {
+        console.error('[getBotRestartHistory] Failed:', error);
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: error.message || 'Failed to get bot restart history',
+        });
+      }
     }),
 });

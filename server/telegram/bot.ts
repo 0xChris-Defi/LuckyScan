@@ -1055,6 +1055,9 @@ function enableStartupCheck() {
     if (!botRunning) {
       console.warn('[Telegram Bot] Bot is not running, attempting to start...');
       
+      let success = false;
+      let errorMessage = null;
+      
       try {
         const db = await getDb();
         let webhookBaseUrl = process.env.PUBLIC_DOMAIN;
@@ -1073,7 +1076,20 @@ function enableStartupCheck() {
         if (webhookBaseUrl) {
           const webhookUrl = `${webhookBaseUrl}/api/telegram/webhook`;
           await startBot(webhookUrl);
+          success = true;
           console.log('✅ [Telegram Bot] Bot started successfully via startup check');
+          
+          // 记录重启历史
+          if (db) {
+            const { botRestartHistory } = await import('../../drizzle/schema');
+            await db.insert(botRestartHistory).values({
+              service: 'telegram',
+              reason: 'auto_startup_check',
+              operator: 'system',
+              success: true,
+              errorMessage: null,
+            });
+          }
           
           // 发送通知
           try {
@@ -1085,10 +1101,30 @@ function enableStartupCheck() {
             console.error('[Telegram Bot] Failed to send notification:', notifyError);
           }
         } else {
+          errorMessage = 'No webhook URL available';
           console.error('[Telegram Bot] No webhook URL available for startup check');
         }
-      } catch (error) {
+      } catch (error: any) {
+        success = false;
+        errorMessage = error.message;
         console.error('[Telegram Bot] Failed to start bot via startup check:', error);
+        
+        // 记录失败的重启尝试
+        try {
+          const db = await getDb();
+          if (db) {
+            const { botRestartHistory } = await import('../../drizzle/schema');
+            await db.insert(botRestartHistory).values({
+              service: 'telegram',
+              reason: 'auto_startup_check',
+              operator: 'system',
+              success: false,
+              errorMessage,
+            });
+          }
+        } catch (dbError) {
+          console.error('[Telegram Bot] Failed to record restart history:', dbError);
+        }
       }
     }
   }, 5 * 60 * 1000); // 每5分钟检查一次

@@ -487,3 +487,31 @@
 - [x] 测试一键启动Bot功能
 - [x] 测试实时状态显示
 - [x] 保存checkpoint
+
+## Bot性能指标监控和重启历史记录
+
+### Phase 1: 设计数据库Schema并更新todo.md
+- [x] 设计bot_restart_history表存储重启记录（时间、原因、操作人、是否成功）
+- [x] 推送数据库schema更新
+
+### Phase 2: 实现Bot性能指标API
+- [x] 在adminRouter.ts中添加getBotPerformance接口
+- [x] 从workhook_logs表聚合性能数据（平均响应时间、今日消息数、成功率）
+- [x] 返回性能指标JSON
+
+### Phase 3: 实现Bot重启历史记录API
+- [x] 在adminRouter.ts中添加getBotRestartHistory接口
+- [x] 查询bot_restart_history表获取最近10条记录
+- [x] 在startBot和restartWebhook中记录重启历史
+- [x] 在自动启动检查中记录重启历史
+
+### Phase 4: 更新前端WebhookMonitor组件
+- [x] 添加Bot性能指标卡片（平均响应时间、今日消息数、成功率）
+- [x] 添加Bot重启历史记录表格（时间、原因、操作人、状态）
+- [x] 集成getBotPerformance和getBotRestartHistory API
+- [x] 优化布局和样式
+
+### Phase 5: 测试并保存检查点
+- [x] 测试性能指标显示
+- [x] 测试重启历史记录
+- [x] 保存checkpoint
