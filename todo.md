@@ -595,3 +595,26 @@
 ### Phase 4: 测试并保存checkpoint
 - [x] 测试大小写不同的CA地址查询：网站正常运行
 - [x] 保存checkpoint
+
+## CA地址格式验证
+
+### Phase 1: 创建地址验证工具函数
+- [x] 创建shared/addressValidator.ts文件
+- [x] 实现Solana地址验证（Base58，32-44字符）
+- [x] 实现Ethereum地址验证（0x开头，40个十六进制字符）
+- [x] 添加链类型自动检测功能
+
+### Phase 2: 在Bot中集成地址验证
+- [x] 在bot.ts中导入验证函数
+- [x] 在CA地址处理前添加验证逻辑
+- [x] 添加友好的错误提示消息
+
+### Phase 3: 在前端集成地址验证
+- [x] 在前端查询表单添加实时验证
+- [x] 显示验证错误提示
+- [x] 禁用无效地址的提交按钮
+
+### Phase 4: 测试并保存checkpoint
+- [x] 测试无效地址的拦截
+- [x] 测试有效地址的正常查询
+- [x] 保存checkpoint

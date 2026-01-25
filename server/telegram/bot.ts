@@ -3,6 +3,7 @@ import { message } from 'telegraf/filters';
 import { generateReportScreenshot } from './screenshot';
 import { generateTokenSummary } from './summary';
 import { generateDivinationReport } from './divination';
+import { validateContractAddress, getValidationErrorMessage } from '../../shared/addressValidator';
 import { generateTarotReading, formatTarotMessage } from '../divination/tarotReading';
 import { checkDivinationLimit, recordDivination, formatRemainingTime } from '../divination/rateLimiter';
 import { getDb } from '../db';
@@ -626,18 +627,33 @@ bot.on(message('text'), async (ctx) => {
   }
   
   // 提取CA地址（同时支持Solana和EVM）
+  // 先尝试使用正则表达式提取可能的地址
   const solanaMatches = text.match(SOLANA_CA_REGEX);
   const evmMatches = text.match(EVM_CA_REGEX);
   
   let ca: string | undefined;
   let chainType: 'solana' | 'ethereum' | undefined;
+  let validationError: string | undefined;
   
+  // 优先验证EVM地址
   if (evmMatches && evmMatches.length > 0) {
-    ca = evmMatches[0];
-    chainType = 'ethereum';
-  } else if (solanaMatches && solanaMatches.length > 0) {
-    ca = solanaMatches[0];
-    chainType = 'solana';
+    const validationResult = validateContractAddress(evmMatches[0]);
+    if (validationResult.isValid) {
+      ca = evmMatches[0];
+      chainType = 'ethereum';
+    } else {
+      validationError = getValidationErrorMessage(validationResult);
+    }
+  } 
+  // 再验证Solana地址
+  else if (solanaMatches && solanaMatches.length > 0) {
+    const validationResult = validateContractAddress(solanaMatches[0]);
+    if (validationResult.isValid) {
+      ca = solanaMatches[0];
+      chainType = 'solana';
+    } else {
+      validationError = getValidationErrorMessage(validationResult);
+    }
   }
   
   // 群聊模式：只响应包含CA地址的消息
@@ -671,13 +687,26 @@ bot.on(message('text'), async (ctx) => {
         return;
       }
       
-      await ctx.reply(
-        '❌ 未识别到有效的合约地址（CA）\n\n' +
-        '请发送完整的代币合约地址。\n\n' +
-        '🔹 Solana示例：7EYnhQoR9YM3N7UoZKRSJF...\n' +
-        '🔹 EVM示例：0xf3d5b4c34ed623478cc...\n\n' +
-        '🎴 塔罗占卜：输入 @LuckyScan_TG_bot tarot'
-      );
+      // 如果有验证错误，显示详细错误信息
+      if (validationError) {
+        await ctx.reply(
+          `❌ ${validationError}\n\n` +
+          '支持的地址格式：\n' +
+          '• Solana: Base58编码，32-44字符\n' +
+          '• Ethereum: 0x开头 + 40个十六进制字符\n\n' +
+          '🔹 Solana示例：7EYnhQoR9YM3N7UoZKRSJF...\n' +
+          '🔹 EVM示例：0xf3d5b4c34ed623478cc...\n\n' +
+          '🎴 塔罗占卜：输入 @LuckyScan_TG_bot tarot'
+        );
+      } else {
+        await ctx.reply(
+          '❌ 未识别到有效的合约地址（CA）\n\n' +
+          '请发送完整的代币合约地址。\n\n' +
+          '🔹 Solana示例：7EYnhQoR9YM3N7UoZKRSJF...\n' +
+          '🔹 EVM示例：0xf3d5b4c34ed623478cc...\n\n' +
+          '🎴 塔罗占卜：输入 @LuckyScan_TG_bot tarot'
+        );
+      }
       return;
     }
   }

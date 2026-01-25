@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import { motion } from "framer-motion";
 import { Search, Sparkles, Zap, Eye, Dice6, Twitter, Send, Github } from "lucide-react";
+import { validateContractAddress, getValidationErrorMessage } from "@shared/addressValidator";
 import { LoginDialog } from "@/components/LoginDialog";
 import { UserProfileButton } from "@/components/UserProfileButton";
 import { useLocation } from "wouter";
@@ -28,6 +29,7 @@ export default function Home() {
    const [ca, setCa] = useState("");
   const [searchAddress, setSearchAddress] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [validationError, setValidationError] = useState<string>("");
 
   // 使用 tRPC query hook
   const { data: reportData, isLoading, error: queryError } = trpc.divination.generateReport.useQuery(
@@ -69,8 +71,43 @@ export default function Home() {
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!ca.trim()) return;
-    setSearchAddress(ca.trim());
+    const trimmedCa = ca.trim();
+    if (!trimmedCa) return;
+    
+    // 验证地址格式
+    const validationResult = validateContractAddress(trimmedCa);
+    if (!validationResult.isValid) {
+      setValidationError(getValidationErrorMessage(validationResult));
+      return;
+    }
+    
+    // 清除错误并开始查询
+    setValidationError("");
+    setSearchAddress(trimmedCa);
+  };
+  
+  // 实时验证CA地址输入
+  const handleCaChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setCa(value);
+    
+    // 如果输入为空，清除错误
+    if (!value.trim()) {
+      setValidationError("");
+      return;
+    }
+    
+    // 如果长度足够，实时验证
+    if (value.trim().length >= 32) {
+      const validationResult = validateContractAddress(value.trim());
+      if (!validationResult.isValid) {
+        setValidationError(getValidationErrorMessage(validationResult));
+      } else {
+        setValidationError("");
+      }
+    } else {
+      setValidationError("");
+    }
   };
 
   const features = [
@@ -203,19 +240,20 @@ export default function Home() {
             onSubmit={handleSearch}
             className="max-w-2xl mx-auto mb-8"
           >
-            <div className="flex gap-2 card-glow rounded-lg p-2 backdrop-blur-sm">
-              <Input
-                type="text"
-                placeholder="输入代币合约地址 (CA)..."
-                value={ca}
-                onChange={(e) => setCa(e.target.value)}
-                className="flex-1 bg-transparent border-0 text-foreground placeholder:text-muted-foreground focus:ring-0"
-              />
-              <Button
-                type="submit"
-                disabled={isLoading}
-                className="gap-2 bg-accent hover:bg-accent/90 text-accent-foreground"
-              >
+            <div className="space-y-2">
+              <div className="flex gap-2 card-glow rounded-lg p-2 backdrop-blur-sm">
+                <Input
+                  type="text"
+                  placeholder="输入代币合约地址 (CA)..."
+                  value={ca}
+                  onChange={handleCaChange}
+                  className={`flex-1 bg-transparent border-0 text-foreground placeholder:text-muted-foreground focus:ring-0 ${validationError ? 'text-red-400' : ''}`}
+                />
+                <Button
+                  type="submit"
+                  disabled={isLoading || !!validationError}
+                  className="gap-2 bg-accent hover:bg-accent/90 text-accent-foreground disabled:opacity-50"
+                >
                   {isLoading ? (
                   <>
                     <div className="w-4 h-4 border-2 border-accent-foreground border-t-transparent rounded-full animate-spin" />
@@ -228,6 +266,13 @@ export default function Home() {
                   </>
                 )}
               </Button>
+              </div>
+              {/* 验证错误提示 */}
+              {validationError && (
+                <div className="text-red-400 text-sm text-left px-2">
+                  ❌ {validationError}
+                </div>
+              )}
             </div>
           </motion.form>
 
