@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
-import { RefreshCw, CheckCircle2, XCircle, AlertTriangle, Settings, TestTube, Lock, Unlock } from "lucide-react";
+import { RefreshCw, CheckCircle2, XCircle, AlertTriangle, Settings, TestTube, Lock, Unlock, PlayCircle, Activity } from "lucide-react";
 import { toast } from "sonner";
 import { useState } from "react";
 
@@ -21,6 +21,11 @@ export default function WebhookMonitor() {
   
   const { data: config, refetch: refetchConfig } = trpc.admin.getWebhookConfig.useQuery();
   
+  // Bot状态查询（每10秒刷新）
+  const { data: botStatus, refetch: refetchBotStatus, isLoading: isBotStatusLoading } = trpc.admin.checkBotStatus.useQuery(undefined, {
+    refetchInterval: 10000, // 每10秒自动刷新
+  });
+  
   const [configMode, setConfigMode] = useState<'env' | 'manual'>('env');
   const [manualUrl, setManualUrl] = useState('');
   const [showConfig, setShowConfig] = useState(false);
@@ -29,9 +34,21 @@ export default function WebhookMonitor() {
     onSuccess: () => {
       toast.success('Webhook重启成功');
       refetch();
+      refetchBotStatus();
     },
     onError: (error) => {
       toast.error(`Webhook重启失败: ${error.message}`);
+    },
+  });
+  
+  const startBotMutation = trpc.admin.startBot.useMutation({
+    onSuccess: (data) => {
+      toast.success(data.message || 'Bot启动成功');
+      refetch();
+      refetchBotStatus();
+    },
+    onError: (error) => {
+      toast.error(`Bot启动失败: ${error.message}`);
     },
   });
   
@@ -74,6 +91,12 @@ export default function WebhookMonitor() {
   const handleRestart = async () => {
     if (confirm('确定要重启Telegram Webhook吗？')) {
       restartMutation.mutate();
+    }
+  };
+  
+  const handleStartBot = async () => {
+    if (confirm('确定要启动Telegram Bot吗？')) {
+      startBotMutation.mutate();
     }
   };
   
@@ -186,11 +209,42 @@ export default function WebhookMonitor() {
       <CardContent>
         <div className="space-y-4">
           {/* 状态概览 */}
-          <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
-            <span className="font-medium">运行状态</span>
-            <div className="flex items-center gap-2">
-              {getStatusBadge()}
-              {getErrorBadge()}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Webhook状态 */}
+            <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
+              <span className="font-medium">Webhook状态</span>
+              <div className="flex items-center gap-2">
+                {getStatusBadge()}
+                {getErrorBadge()}
+              </div>
+            </div>
+            
+            {/* Bot运行状态 */}
+            <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
+              <div className="flex items-center gap-2">
+                <Activity className="w-4 h-4 text-muted-foreground" />
+                <span className="font-medium">Bot状态</span>
+              </div>
+              <div className="flex items-center gap-2">
+                {isBotStatusLoading ? (
+                  <RefreshCw className="w-4 h-4 animate-spin text-muted-foreground" />
+                ) : botStatus?.running ? (
+                  <Badge variant="default" className="bg-blue-500 hover:bg-blue-600">
+                    <CheckCircle2 className="w-3 h-3 mr-1" />
+                    运行中
+                  </Badge>
+                ) : (
+                  <Badge variant="secondary">
+                    <XCircle className="w-3 h-3 mr-1" />
+                    已停止
+                  </Badge>
+                )}
+                {botStatus?.pendingUpdates !== undefined && botStatus.pendingUpdates > 0 && (
+                  <Badge variant="secondary" className="bg-yellow-500/20 text-yellow-700 dark:text-yellow-400">
+                    {botStatus.pendingUpdates} 条待处理
+                  </Badge>
+                )}
+              </div>
             </div>
           </div>
           
@@ -386,7 +440,30 @@ export default function WebhookMonitor() {
           </div>
           
           {/* 操作按钮 */}
-          <div className="pt-4 border-t">
+          <div className="pt-4 border-t space-y-3">
+            {/* 一键启动Bot按钮 */}
+            {!botStatus?.running && (
+              <Button 
+                onClick={handleStartBot} 
+                disabled={startBotMutation.isPending}
+                className="w-full"
+                variant="default"
+              >
+                {startBotMutation.isPending ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                    启动中...
+                  </>
+                ) : (
+                  <>
+                    <PlayCircle className="w-4 h-4 mr-2" />
+                    一键启动Bot
+                  </>
+                )}
+              </Button>
+            )}
+            
+            {/* 重启Webhook按钮 */}
             <Button 
               onClick={handleRestart} 
               disabled={restartMutation.isPending}
@@ -410,6 +487,7 @@ export default function WebhookMonitor() {
           {/* 说明文字 */}
           <div className="text-xs text-muted-foreground space-y-1 pt-2 border-t">
             <p>• Webhook每1分钟自动检查一次健康状态</p>
+            <p>• Bot状态每10秒刷新一次，停止后5分钟内自动重启</p>
             <p>• 检测到掉线会自动尝试恢复（最多5次，指数退避）</p>
             <p>• 连续错误3次以上会发送通知给管理员</p>
           </div>

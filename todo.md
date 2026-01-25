@@ -462,3 +462,28 @@
 - [ ] 测试统计数据显示
 - [ ] 验证数据准确性
 - [ ] 保存checkpoint
+
+## Webhook监控页面增强：一键启动Bot和实时状态显示
+
+### Phase 1: 分析现有WebhookMonitor组件
+- [ ] 查看现有WebhookMonitor组件代码
+- [ ] 查看现有的Bot状态检查API（checkBotStatus）
+- [ ] 查看现有的启动Bot API（startBot）
+- [ ] 规划UI改进方案
+
+### Phase 2: 添加一键启动Bot按钮
+- [x] 在WebhookMonitor组件添加"启动Bot"按钮
+- [x] 集成startBot API调用
+- [x] 添加加载状态和错误处理
+- [x] 添加成功/失败提示
+
+### Phase 3: 添加实时Bot状态显示
+- [x] 调用checkBotStatus API获取Bot运行状态
+- [x] 显示Bot运行状态（运行中/已停止）
+- [x] 显示Pending Updates数量
+- [x] 添加状态刷新按钮（10秒自动刷新）
+
+### Phase 4: 测试并保存检查点
+- [x] 测试一键启动Bot功能
+- [x] 测试实时状态显示
+- [x] 保存checkpoint
