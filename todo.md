@@ -259,3 +259,20 @@
 - [x] 测试历史记录页面功能（/history重定向到/dashboard/history正常）
 - [x] 测试路由重定向（/favorites重定向到/dashboard/favorites正常）
 - [ ] 保存checkpoint
+
+## 复用History页面的雷达对比组件
+
+### 1. 提取History页面的雷达对比组件
+- [x] 从History.tsx中提取雷达图和详细对比表格的代码
+- [x] 创建独立的RadarComparison组件
+- [x] 保持原有的配色方案（青色、绿色、橙色、红色、紫色）
+- [x] 包含雷达图和详细对比表### 2. 应用到Dashboard和DashboardRadar页面
+- [x] 在Dashboard页面使用RadarComparison组件替换现有的简单雷达图
+- [x] 在DashboardRadar页面使用RadarComparison组件
+- [x] 确保数据格式正确传递给组件（tokenSymbol, finalScore, liuyaoScore, meihuaScore, tarotScore, diceScore, level）
+
+### 3. 测试功能并保存checkpoint
+- [x] 测试Dashboard页面的雷达对比功能
+- [x] 测试DashboardRadar页面的雷达对比功能
+- [x] 修复发现的问题（NaN问题、checkbox双重触发问题）
+- [ ] 保存checkpoint

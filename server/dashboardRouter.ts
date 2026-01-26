@@ -33,7 +33,11 @@ export const dashboardRouter = router({
           tokenName: divinationCache.tokenName,
           tokenSymbol: divinationCache.tokenSymbol,
           finalScore: divinationCache.finalScore,
-          rating: divinationCache.rating,
+          rating: divinationCache.rating, // 评级（大吉/吉/中平/凶/大凶）
+          liuyaoScore: divinationCache.liuyaoScore, // 添加六爻评分
+          meihuaScore: divinationCache.meihuaScore, // 添加梅花评分
+          tarotScore: divinationCache.tarotScore, // 添加塔罗评分
+          diceScore: divinationCache.diceScore, // 添加骰子评分
           queryCount: divinationCache.queryCount,
           createdAt: divinationCache.createdAt,
           reportData: divinationCache.reportData, // 添加reportData字段

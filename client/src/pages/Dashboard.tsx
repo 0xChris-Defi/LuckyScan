@@ -1,5 +1,6 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import DashboardLayout from "@/components/DashboardLayout";
+import RadarComparison from "@/components/RadarComparison";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { trpc } from "@/lib/trpc";
 import { Activity, History, Star, Settings, Loader2, TrendingUp, Heart, BarChart3, Target } from "lucide-react";
@@ -106,8 +107,8 @@ export default function Dashboard() {
       }));
   }, [analyses]);
 
-  // 计算雷达图数据（各维度平均分）
-  const radarData = useMemo(() => {
+  // 计算雷达图数据（各维度平均分）- 为RadarComparison组件准备数据
+  const radarComparisonData = useMemo(() => {
     if (!analyses || analyses.length === 0) return [];
 
     // 计算各维度的平均分
@@ -139,31 +140,16 @@ export default function Dashboard() {
 
     if (count === 0) return [];
 
+    // 返回RadarComparison组件需要的格式
     return [
       {
-        dimension: "六爻",
-        value: Math.round(totals.liuyao / count),
-        fullMark: 100,
-      },
-      {
-        dimension: "梅花",
-        value: Math.round(totals.meihua / count),
-        fullMark: 100,
-      },
-      {
-        dimension: "塔罗",
-        value: Math.round(totals.tarot / count),
-        fullMark: 100,
-      },
-      {
-        dimension: "骰子",
-        value: Math.round(totals.dice / count),
-        fullMark: 100,
-      },
-      {
-        dimension: "综合",
-        value: Math.round(totals.final / count),
-        fullMark: 100,
+        tokenSymbol: "平均值",
+        finalScore: Math.round(totals.final / count),
+        liuyaoScore: Math.round(totals.liuyao / count),
+        meihuaScore: Math.round(totals.meihua / count),
+        tarotScore: Math.round(totals.tarot / count),
+        diceScore: Math.round(totals.dice / count),
+        level: "中平",
       },
     ];
   }, [analyses]);
@@ -381,59 +367,30 @@ export default function Dashboard() {
           </Card>
 
           {/* 雷达图 - 多维度分析 */}
-          <Card>
-            <CardHeader>
-              <CardTitle>多维度雷达分析</CardTitle>
-              <CardDescription>
-                各占卜方法的平均评分表现
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {isLoadingAnalyses ? (
-                <div className="flex items-center justify-center py-12">
-                  <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-                </div>
-              ) : radarData.length > 0 ? (
-                <ResponsiveContainer width="100%" height={300}>
-                  <RadarChart data={radarData}>
-                    <PolarGrid stroke="hsl(var(--border))" />
-                    <PolarAngleAxis
-                      dataKey="dimension"
-                      tick={{ fill: "hsl(var(--foreground))", fontSize: 12 }}
-                    />
-                    <PolarRadiusAxis
-                      angle={90}
-                      domain={[0, 100]}
-                      tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }}
-                    />
-                    <Radar
-                      name="平均评分"
-                      dataKey="value"
-                      stroke="hsl(var(--primary))"
-                      fill="hsl(var(--primary))"
-                      fillOpacity={0.6}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "hsl(var(--card))",
-                        border: "1px solid hsl(var(--border))",
-                        borderRadius: "8px",
-                      }}
-                    />
-                    <Legend />
-                  </RadarChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="text-center py-12 text-muted-foreground">
-                  <Target className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                  <p>暂无雷达分析数据</p>
-                  <p className="text-sm mt-2">
-                    开始分析代币后，这里将显示多维度评分
-                  </p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          {isLoadingAnalyses ? (
+            <Card>
+              <CardContent className="flex items-center justify-center py-12">
+                <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+              </CardContent>
+            </Card>
+          ) : radarComparisonData.length > 0 ? (
+            <RadarComparison
+              tokens={radarComparisonData}
+              title="多维度雷达分析"
+              description="各占卜方法的平均评分表现"
+              showTable={false}
+            />
+          ) : (
+            <Card>
+              <CardContent className="text-center py-12 text-muted-foreground">
+                <Target className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                <p>暂无雷达分析数据</p>
+                <p className="text-sm mt-2">
+                  开始分析代币后，这里将显示多维度评分
+                </p>
+              </CardContent>
+            </Card>
+          )}
 
           {/* 热门代币排行柱状图 */}
           <Card>

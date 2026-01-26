@@ -1,20 +1,11 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import DashboardLayout from "@/components/DashboardLayout";
+import RadarComparison from "@/components/RadarComparison";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { trpc } from "@/lib/trpc";
 import { Loader2, Target, Info } from "lucide-react";
-import {
-  RadarChart,
-  Radar,
-  PolarGrid,
-  PolarAngleAxis,
-  PolarRadiusAxis,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-} from "recharts";
 import { useMemo, useState } from "react";
 
 export default function DashboardRadar() {
@@ -26,102 +17,14 @@ export default function DashboardRadar() {
 
   const [selectedTokens, setSelectedTokens] = useState<string[]>([]);
 
-  // 计算平均雷达数据
-  const averageRadarData = useMemo(() => {
-    if (!analyses || analyses.length === 0) return [];
-
-    const totals = {
-      liuyao: 0,
-      meihua: 0,
-      tarot: 0,
-      dice: 0,
-      final: 0,
-    };
-    let count = 0;
-
-    analyses.forEach((analysis) => {
-      if (
-        analysis.liuyaoScore !== null &&
-        analysis.meihuaScore !== null &&
-        analysis.tarotScore !== null &&
-        analysis.diceScore !== null &&
-        analysis.finalScore !== null
-      ) {
-        totals.liuyao += analysis.liuyaoScore;
-        totals.meihua += analysis.meihuaScore;
-        totals.tarot += analysis.tarotScore;
-        totals.dice += analysis.diceScore;
-        totals.final += analysis.finalScore;
-        count++;
-      }
-    });
-
-    if (count === 0) return [];
-
-    return [
-      {
-        dimension: "六爻",
-        平均值: Math.round(totals.liuyao / count),
-      },
-      {
-        dimension: "梅花",
-        平均值: Math.round(totals.meihua / count),
-      },
-      {
-        dimension: "塔罗",
-        平均值: Math.round(totals.tarot / count),
-      },
-      {
-        dimension: "骰子",
-        平均值: Math.round(totals.dice / count),
-      },
-      {
-        dimension: "综合",
-        平均值: Math.round(totals.final / count),
-      },
-    ];
-  }, [analyses]);
-
-  // 计算选中代币的雷达数据
-  const selectedTokensRadarData = useMemo(() => {
-    if (!analyses || selectedTokens.length === 0) return averageRadarData;
-
-    const selectedAnalyses = analyses.filter((a) =>
-      selectedTokens.includes(a.contractAddress)
-    );
-
-    if (selectedAnalyses.length === 0) return averageRadarData;
-
-    // 为每个维度创建数据点
-    const dimensions = ["六爻", "梅花", "塔罗", "骰子", "综合"];
-    const scoreKeys = ["liuyaoScore", "meihuaScore", "tarotScore", "diceScore", "finalScore"] as const;
-
-    return dimensions.map((dimension, index) => {
-      const dataPoint: any = { dimension };
-
-      // 添加平均值
-      const avgValue = averageRadarData[index]?.["平均值"] || 0;
-      dataPoint["平均值"] = avgValue;
-
-      // 添加每个选中代币的分数
-      selectedAnalyses.forEach((analysis) => {
-        const tokenName = analysis.tokenSymbol || analysis.tokenName || "Unknown";
-        const score = analysis[scoreKeys[index]] || 0;
-        dataPoint[tokenName] = score;
-      });
-
-      return dataPoint;
-    });
-  }, [analyses, selectedTokens, averageRadarData]);
-
   // 处理代币选择
   const handleTokenSelect = (contractAddress: string) => {
     setSelectedTokens((prev) => {
       if (prev.includes(contractAddress)) {
-        return prev.filter((addr) => addr !== contractAddress);
+        return prev.filter((ca) => ca !== contractAddress);
       } else {
-        // 最多选择3个
         if (prev.length >= 3) {
+          alert("最多只能选择3个代币进行对比");
           return prev;
         }
         return [...prev, contractAddress];
@@ -130,133 +33,128 @@ export default function DashboardRadar() {
   };
 
   // 清空选择
-  const handleClearSelection = () => {
+  const clearSelection = () => {
     setSelectedTokens([]);
   };
 
-  // 雷达图颜色
-  const RADAR_COLORS = [
-    "hsl(var(--primary))",
-    "#10b981", // green-500
-    "#f59e0b", // amber-500
-    "#8b5cf6", // violet-500
-  ];
+  // 准备RadarComparison组件需要的数据
+  const comparisonData = useMemo(() => {
+    if (!analyses) return [];
+
+    // 如果没有选中代币，显示平均值
+    if (selectedTokens.length === 0) {
+      const totals = {
+        liuyao: 0,
+        meihua: 0,
+        tarot: 0,
+        dice: 0,
+        final: 0,
+      };
+      let count = 0;
+
+      analyses.forEach((analysis) => {
+        if (
+          analysis.liuyaoScore !== null &&
+          analysis.meihuaScore !== null &&
+          analysis.tarotScore !== null &&
+          analysis.diceScore !== null &&
+          analysis.finalScore !== null
+        ) {
+          totals.liuyao += analysis.liuyaoScore;
+          totals.meihua += analysis.meihuaScore;
+          totals.tarot += analysis.tarotScore;
+          totals.dice += analysis.diceScore;
+          totals.final += analysis.finalScore;
+          count++;
+        }
+      });
+
+      if (count === 0) return [];
+
+      return [
+        {
+          tokenSymbol: "平均值",
+          finalScore: Math.round(totals.final / count),
+          liuyaoScore: Math.round(totals.liuyao / count),
+          meihuaScore: Math.round(totals.meihua / count),
+          tarotScore: Math.round(totals.tarot / count),
+          diceScore: Math.round(totals.dice / count),
+          level: "中平",
+        },
+      ];
+    }
+
+    // 返回选中代币的数据
+    return analyses
+      .filter((a) => selectedTokens.includes(a.contractAddress))
+      .map((a) => ({
+        tokenSymbol: a.tokenSymbol || a.tokenName || "未知",
+        finalScore: a.finalScore || 0,
+        liuyaoScore: a.liuyaoScore || 0,
+        meihuaScore: a.meihuaScore || 0,
+        tarotScore: a.tarotScore || 0,
+        diceScore: a.diceScore || 0,
+        level: a.rating || "中平", // 使用rating字段
+      }));
+  }, [analyses, selectedTokens]);
 
   return (
     <DashboardLayout>
       <div className="space-y-6">
         {/* 页面标题 */}
         <div>
-          <h1 className="text-3xl font-bold mb-2 flex items-center gap-2">
-            <Target className="w-8 h-8" />
-            雷达分析
-          </h1>
-          <p className="text-muted-foreground">
-            选择最多3个代币进行多维度对比分析
-          </p>
+          <div className="flex items-center gap-2 mb-2">
+            <Target className="w-6 h-6 text-cyan-400" />
+            <h1 className="text-2xl font-bold text-white">雷达分析</h1>
+          </div>
+          <p className="text-muted-foreground">选择最多3个代币进行多维度对比分析</p>
         </div>
 
-        {/* 说明卡片 */}
-        <Card>
+        {/* 使用说明 */}
+        <Card className="bg-card/50 border-border/50">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Info className="w-5 h-5" />
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Info className="w-5 h-5 text-cyan-400" />
               使用说明
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2 text-sm text-muted-foreground">
-            <p>• 从下方代币列表中选择最多3个代币进行对比</p>
-            <p>• 雷达图将显示每个代币在六爻、梅花、塔罗、骰子、综合五个维度的评分</p>
-            <p>• 平均值曲线作为基准，帮助您快速识别代币的优势和劣势</p>
+          <CardContent className="text-sm text-muted-foreground space-y-2">
+            <p>• 从下方列表中勾选代币（最多3个）进行雷达图对比</p>
+            <p>• 雷达图展示代币在六爻、梅花、塔罗、骰子四个维度的评分</p>
+            <p>• 详细对比表格显示每个代币的具体评分和评级</p>
+            <p>• 未选择代币时，显示所有代币的平均评分作为基准</p>
           </CardContent>
         </Card>
 
-        {/* 雷达图 */}
-        <Card>
-          <CardHeader>
-            <CardTitle>多维度雷达对比图</CardTitle>
-            <CardDescription>
-              {selectedTokens.length === 0
-                ? "请从下方选择代币进行对比"
-                : `已选择 ${selectedTokens.length} 个代币`}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-              </div>
-            ) : selectedTokensRadarData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={500}>
-                <RadarChart data={selectedTokensRadarData}>
-                  <PolarGrid stroke="hsl(var(--border))" />
-                  <PolarAngleAxis
-                    dataKey="dimension"
-                    tick={{ fill: "hsl(var(--foreground))", fontSize: 14 }}
-                  />
-                  <PolarRadiusAxis
-                    angle={90}
-                    domain={[0, 100]}
-                    tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "hsl(var(--card))",
-                      border: "1px solid hsl(var(--border))",
-                      borderRadius: "8px",
-                    }}
-                  />
-                  <Legend />
-                  {/* 平均值 */}
-                  <Radar
-                    name="平均值"
-                    dataKey="平均值"
-                    stroke={RADAR_COLORS[0]}
-                    fill={RADAR_COLORS[0]}
-                    fillOpacity={0.1}
-                    strokeWidth={2}
-                  />
-                  {/* 选中的代币 */}
-                  {selectedTokens.length > 0 &&
-                    analyses
-                      ?.filter((a) => selectedTokens.includes(a.contractAddress))
-                      .map((analysis, index) => {
-                        const tokenName = analysis.tokenSymbol || analysis.tokenName || "Unknown";
-                        return (
-                          <Radar
-                            key={analysis.contractAddress}
-                            name={tokenName}
-                            dataKey={tokenName}
-                            stroke={RADAR_COLORS[(index + 1) % RADAR_COLORS.length]}
-                            fill={RADAR_COLORS[(index + 1) % RADAR_COLORS.length]}
-                            fillOpacity={0.3}
-                            strokeWidth={2}
-                          />
-                        );
-                      })}
-                </RadarChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="text-center py-12 text-muted-foreground">
-                <Target className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                <p>暂无数据</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        {/* 雷达对比图 */}
+        {isLoading ? (
+          <Card className="bg-card/50 border-border/50">
+            <CardContent className="flex items-center justify-center py-20">
+              <Loader2 className="w-8 h-8 animate-spin text-cyan-400" />
+            </CardContent>
+          </Card>
+        ) : comparisonData.length > 0 ? (
+          <RadarComparison tokens={comparisonData} title="多维度雷达对比图" showTable={true} />
+        ) : (
+          <Card className="bg-card/50 border-border/50">
+            <CardContent className="flex items-center justify-center py-20 text-muted-foreground">
+              暂无数据，请先进行代币分析
+            </CardContent>
+          </Card>
+        )}
 
         {/* 代币选择列表 */}
-        <Card>
+        <Card className="bg-card/50 border-border/50">
           <CardHeader>
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle>选择代币</CardTitle>
                 <CardDescription>
-                  已选择 {selectedTokens.length} / 3 个代币
+                  已选择 {selectedTokens.length} 个代币
                 </CardDescription>
               </div>
               {selectedTokens.length > 0 && (
-                <Button variant="outline" size="sm" onClick={handleClearSelection}>
+                <Button variant="outline" size="sm" onClick={clearSelection}>
                   清空选择
                 </Button>
               )}
@@ -264,63 +162,62 @@ export default function DashboardRadar() {
           </CardHeader>
           <CardContent>
             {isLoading ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+              <div className="flex items-center justify-center py-10">
+                <Loader2 className="w-6 h-6 animate-spin text-cyan-400" />
               </div>
-            ) : analyses && analyses.length > 0 ? (
+            ) : !analyses || analyses.length === 0 ? (
+              <div className="text-center py-10 text-muted-foreground">
+                暂无代币数据，请先进行代币分析
+              </div>
+            ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {analyses.map((analysis) => {
-                  const isSelected = selectedTokens.includes(analysis.contractAddress);
-                  const isDisabled = !isSelected && selectedTokens.length >= 3;
-
-                  return (
-                    <div
-                      key={analysis.contractAddress}
-                      className={`
-                        p-4 border rounded-lg cursor-pointer transition-all
-                        ${isSelected ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"}
-                        ${isDisabled ? "opacity-50 cursor-not-allowed" : ""}
-                      `}
-                      onClick={() => !isDisabled && handleTokenSelect(analysis.contractAddress)}
-                    >
-                      <div className="flex items-start gap-3">
-                        <Checkbox
-                          checked={isSelected}
-                          disabled={isDisabled}
-                          className="mt-1"
-                        />
-                        <div className="flex-1 min-w-0">
-                          <div className="font-semibold truncate">
-                            {analysis.tokenSymbol || analysis.tokenName || "Unknown"}
-                          </div>
-                          <div className="text-sm text-muted-foreground truncate">
-                            {analysis.tokenName || analysis.contractAddress}
-                          </div>
-                          <div className="mt-2 flex items-center gap-4 text-xs">
-                            <span className="text-muted-foreground">
-                              评分: <span className="font-semibold text-foreground">{analysis.finalScore || 0}</span>
-                            </span>
-                            <span className={`
-                              px-2 py-0.5 rounded
-                              ${analysis.rating === "大吉" || analysis.rating === "吉" ? "bg-green-500/20 text-green-600" : ""}
-                              ${analysis.rating === "中平" ? "bg-yellow-500/20 text-yellow-600" : ""}
-                              ${analysis.rating === "凶" || analysis.rating === "大凶" ? "bg-red-500/20 text-red-600" : ""}
-                            `}>
-                              {analysis.rating || "未知"}
-                            </span>
-                          </div>
+                {analyses.map((analysis) => (
+                  <div
+                    key={analysis.contractAddress}
+                    className={`p-4 rounded-lg border transition-all cursor-pointer ${
+                      selectedTokens.includes(analysis.contractAddress)
+                        ? "bg-cyan-500/10 border-cyan-500/50"
+                        : "bg-card/30 border-border/30 hover:border-border/50"
+                    }`}
+                    onClick={() => handleTokenSelect(analysis.contractAddress)}
+                  >
+                    <div className="flex items-start gap-3">
+                      <Checkbox
+                        checked={selectedTokens.includes(analysis.contractAddress)}
+                        onClick={(e) => e.stopPropagation()}
+                        className="mt-1"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="font-bold text-white truncate">
+                          {analysis.tokenSymbol || analysis.tokenName || "未知"}
+                        </div>
+                        <div className="text-xs text-muted-foreground truncate">
+                          {analysis.tokenName || analysis.contractAddress}
+                        </div>
+                        <div className="mt-2 flex items-center justify-between text-sm">
+                          <span className="text-muted-foreground">综合评分</span>
+                          <span className="text-cyan-400 font-bold">{analysis.finalScore}</span>
+                        </div>
+                        <div className="mt-1 flex items-center justify-between text-sm">
+                          <span className="text-muted-foreground">评级</span>
+                          <span
+                            className={`font-bold ${
+                              analysis.level === "大吉" || analysis.level === "吉"
+                                ? "text-green-400"
+                                : analysis.level === "中平"
+                                ? "text-yellow-400"
+                                : analysis.level === "凶"
+                                ? "text-orange-400"
+                                : "text-red-400"
+                            }`}
+                          >
+                            {analysis.level}
+                          </span>
                         </div>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="text-center py-12 text-muted-foreground">
-                <p>暂无代币数据</p>
-                <p className="text-sm mt-2">
-                  开始分析代币后，这里将显示可选择的代币列表
-                </p>
+                  </div>
+                ))}
               </div>
             )}
           </CardContent>
