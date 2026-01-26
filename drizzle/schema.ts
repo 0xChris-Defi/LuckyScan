@@ -542,3 +542,45 @@ export const botRestartHistory = mysqlTable("bot_restart_history", {
 
 export type BotRestartHistory = typeof botRestartHistory.$inferSelect;
 export type InsertBotRestartHistory = typeof botRestartHistory.$inferInsert;
+
+/**
+ * 分析任务队列表
+ * 存储异步处理的占卜分析任务
+ */
+export const analysisQueue = mysqlTable('analysis_queue', {
+  id: int('id').primaryKey().autoincrement(),
+  /** Telegram用户ID */
+  userId: varchar('user_id', { length: 255 }).notNull(),
+  /** Telegram聊天ID */
+  chatId: varchar('chat_id', { length: 255 }).notNull(),
+  /** 原始消息ID，用于回复 */
+  messageId: int('message_id').notNull(),
+  /** 合约地址 */
+  contractAddress: varchar('contract_address', { length: 255 }).notNull(),
+  /** 链类型 */
+  chainType: varchar('chain_type', { length: 50 }).notNull(),
+  /** 任务状态 */
+  status: mysqlEnum('status', ['pending', 'processing', 'completed', 'failed']).default('pending').notNull(),
+  /** 重试次数 */
+  retryCount: int('retry_count').notNull().default(0),
+  /** 最大重试次数 */
+  maxRetries: int('max_retries').notNull().default(3),
+  /** 错误信息 */
+  errorMessage: text('error_message'),
+  /** 分析结果（JSON格式） */
+  result: text('result'),
+  /** 创建时间 */
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  /** 开始处理时间 */
+  startedAt: timestamp('started_at'),
+  /** 完成时间 */
+  completedAt: timestamp('completed_at'),
+}, (table) => ({
+  // 索引：根据状态和创建时间查询
+  statusTimeIdx: index('statusTimeIdx').on(table.status, table.createdAt),
+  // 索引：根据用户ID查询
+  userIdIdx: index('userIdIdx_queue').on(table.userId),
+}));
+
+export type AnalysisQueue = typeof analysisQueue.$inferSelect;
+export type InsertAnalysisQueue = typeof analysisQueue.$inferInsert;

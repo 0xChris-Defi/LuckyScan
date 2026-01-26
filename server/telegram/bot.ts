@@ -3,6 +3,7 @@ import { message } from 'telegraf/filters';
 import { generateReportScreenshot } from './screenshot';
 import { generateTokenSummary } from './summary';
 import { generateDivinationReport } from './divination';
+import { enqueueAnalysis } from './queue';
 import { validateContractAddress, getValidationErrorMessage } from '../../shared/addressValidator';
 import { generateTarotReading, formatTarotMessage } from '../divination/tarotReading';
 import { checkDivinationLimit, recordDivination, formatRemainingTime } from '../divination/rateLimiter';
@@ -722,111 +723,43 @@ bot.on(message('text'), async (ctx) => {
     // 统一转换为小写，避免大小写敏感问题
     const normalizedCA = ca.toLowerCase();
     
-    // 发送"分析中"提示
-    console.log(`[Telegram Bot] 📊 Starting analysis for CA: ${ca}, chain: ${chainType}, user: ${userId}`);
-    const loadingMsg = await ctx.reply('🔮 正在分析中，请稍候...');
+    console.log(`[Telegram Bot] 📊 Enqueueing analysis for CA: ${ca}, chain: ${chainType}, user: ${userId}`);
     
-    // 检查数据库中是否已有报告（使用小写地址查询）
-    const db = await getDb();
-    if (!db) {
-      await ctx.reply('⚠️ 数据库连接失败，请稍后重试');
-      await ctx.telegram.deleteMessage(ctx.chat.id, loadingMsg.message_id);
-      return;
-    }
+    // 将任务加入队列
+    await enqueueAnalysis({
+      userId: userId.toString(),
+      chatId: ctx.chat.id.toString(),
+      messageId: ctx.message.message_id,
+      contractAddress: normalizedCA,
+      chainType,
+    });
     
-    const existingReport = await db
-      .select()
-      .from(divinationCache)
-      .where(eq(divinationCache.contractAddress, normalizedCA))
-      .limit(1);
-    
-    let reportData;
-    
-    if (existingReport.length > 0) {
-      // 使用缓存的报告，增加查询次数
-      const { incrementQueryCount } = await import('../db');
-      await incrementQueryCount(normalizedCA);
-      
-      // 重新查询获取更新后的queryCount
-      const updatedReport = await db
-        .select()
-        .from(divinationCache)
-        .where(eq(divinationCache.contractAddress, normalizedCA))
-        .limit(1);
-      
-      reportData = updatedReport[0];
-      console.log(`[Telegram Bot] Using cached report for ${normalizedCA}, queryCount: ${reportData.queryCount}`);
-    } else {
-      // 生成新报告（generateDivinationReport内部会转换为小写）
-      console.log(`[Telegram Bot] Generating new report for ${normalizedCA} on ${chainType}`);
-      const newReport = await generateDivinationReport(ca, chainType);
-      
-      // 重新查询数据库获取完整的reportData
-      const freshReport = await db
-        .select()
-        .from(divinationCache)
-        .where(eq(divinationCache.contractAddress, normalizedCA))
-        .limit(1);
-      
-      if (freshReport.length === 0) {
-        throw new Error('生成报告后未能从数据库中获取');
-      }
-      
-      reportData = freshReport[0];
-      console.log(`[Telegram Bot] New report generated successfully for ${normalizedCA}`);
-    }
-    
-    // 生成文字摘要（使用小写地址）
-    const summary = await generateTokenSummary(
-      normalizedCA,
-      reportData.tokenSymbol || 'Unknown',
-      reportData.tokenName || 'Unknown Token',
-      chainType
+    // 快速响应用户
+    await ctx.reply(
+      '✅ 已收到您的分析请求！\n\n' +
+      `📊 代币地址：\`${ca}\`\n` +
+      `⛓️ 链类型：${chainType === 'solana' ? 'Solana' : 'EVM'}\n\n` +
+      '🔮 正在后台处理，预计20-30秒完成\n' +
+      '📬 完成后会自动发送报告给您',
+      { parse_mode: 'Markdown' }
     );
     
-    // 生成截图
-    const screenshot = await generateReportScreenshot(ca);
-    
-    // 删除"分析中"提示
-    await ctx.telegram.deleteMessage(ctx.chat.id, loadingMsg.message_id);
-    
-    // 以文档形式发送高清PNG（避免Telegram压缩），并附带文字摘要
-    await ctx.replyWithDocument(
-      { 
-        source: screenshot,
-        filename: `LuckyScan-${reportData.tokenSymbol || ca.slice(0, 6)}-${Date.now()}.png`
-      },
-      {
-        caption: summary,
-        parse_mode: 'Markdown', // 启用Markdown解析以支持加粗文本
-      }
-    );
-    
-    console.log(`[Telegram Bot] Sent report for ${ca} to user ${userId}`);
+    console.log(`[Telegram Bot] Task enqueued successfully for ${normalizedCA}`);
+    return; // 快速返回，不再等待分析完成
   } catch (error) {
-    console.error('[Telegram Bot] ❌ Error details:', {
+    console.error('[Telegram Bot] ❌ Error enqueueing task:', {
       message: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
       ca,
-      normalizedCA,
       chainType,
       userId,
       chatId: ctx.chat?.id,
       timestamp: new Date().toISOString()
     });
     
-    // 删除"分析中"提示（如果还存在）
-    try {
-      if (loadingMsg) {
-        await ctx.telegram.deleteMessage(ctx.chat.id, loadingMsg.message_id);
-      }
-    } catch (deleteError) {
-      console.error('[Telegram Bot] Failed to delete loading message:', deleteError);
-    }
-    
-    // 发送更详细的错误信息给用户
+    // 发送错误信息给用户
     const errorMsg = error instanceof Error ? error.message : String(error);
-    await ctx.reply(`❌ 分析失败，请稍后重试\n\n错误信息：${errorMsg}`);
+    await ctx.reply(`❌ 请求失败，请稍后重试\n\n错误信息：${errorMsg}`);
   }
 });
 
@@ -1216,3 +1149,74 @@ export { enableStartupCheck };
 export function isBotRunning() {
   return botRunning;
 }
+
+/**
+ * 发送分析结果给用户（由Worker调用）
+ */
+export async function sendAnalysisResult(
+  chatId: string,
+  messageId: number,
+  contractAddress: string,
+  tokenInfo: { symbol: string; name: string },
+  reportData: any
+): Promise<void> {
+  try {
+    // 生成文字摘要
+    const summary = await generateTokenSummary(
+      contractAddress,
+      tokenInfo.symbol,
+      tokenInfo.name,
+      detectChainType(contractAddress) || 'ethereum'
+    );
+    
+    // 生成截图
+    const screenshot = await generateReportScreenshot(contractAddress);
+    
+    // 以文档形式发送高清PNG，并附带文字摘要
+    await bot.telegram.sendDocument(
+      chatId,
+      { 
+        source: screenshot,
+        filename: `LuckyScan-${tokenInfo.symbol || contractAddress.slice(0, 6)}-${Date.now()}.png`
+      },
+      {
+        caption: summary,
+        parse_mode: 'Markdown',
+        reply_to_message_id: messageId,
+      }
+    );
+    
+    console.log(`[Bot] Sent analysis result to chat ${chatId}`);
+  } catch (error) {
+    console.error('[Bot] Failed to send analysis result:', error);
+    throw error;
+  }
+}
+
+/**
+ * 发送错误消息给用户（由Worker调用）
+ */
+export async function sendErrorMessage(
+  chatId: string,
+  messageId: number,
+  errorMessage: string
+): Promise<void> {
+  try {
+    await bot.telegram.sendMessage(
+      chatId,
+      errorMessage,
+      {
+        reply_to_message_id: messageId,
+      }
+    );
+    
+    console.log(`[Bot] Sent error message to chat ${chatId}`);
+  } catch (error) {
+    console.error('[Bot] Failed to send error message:', error);
+    throw error;
+  }
+}
+
+// 将bot实例的辅助方法挂载到bot对象上，供worker使用
+(bot as any).sendAnalysisResult = sendAnalysisResult;
+(bot as any).sendErrorMessage = sendErrorMessage;

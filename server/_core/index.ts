@@ -250,6 +250,12 @@ async function startServer() {
         await startBotFunc(webhookUrl);
         
         console.log('✅ [Server] Telegram Bot started successfully');
+        
+        // 启动Worker处理队列
+        const { startWorker } = await import('../telegram/worker');
+        startWorker(2000); // 每2秒轮询一次
+        console.log('✅ [Server] Analysis queue worker started');
+        
         return true;
       } catch (error) {
         console.error(`❌ [Server] Failed to start Telegram Bot (attempt ${attempt}/${maxRetries}):`, {
