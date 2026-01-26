@@ -64,8 +64,10 @@ export type InsertDivinationHistory = typeof divinationHistory.$inferInsert;
  */
 export const divinationCache = mysqlTable("divination_cache", {
   id: int("id").autoincrement().primaryKey(),
-  /** 代币合约地址（唯一） */
+  /** 代币合约地址（小写，用于查询和去重） */
   contractAddress: varchar("contractAddress", { length: 255 }).notNull().unique(),
+  /** 原始地址（保留大小写，用于显示） */
+  originalAddress: varchar("originalAddress", { length: 255 }),
   /** 代币符号 */
   tokenSymbol: varchar("tokenSymbol", { length: 50 }),
   /** 代币名称 */

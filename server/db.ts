@@ -117,10 +117,11 @@ export async function createDivinationCache(data: InsertDivinationCache) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   
-  // 确保contractAddress被转换为小写
+  // 保存原始地址，并将contractAddress转换为小写用于查询
   const normalizedData = {
     ...data,
-    contractAddress: data.contractAddress.toLowerCase(),
+    originalAddress: data.contractAddress, // 保留原始大小写
+    contractAddress: data.contractAddress.toLowerCase(), // 小写用于查询
   };
   
   try {
@@ -159,7 +160,7 @@ export async function getHotTokens(limit: number = 10) {
   // 直接按查询次数排序，不限制时间范围
   const result = await db
     .select({
-      contractAddress: divinationCache.contractAddress,
+      contractAddress: divinationCache.originalAddress, // 使用原始地址（保留大小写）
       tokenSymbol: divinationCache.tokenSymbol,
       tokenName: divinationCache.tokenName,
       queryCount: divinationCache.queryCount,
