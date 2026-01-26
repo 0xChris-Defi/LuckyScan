@@ -276,3 +276,21 @@
 - [x] 测试DashboardRadar页面的雷达对比功能
 - [x] 修复发现的问题（NaN问题、checkbox双重触发问题）
 - [ ] 保存checkpoint
+
+## 修复首页输入框分析按钮无反应问题
+
+- [ ] 检查Home页面的分析按钮onClick事件
+- [ ] 检查handleSearch函数的实现
+- [ ] 检查地址验证逻辑是否阻止了分析
+- [ ] 测试输入不同格式的地址
+- [ ] 修复问题并测试
+- [ ] 保存checkpoint
+
+
+## 修复生产环境Telegram Bot分析失败问题
+
+- [ ] 检查当前Telegram Bot的报告发送逻辑（截图 vs HTML文件）
+- [ ] 确认是否回滚导致代码变回截图方式
+- [ ] 修复代码确保使用HTML文件发送方式（不需要Chromium）
+- [ ] 测试修复效果
+- [ ] 保存checkpoint

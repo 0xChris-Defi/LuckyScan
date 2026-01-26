@@ -20,12 +20,20 @@ export async function generateDivinationReport(
   contractAddress: string,
   chain: 'solana' | 'ethereum' = 'solana'
 ) {
+  console.log(`[Divination] ===== START REPORT GENERATION =====`);
+  console.log(`[Divination] CA: ${contractAddress}`);
+  console.log(`[Divination] Chain: ${chain}`);
+  
   // 统一转换为小写，避免大小写敏感问题
   const normalizedCA = contractAddress.toLowerCase();
+  console.log(`[Divination] Normalized CA: ${normalizedCA}`);
   
   // 1. 获取代币信息（使用原始地址查询API）
+  console.log(`[Divination] Fetching token info...`);
   const tokenInfo = await getTokenInfo(contractAddress);
+  console.log(`[Divination] Token info received:`, tokenInfo ? 'success' : 'failed');
   if (!tokenInfo) {
+    console.error(`[Divination] Failed to get token info for ${contractAddress}`);
     throw new Error("无法获取代币信息，请检查合约地址是否正确");
   }
 
@@ -56,6 +64,7 @@ export async function generateDivinationReport(
   }
 
   // 6. 保存到占卜缓存（使用小写地址）
+  console.log(`[Divination] Saving to cache...`);
   await createDivinationCache({
     contractAddress: normalizedCA,
     tokenSymbol: tokenInfo.symbol,
@@ -139,7 +148,8 @@ export async function generateDivinationReport(
     queryCount: 1,
   });
 
-  console.log(`[Telegram Bot] Generated new divination report for ${contractAddress}`);
+  console.log(`[Divination] Report saved to cache successfully`);
+  console.log(`[Divination] ===== END REPORT GENERATION =====`);
 
   // 返回生成的数据
   return {
