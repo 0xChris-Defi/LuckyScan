@@ -23,16 +23,11 @@ export async function generateDivinationReport(
   // 统一转换为小写，避免大小写敏感问题
   const normalizedCA = contractAddress.toLowerCase();
   
-  console.log(`[generateDivinationReport] 📊 Starting for CA: ${contractAddress}, chain: ${chain}`);
-  
   // 1. 获取代币信息（使用原始地址查询API）
-  console.log(`[generateDivinationReport] 🔍 Fetching token info for ${contractAddress}...`);
   const tokenInfo = await getTokenInfo(contractAddress);
   if (!tokenInfo) {
-    console.error(`[generateDivinationReport] ❌ Failed to get token info for ${contractAddress}`);
     throw new Error("无法获取代币信息，请检查合约地址是否正确");
   }
-  console.log(`[generateDivinationReport] ✅ Token info retrieved: ${tokenInfo.symbol} (${tokenInfo.name})`);
 
   // 2. 使用当前时间戳生成占卜结果
   const timestamp = Date.now();
@@ -61,7 +56,6 @@ export async function generateDivinationReport(
   }
 
   // 6. 保存到占卜缓存（使用小写地址）
-  console.log(`[generateDivinationReport] 💾 Saving to cache for ${normalizedCA}...`);
   await createDivinationCache({
     contractAddress: normalizedCA,
     tokenSymbol: tokenInfo.symbol,

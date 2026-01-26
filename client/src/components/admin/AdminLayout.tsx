@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Menu, X, BarChart3, Settings, Bot, FileText, History, Globe, Layout, Users, Activity, RefreshCw, Power, ListChecks } from "lucide-react";
+import { Menu, X, BarChart3, Settings, Bot, FileText, History, Globe, Layout, Users, Activity, RefreshCw, Power } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import {
@@ -60,12 +60,6 @@ const menuItems: MenuItem[] = [
     label: "Webhook监控",
     icon: <Activity className="w-5 h-5" />,
     path: "/admin/webhook",
-  },
-  {
-    id: "queue-monitor",
-    label: "队列监控",
-    icon: <ListChecks className="w-5 h-5" />,
-    path: "/admin/queue-monitor",
   },
   {
     id: "tg-stats",

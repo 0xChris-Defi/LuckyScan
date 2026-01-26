@@ -127,22 +127,9 @@ async function startServer() {
     }
   });
   
-  // Telegram Webhook去重缓存（存储最近处理的update_id）
-  const processedUpdates = new Set<number>();
-  const MAX_PROCESSED_UPDATES = 1000; // 最多缓存1000个update_id
-  
   // Telegram Webhook
   app.post('/api/telegram/webhook', async (req, res) => {
     try {
-      const updateId = req.body?.update_id;
-      
-      // 检查是否已处理过此update
-      if (updateId && processedUpdates.has(updateId)) {
-        console.log(`[Telegram Webhook] Duplicate update ${updateId}, skipping`);
-        res.status(200).send('OK');
-        return;
-      }
-      
       console.log('[Telegram Webhook] Received update:', JSON.stringify(req.body).substring(0, 200));
       
       // 动态导入bot实例
@@ -153,17 +140,6 @@ async function startServer() {
       console.log('[Telegram Webhook] Calling bot.handleUpdate...');
       await bot.handleUpdate(req.body);
       console.log('[Telegram Webhook] bot.handleUpdate completed successfully');
-      
-      // 标记此update已处理
-      if (updateId) {
-        processedUpdates.add(updateId);
-        
-        // 限制缓存大小，删除最旧的记录
-        if (processedUpdates.size > MAX_PROCESSED_UPDATES) {
-          const firstItem = processedUpdates.values().next().value;
-          processedUpdates.delete(firstItem);
-        }
-      }
       
       res.status(200).send('OK');
     } catch (error) {
@@ -250,12 +226,6 @@ async function startServer() {
         await startBotFunc(webhookUrl);
         
         console.log('✅ [Server] Telegram Bot started successfully');
-        
-        // 启动Worker处理队列
-        const { startWorker } = await import('../telegram/worker');
-        startWorker(2000); // 每2秒轮询一次
-        console.log('✅ [Server] Analysis queue worker started');
-        
         return true;
       } catch (error) {
         console.error(`❌ [Server] Failed to start Telegram Bot (attempt ${attempt}/${maxRetries}):`, {
