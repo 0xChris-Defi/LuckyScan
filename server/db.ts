@@ -152,8 +152,8 @@ export async function incrementQueryCount(contractAddress: string) {
     .where(eq(divinationCache.contractAddress, normalizedCA));
 }
 
-// 获取热门代币（按查询次数排序）
-export async function getHotTokens(limit: number = 10) {
+// 获取热门代币（按查询次数和评分排序）
+export async function getHotTokens(limit: number = 8) {
   const db = await getDb();
   if (!db) return [];
   
@@ -177,7 +177,10 @@ export async function getHotTokens(limit: number = 10) {
       priceCache,
       eq(divinationCache.contractAddress, priceCache.contractAddress)
     )
-    .orderBy(desc(divinationCache.queryCount))
+    .orderBy(
+      desc(divinationCache.queryCount), // 优先按查询次数排序
+      desc(divinationCache.finalScore)  // 其次按评分排序
+    )
     .limit(limit);
   
   console.log(`[getHotTokens] 查询到 ${result.length} 个热门代币`);

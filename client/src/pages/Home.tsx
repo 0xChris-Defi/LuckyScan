@@ -278,12 +278,7 @@ export default function Home() {
 
           {/* 热门代币卡片 - 只在数据加载完成后显示 */}
           {!isLoadingHotTokens && hotTokensData && hotTokensData.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
-              className="mb-8"
-            >
+            <div className="mb-8">
               <h3 className="text-lg font-semibold text-center mb-4">
                 🔥 热门代币
               </h3>
@@ -300,7 +295,7 @@ export default function Home() {
                   />
                 ))}
               </div>
-            </motion.div>
+            </div>
           )}
         </motion.div>
 

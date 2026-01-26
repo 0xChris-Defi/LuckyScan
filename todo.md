@@ -88,3 +88,21 @@
 - [x] 修复价格数据获取和显示逻辑（LEFT JOIN + TokenCard优先使用priceData）
 - [x] 测试所有热门代币卡片的价格显示
 - [x] 保存checkpoint
+
+## 修复点击热门代币卡片后CA地址没有填入搜索框的问题
+- [x] 检查TokenCard组件的onClick事件处理（onClick绑定正确）
+- [x] 检查Home组件中handleTokenClick的实现（逻辑正确）
+- [x] 诊断：用户确认点击后弹窗没有打开，说明onClick事件根本没有触发
+- [ ] 检查是否有元素覆盖在卡片上阻止点击
+- [ ] 修复点击事件触发问题
+- [ ] 测试点击卡片后的跳转和搜索功能
+- [ ] 保存checkpoint
+
+## 清零所有热门代币的查询次数
+- [x] 执行SQL更新divination_cache表的queryCount字段为0
+- [x] 验证更新结果（所有queryCount已清零）
+
+## 确保热门代币最多显示8个
+- [x] 检查getHotTokens函数的LIMIT设置
+- [x] 修改LIMIT为8，并优化排序逻辑（优先queryCount，其次finalScore）
+- [x] 验证显示效果（API返回8个代币）
