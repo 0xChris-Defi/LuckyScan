@@ -16,6 +16,7 @@ import DashboardAnalyses from "./pages/DashboardAnalyses";
 import DashboardHistory from "./pages/DashboardHistory";
 import DashboardFavorites from "./pages/DashboardFavorites";
 import DashboardSettings from "./pages/DashboardSettings";
+import DashboardRadar from "./pages/DashboardRadar";
 
 
 function Router() {
@@ -36,6 +37,7 @@ function Router() {
       <Route path="/dashboard/analyses" component={DashboardAnalyses} />
       <Route path="/dashboard/history" component={DashboardHistory} />
       <Route path="/dashboard/favorites" component={DashboardFavorites} />
+      <Route path="/dashboard/radar" component={DashboardRadar} />
       <Route path="/dashboard/settings" component={DashboardSettings} />
 
       <Route path="/404" component={NotFound} />

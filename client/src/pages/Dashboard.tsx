@@ -55,6 +55,12 @@ export default function Dashboard() {
       href: "/dashboard/favorites",
     },
     {
+      icon: <Target className="w-5 h-5" />,
+      title: "雷达分析",
+      description: "多维度代币对比分析",
+      href: "/dashboard/radar",
+    },
+    {
       icon: <Settings className="w-5 h-5" />,
       title: "设置",
       description: "个人信息和通知设置",
