@@ -127,9 +127,22 @@ async function startServer() {
     }
   });
   
+  // Telegram Webhook去重缓存（存储最近处理的update_id）
+  const processedUpdates = new Set<number>();
+  const MAX_PROCESSED_UPDATES = 1000; // 最多缓存1000个update_id
+  
   // Telegram Webhook
   app.post('/api/telegram/webhook', async (req, res) => {
     try {
+      const updateId = req.body?.update_id;
+      
+      // 检查是否已处理过此update
+      if (updateId && processedUpdates.has(updateId)) {
+        console.log(`[Telegram Webhook] Duplicate update ${updateId}, skipping`);
+        res.status(200).send('OK');
+        return;
+      }
+      
       console.log('[Telegram Webhook] Received update:', JSON.stringify(req.body).substring(0, 200));
       
       // 动态导入bot实例
@@ -140,6 +153,17 @@ async function startServer() {
       console.log('[Telegram Webhook] Calling bot.handleUpdate...');
       await bot.handleUpdate(req.body);
       console.log('[Telegram Webhook] bot.handleUpdate completed successfully');
+      
+      // 标记此update已处理
+      if (updateId) {
+        processedUpdates.add(updateId);
+        
+        // 限制缓存大小，删除最旧的记录
+        if (processedUpdates.size > MAX_PROCESSED_UPDATES) {
+          const firstItem = processedUpdates.values().next().value;
+          processedUpdates.delete(firstItem);
+        }
+      }
       
       res.status(200).send('OK');
     } catch (error) {
