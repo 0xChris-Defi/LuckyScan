@@ -6,9 +6,8 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
 import Report from "./pages/Report";
-import History from "./pages/History";
 import Screenshot from "./pages/Screenshot";
-import Favorites from "./pages/Favorites";
+import { Redirect } from "wouter";
 import Admin from "./pages/Admin";
 import SharePage from "./pages/SharePage";
 import Dashboard from "./pages/Dashboard";
@@ -26,8 +25,8 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/report/:ca" component={Report} />
       <Route path="/share/:contractAddress" component={SharePage} />
-      <Route path="/history" component={History} />
-      <Route path="/favorites" component={Favorites} />
+      <Route path="/history">{() => <Redirect to="/dashboard/history" />}</Route>
+      <Route path="/favorites">{() => <Redirect to="/dashboard/favorites" />}</Route>
       <Route path="/screenshot/:ca" component={Screenshot} />
       <Route path="/admin" component={Admin} />
       <Route path="/admin/:page" component={Admin} />

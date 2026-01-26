@@ -239,3 +239,23 @@
 - [ ] 测试快捷入口跳转
 - [ ] 测试雷达图显示和交互
 - [ ] 保存checkpoint
+
+## 合并重复的历史记录和收藏页面
+
+### 1. 分析重复页面
+- [ ] 检查/history (History.tsx)和/dashboard/history (DashboardHistory.tsx)的功能差异
+- [ ] 确认是否有前端独立的收藏页面
+- [ ] 规划合并方案（统一使用Dashboard版本）
+
+### 2. 删除重复页面并重定向路由
+- [x] 保留History.tsx不变（功能完整）
+- [x] DashboardHistory直接导入History组件
+- [x] 删除/history路由，添加重定向到/dashboard/history
+- [x] 删除/favorites路由，添加重定向到/dashboard/favorites
+- [x] 更新App.tsx中的路由配置
+- [ ] 更新所有指向/history的链接
+
+### 3. 测试并保存
+- [x] 测试历史记录页面功能（/history重定向到/dashboard/history正常）
+- [x] 测试路由重定向（/favorites重定向到/dashboard/favorites正常）
+- [ ] 保存checkpoint
