@@ -655,8 +655,22 @@ export const adminRouter = router({
         const { bot, botRunning } = await import('./telegram/bot');
         const webhookInfo = botRunning ? await bot.telegram.getWebhookInfo() : null;
         
+        const dbStatus = status[0] || null;
+        
         return {
-          dbStatus: status[0] || null,
+          // 将dbStatus中的关键字段提升到顶层，方便前端使用
+          isActive: dbStatus?.isActive || false,
+          webhookUrl: dbStatus?.webhookUrl || null,
+          lastCheckAt: dbStatus?.lastCheckAt || null,
+          lastSuccessAt: dbStatus?.lastSuccessAt || null,
+          lastErrorAt: dbStatus?.lastErrorAt || null,
+          errorCount: dbStatus?.errorCount || 0,
+          lastErrorMessage: dbStatus?.lastErrorMessage || null,
+          
+          // 保留完整的dbStatus对象以便需要时使用
+          dbStatus,
+          
+          // Telegram服务器返回的实时状态
           botRunning,
           telegramWebhookUrl: webhookInfo?.url || null,
           pendingUpdates: webhookInfo?.pending_update_count || 0,
@@ -664,8 +678,22 @@ export const adminRouter = router({
           lastErrorDate: webhookInfo?.last_error_date ? new Date(webhookInfo.last_error_date * 1000) : null,
         };
       } catch (error) {
+        const dbStatus = status[0] || null;
+        
         return {
-          dbStatus: status[0] || null,
+          // 将dbStatus中的关键字段提升到顶层
+          isActive: dbStatus?.isActive || false,
+          webhookUrl: dbStatus?.webhookUrl || null,
+          lastCheckAt: dbStatus?.lastCheckAt || null,
+          lastSuccessAt: dbStatus?.lastSuccessAt || null,
+          lastErrorAt: dbStatus?.lastErrorAt || null,
+          errorCount: dbStatus?.errorCount || 0,
+          lastErrorMessage: dbStatus?.lastErrorMessage || null,
+          
+          // 保留完整的dbStatus对象
+          dbStatus,
+          
+          // Bot状态（错误情况）
           botRunning: false,
           telegramWebhookUrl: null,
           pendingUpdates: 0,

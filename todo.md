@@ -830,3 +830,20 @@
 - [ ] 测试Bot是否能正常接收消息
 - [ ] 验证欢迎消息等配置是否生效
 - [ ] 保存checkpoint
+
+
+## 为Telegram Bot配置菜单按钮
+
+- [ ] 通过Telegram API的setMyCommands接口配置Bot菜单命令
+- [ ] 配置命令列表：/start, /help, /example, /stats, /about
+- [ ] 验证菜单按钮是否在Telegram客户端左下角显示
+- [ ] 保存checkpoint
+
+
+## 修复Webhook状态显示错误问题
+
+- [x] 检查getWebhookStatus API的状态判断逻辑
+- [x] 检查isActive字段的更新逻辑
+- [x] 修复状态判断代码（将dbStatus中的关键字段提升到顶层）
+- [x] 测试修复效果（Webhook状态正确显示为“正常运行”）
+- [x] 保存checkpoint
