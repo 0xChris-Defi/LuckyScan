@@ -354,4 +354,23 @@
 
 ### Phase 3: 测试并保存检查点
 - [x] 测试不同评级的颜色显示（中平：黄色，吉：绿色）
-- [ ] 保存checkpoint
+- [x] 保存checkpoint (version: cdc6c1ce)
+
+## 修复首页 CA 查询失败后按钮无响应问题
+
+### Phase 1: 分析首页查询失败后按钮无响应的原因
+- [x] 检查 Home.tsx 中的查询逻辑和状态管理
+- [x] 分析 ReportDialogV2.tsx 中的错误处理逻辑
+- [x] 确认按钮 disabled 状态的控制逻辑
+- [x] 查找导致按钮无法再次点击的根本原因（searchAddress 不变，tRPC 不重新查询）
+
+### Phase 2: 修复按钮状态和错误处理逻辑
+- [x] 修复查询失败后的状态重置逻辑（添加 useEffect 监听 queryError）
+- [x] 确保错误发生后按钮能够恢复可点击状态（清空 searchAddress）
+- [x] 修复 handleSearch 逻辑，支持相同地址的重新查询
+- [x] 优化按钮 disabled 状态（添加空值检查）
+
+### Phase 3: 测试修复效果并保存检查点
+- [x] 测试查询失败后再次点击的场景（按钮恢复正常）
+- [x] 测试连续多次查询失败的场景（第2次、第3次点击均正常触发）
+- [ ] 保存 checkpoint

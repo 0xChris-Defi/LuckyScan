@@ -69,6 +69,15 @@ export default function Home() {
       });
     }
   }, [reportData, isLoading]);
+  
+  // 当查询失败时，清空 searchAddress 以便重新查询
+  React.useEffect(() => {
+    if (queryError && searchAddress) {
+      console.error("[Home] 查询失败:", queryError);
+      // 清空 searchAddress，允许用户重新尝试
+      setSearchAddress("");
+    }
+  }, [queryError, searchAddress]);
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,7 +93,17 @@ export default function Home() {
     
     // 清除错误并开始查询
     setValidationError("");
-    setSearchAddress(trimmedCa);
+    
+    // 如果是相同的地址，先清空再重新设置，强制重新触发查询
+    if (searchAddress === trimmedCa) {
+      setSearchAddress("");
+      // 使用 setTimeout 确保状态更新完成后再设置新值
+      setTimeout(() => {
+        setSearchAddress(trimmedCa);
+      }, 0);
+    } else {
+      setSearchAddress(trimmedCa);
+    }
   };
   
   // 实时验证CA地址输入
@@ -251,7 +270,7 @@ export default function Home() {
                 />
                 <Button
                   type="submit"
-                  disabled={isLoading || !!validationError}
+                  disabled={isLoading || !!validationError || !ca?.trim()}
                   className="gap-2 bg-accent hover:bg-accent/90 text-accent-foreground disabled:opacity-50"
                 >
                   {isLoading ? (
