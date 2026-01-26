@@ -95,6 +95,9 @@ export const divinationCache = mysqlTable("divination_cache", {
   /** 评级（大吉/吉/中平/凶/大凶） */
   rating: varchar("rating", { length: 20 }),
   
+  /** 完整的占卜报告JSON（DivinationReport类型） */
+  reportData: text("reportData"),
+  
   /** 查询次数（类似PV统计） */
   queryCount: int("queryCount").default(1).notNull(),
   

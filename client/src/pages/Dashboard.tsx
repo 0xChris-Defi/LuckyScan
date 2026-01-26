@@ -4,11 +4,31 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { trpc } from "@/lib/trpc";
 import { Activity, History, Star, Settings, Loader2, TrendingUp, Heart, BarChart3 } from "lucide-react";
 import { Link } from "wouter";
+import {
+  LineChart,
+  Line,
+  PieChart,
+  Pie,
+  Cell,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+} from "recharts";
+import { useMemo } from "react";
 
 export default function Dashboard() {
   const { user } = useAuth();
   const { data: stats, isLoading: isLoadingStats } = trpc.dashboard.getUserStats.useQuery();
   const { data: trend, isLoading: isLoadingTrend } = trpc.dashboard.getAnalysisTrend.useQuery();
+  const { data: analyses, isLoading: isLoadingAnalyses } = trpc.dashboard.getUserAnalyses.useQuery({
+    limit: 100,
+    offset: 0,
+  });
 
   const menuItems = [
     {
@@ -36,6 +56,53 @@ export default function Dashboard() {
       href: "/dashboard/settings",
     },
   ];
+
+  // 计算各等级占比数据
+  const ratingDistribution = useMemo(() => {
+    if (!analyses) return [];
+
+    const distribution: Record<string, number> = {
+      "大吉": 0,
+      "吉": 0,
+      "中平": 0,
+      "凶": 0,
+      "大凶": 0,
+    };
+
+    analyses.forEach((analysis) => {
+      const rating = analysis.rating || "未知";
+      if (distribution[rating] !== undefined) {
+        distribution[rating]++;
+      }
+    });
+
+    return Object.entries(distribution)
+      .filter(([, count]) => count > 0)
+      .map(([name, value]) => ({ name, value }));
+  }, [analyses]);
+
+  // 计算热门代币排行数据（Top 10）
+  const topTokens = useMemo(() => {
+    if (!analyses) return [];
+
+    return analyses
+      .sort((a, b) => (b.queryCount || 0) - (a.queryCount || 0))
+      .slice(0, 10)
+      .map((analysis) => ({
+        name: analysis.tokenSymbol || "Unknown",
+        count: analysis.queryCount || 0,
+        score: analysis.finalScore || 0,
+      }));
+  }, [analyses]);
+
+  // 等级颜色映射
+  const RATING_COLORS: Record<string, string> = {
+    "大吉": "#10b981", // green-500
+    "吉": "#34d399", // green-400
+    "中平": "#eab308", // yellow-500
+    "凶": "#f97316", // orange-500
+    "大凶": "#ef4444", // red-500
+  };
 
   return (
     <DashboardLayout>
@@ -132,49 +199,157 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* 趋势图表 */}
-        <Card>
-          <CardHeader>
-            <CardTitle>最近7天分析趋势</CardTitle>
-            <CardDescription>
-              每日新增分析记录数量
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {isLoadingTrend ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-              </div>
-            ) : trend && trend.length > 0 ? (
-              <div className="space-y-2">
-                {trend.map((item) => (
-                  <div key={item.date} className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">
-                      {new Date(item.date).toLocaleDateString()}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <div
-                        className="h-2 bg-primary rounded-full"
-                        style={{ width: `${Math.min(item.count * 10, 200)}px` }}
-                      />
-                      <span className="text-sm font-medium w-8 text-right">
-                        {item.count}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-12 text-muted-foreground">
-                <Activity className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                <p>暂无趋势数据</p>
-                <p className="text-sm mt-2">
-                  开始分析代币后，这里将显示您的活动趋势
-                </p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        {/* 图表区域 */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* 趋势折线图 */}
+          <Card>
+            <CardHeader>
+              <CardTitle>最近7天分析趋势</CardTitle>
+              <CardDescription>
+                每日新增分析记录数量
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {isLoadingTrend ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+                </div>
+              ) : trend && trend.length > 0 ? (
+                <ResponsiveContainer width="100%" height={300}>
+                  <LineChart data={trend}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis
+                      dataKey="date"
+                      tickFormatter={(value) => new Date(value).toLocaleDateString("zh-CN", { month: "numeric", day: "numeric" })}
+                      stroke="hsl(var(--muted-foreground))"
+                    />
+                    <YAxis stroke="hsl(var(--muted-foreground))" />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "hsl(var(--card))",
+                        border: "1px solid hsl(var(--border))",
+                        borderRadius: "8px",
+                      }}
+                      labelFormatter={(value) => new Date(value).toLocaleDateString()}
+                    />
+                    <Legend />
+                    <Line
+                      type="monotone"
+                      dataKey="count"
+                      name="分析次数"
+                      stroke="hsl(var(--primary))"
+                      strokeWidth={2}
+                      dot={{ fill: "hsl(var(--primary))" }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="text-center py-12 text-muted-foreground">
+                  <Activity className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                  <p>暂无趋势数据</p>
+                  <p className="text-sm mt-2">
+                    开始分析代币后，这里将显示您的活动趋势
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* 等级占比饼图 */}
+          <Card>
+            <CardHeader>
+              <CardTitle>评级分布</CardTitle>
+              <CardDescription>
+                各等级代币占比
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {isLoadingAnalyses ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+                </div>
+              ) : ratingDistribution.length > 0 ? (
+                <ResponsiveContainer width="100%" height={300}>
+                  <PieChart>
+                    <Pie
+                      data={ratingDistribution}
+                      cx="50%"
+                      cy="50%"
+                      labelLine={false}
+                      label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                      outerRadius={80}
+                      fill="#8884d8"
+                      dataKey="value"
+                    >
+                      {ratingDistribution.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={RATING_COLORS[entry.name] || "#888"} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "hsl(var(--card))",
+                        border: "1px solid hsl(var(--border))",
+                        borderRadius: "8px",
+                      }}
+                    />
+                    <Legend />
+                  </PieChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="text-center py-12 text-muted-foreground">
+                  <BarChart3 className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                  <p>暂无评级数据</p>
+                  <p className="text-sm mt-2">
+                    开始分析代币后，这里将显示评级分布
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* 热门代币排行柱状图 */}
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <CardTitle>热门代币排行</CardTitle>
+              <CardDescription>
+                查询次数最多的前10个代币
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {isLoadingAnalyses ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+                </div>
+              ) : topTokens.length > 0 ? (
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={topTokens}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" />
+                    <YAxis stroke="hsl(var(--muted-foreground))" />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "hsl(var(--card))",
+                        border: "1px solid hsl(var(--border))",
+                        borderRadius: "8px",
+                      }}
+                    />
+                    <Legend />
+                    <Bar dataKey="count" name="查询次数" fill="hsl(var(--primary))" />
+                    <Bar dataKey="score" name="评分" fill="hsl(var(--accent))" />
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="text-center py-12 text-muted-foreground">
+                  <TrendingUp className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                  <p>暂无热门代币数据</p>
+                  <p className="text-sm mt-2">
+                    开始分析代币后，这里将显示热门代币排行
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </DashboardLayout>
   );

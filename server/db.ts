@@ -125,14 +125,26 @@ export async function createDivinationCache(data: InsertDivinationCache) {
   };
   
   try {
-    await db.insert(divinationCache).values(normalizedData);
+    // 使用 onDuplicateKeyUpdate 实现 upsert 操作
+    await db.insert(divinationCache).values(normalizedData).onDuplicateKeyUpdate({
+      set: {
+        tokenSymbol: normalizedData.tokenSymbol,
+        tokenName: normalizedData.tokenName,
+        reportData: normalizedData.reportData,
+        liuyaoData: normalizedData.liuyaoData,
+        meihuaData: normalizedData.meihuaData,
+        tarotData: normalizedData.tarotData,
+        diceData: normalizedData.diceData,
+        liuyaoScore: normalizedData.liuyaoScore,
+        meihuaScore: normalizedData.meihuaScore,
+        tarotScore: normalizedData.tarotScore,
+        diceScore: normalizedData.diceScore,
+        finalScore: normalizedData.finalScore,
+        rating: normalizedData.rating,
+      },
+    });
   } catch (error: any) {
-    // 如果是唯一约束冲突（Duplicate entry），说明已经有其他请求插入了，忽略错误
-    if (error.code === 'ER_DUP_ENTRY' || error.message?.includes('Duplicate entry')) {
-      console.log(`[createDivinationCache] Record already exists for ${normalizedData.contractAddress}, skipping insert`);
-      return;
-    }
-    console.error('[createDivinationCache] Insert failed:', error);
+    console.error('[createDivinationCache] Upsert failed:', error);
     console.error('[createDivinationCache] Data:', JSON.stringify(normalizedData, null, 2));
     throw error;
   }

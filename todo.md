@@ -165,3 +165,40 @@
 - [x] 测试我的分析页面的数据展示和详情查看
 - [x] 测试Dashboard统计数据的准确性
 - [x] 保存checkpoint
+
+## 优化Dashboard功能：添加搜索筛选、优化图表、修复查看详情按钮
+
+### 1. 修复后台页面的查看详情按钮功能
+- [x] 检查DashboardAnalyses页面的查看详情按钮
+- [x] 检查DashboardHistory页面的查看详情按钮
+- [x] 检查DashboardFavorites页面的查看详情按钮
+- [x] 确保点击后能正常打开ReportDialogV2
+- [x] 测试弹窗显示和数据加载
+- [x] 修复数据库schema（添加reportData字段）
+- [x] 修复createDivinationCache使用upsert操作
+- [x] 修复getUserAnalyses和favorites.list API返回reportData字段
+- [x] 从divination_history复制reportData到divination_cache
+
+### 2. 在我的分析和收藏夹页面添加搜索和筛选功能
+- [x] 在DashboardAnalyses页面添加搜索框（按代币名称/符号/地址）
+- [x] 在DashboardAnalyses页面添加筛选器（按评分、等级）
+- [x] 在DashboardFavorites页面添加搜索框
+- [x] 在DashboardFavorites页面添加筛选器
+- [x] 实现前端搜索和筛选逻辑（使用useMemo优化性能）
+- [x] 添加结果统计显示
+
+### 3. 使用Recharts优化Dashboard趋势图表
+- [x] 安装recharts依赖
+- [x] 替换简单条形图为Recharts折线图（最近7天分析趋势）
+- [x] 添加各等级占比饼图（大吉/吉/中平/凶/大凶）
+- [x] 添加热门代币排行柱状图（Top 10）
+- [x] 优化图表样式（使用主题颜色变量）
+- [x] 添加交互功能（Tooltip、Legend）
+
+### 4. 测试和保存
+- [x] 测试查看详情功能（我的分析、收藏夹均正常）
+- [x] 测试搜索功能（实时过滤，支持代币名称/符号/地址）
+- [x] 测试评分筛选功能（高分/中等/低分筛选正常）
+- [x] 测试等级筛选功能（大吉/吉/中平/凶/大凶筛选正常）
+- [x] 测试图表交互（折线图、饼图、柱状图均正常显示）
+- [ ] 保存checkpoint

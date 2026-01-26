@@ -147,11 +147,96 @@ export const divinationRouter = router({
           diceResult.score
         );
 
+        // 构建完整的报告对象
+        const fullReport = {
+          token_info: {
+            symbol: tokenInfo.symbol,
+            name: tokenInfo.name,
+            contractAddress,
+          },
+          liuyao: {
+            bengua: {
+              name: liuyaoResult.bengua.name,
+              lines: liuyaoResult.bengua.lines,
+            },
+            biangua: liuyaoResult.biangua
+              ? {
+                  name: liuyaoResult.biangua.name,
+                  lines: liuyaoResult.biangua.lines,
+                }
+              : null,
+            ganzhi: liuyaoResult.ganzhi,
+            jieqi: liuyaoResult.jieqi,
+            kongwang: liuyaoResult.kongwang,
+            lunarDate: liuyaoResult.lunarDate,
+          },
+          meihua: {
+            bengua: {
+              name: meihuaResult.bengua.name,
+              wuxing: meihuaResult.bengua.wuxing,
+              upper: meihuaResult.bengua.upper,
+              lower: meihuaResult.bengua.lower,
+              upperGuaName: meihuaResult.bengua.upperGuaName,
+              lowerGuaName: meihuaResult.bengua.lowerGuaName,
+            },
+            hugua: {
+              name: meihuaResult.hugua.name,
+              wuxing: meihuaResult.hugua.wuxing,
+              upper: meihuaResult.hugua.upper,
+              lower: meihuaResult.hugua.lower,
+              upperGuaName: meihuaResult.hugua.upperGuaName,
+              lowerGuaName: meihuaResult.hugua.lowerGuaName,
+            },
+            biangua: {
+              name: meihuaResult.biangua.name,
+              wuxing: meihuaResult.biangua.wuxing,
+              upper: meihuaResult.biangua.upper,
+              lower: meihuaResult.biangua.lower,
+              upperGuaName: meihuaResult.biangua.upperGuaName,
+              lowerGuaName: meihuaResult.biangua.lowerGuaName,
+            },
+            cuogua: {
+              name: meihuaResult.cuogua.name,
+              wuxing: meihuaResult.cuogua.wuxing,
+              upper: meihuaResult.cuogua.upper,
+              lower: meihuaResult.cuogua.lower,
+              upperGuaName: meihuaResult.cuogua.upperGuaName,
+              lowerGuaName: meihuaResult.cuogua.lowerGuaName,
+            },
+            zonggua: {
+              name: meihuaResult.zonggua.name,
+              wuxing: meihuaResult.zonggua.wuxing,
+              upper: meihuaResult.zonggua.upper,
+              lower: meihuaResult.zonggua.lower,
+              upperGuaName: meihuaResult.zonggua.upperGuaName,
+              lowerGuaName: meihuaResult.zonggua.lowerGuaName,
+            },
+            ti: meihuaResult.ti,
+            yong: meihuaResult.yong,
+            relationship: meihuaResult.relationship,
+          },
+          tarot: {
+            cards: tarotResult.cards,
+            score: tarotResult.score,
+            level: tarotResult.level,
+            timestamp: tarotResult.timestamp,
+          },
+          dice: {
+            planet: diceResult.planet,
+            zodiac: diceResult.zodiac,
+            house: diceResult.house,
+            interpretation: diceResult.interpretation,
+          },
+          scores: scores,
+          cachedAt: now,
+        };
+
         // 保存到占卜缓存
         await createDivinationCache({
           contractAddress,
           tokenSymbol: tokenInfo.symbol,
           tokenName: tokenInfo.name,
+          reportData: JSON.stringify(fullReport),
           liuyaoData: JSON.stringify({
             bengua: {
               name: liuyaoResult.bengua.name,

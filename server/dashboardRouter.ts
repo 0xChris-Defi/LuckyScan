@@ -36,12 +36,18 @@ export const dashboardRouter = router({
           rating: divinationCache.rating,
           queryCount: divinationCache.queryCount,
           createdAt: divinationCache.createdAt,
+          reportData: divinationCache.reportData, // 添加reportData字段
         })
         .from(divinationCache)
         .orderBy(desc(divinationCache.queryCount), desc(divinationCache.createdAt))
         .limit(input.limit)
         .offset(input.offset);
 
+      console.log('[getUserAnalyses] Returning analyses:', analyses.length, 'items');
+      if (analyses.length > 0) {
+        console.log('[getUserAnalyses] First analysis has reportData:', !!analyses[0].reportData);
+        console.log('[getUserAnalyses] First analysis reportData length:', analyses[0].reportData?.length);
+      }
       return analyses;
     }),
 

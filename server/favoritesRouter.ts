@@ -64,6 +64,7 @@ export const favoritesRouter = router({
                 finalScore: divinationData.finalScore,
                 rating: divinationData.rating,
                 queryCount: divinationData.queryCount,
+                reportData: divinationData.reportData, // 添加reportData字段
               }
             : null,
         };
