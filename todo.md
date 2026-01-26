@@ -17,7 +17,7 @@
 ### Phase 3: 测试并保存检查点
 - [ ] 测试Webhook持久化功能
 - [ ] 验证开发环境不会影响生产环境
-- [ ] 保存checkpoint
+- [x] 保存checkpoint
 
 ---
 
@@ -61,4 +61,13 @@
 - [x] 诊断当前地址验证逻辑
 - [x] 支持pump.fun等平台的Solana地址格式
 - [x] 测试各种地址格式
+- [x] 保存checkpoint
+
+## 添加BNB Chain和多链支持
+- [x] 添加BNB Chain到Wagmi配置
+- [x] 创建链配置文件（chainConfig.ts）
+- [x] 实现地址格式自动检测功能
+- [ ] 扩展价格查询API支持多链（BNB/Ethereum/Polygon等）
+- [ ] 实现链选择器UI组件
+- [ ] 测试各链的代币查询功能
 - [ ] 保存checkpoint
