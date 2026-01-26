@@ -413,8 +413,13 @@ export const divinationRouter = router({
   /**
    * 获取热门代币列表
    */
-  getHotTokens: publicProcedure.query(async () => {
-    const hotTokens = await getHotTokens(8); // 现在已经包含价格数据（LEFT JOIN price_cache）
+  getHotTokens: publicProcedure
+    .input(z.object({
+      offset: z.number().min(0).default(0),
+    }).optional())
+    .query(async ({ input }) => {
+    const offset = input?.offset ?? 0;
+    const hotTokens = await getHotTokens(8, offset); // 现在已经包含价格数据（LEFT JOIN price_cache）
     const now = Date.now();
     const CACHE_EXPIRY_MS = 5 * 60 * 1000; // 5分钟缓存过期时间
 

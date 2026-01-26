@@ -26,8 +26,9 @@ export default function Home() {
   const [, setLocation] = useLocation();
   const [loginDialogOpen, setLoginDialogOpen] = useState(false);
 
-   const [ca, setCa] = useState("");
-  const [searchAddress, setSearchAddress] = useState<string | null>(null);
+  const [ca, setCa] = useState<string | null>(null);
+  const [searchAddress, setSearchAddress] = useState<string>("");
+  const [hotTokensOffset, setHotTokensOffset] = useState<number>(0);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [validationError, setValidationError] = useState<string>("");
 
@@ -137,15 +138,14 @@ export default function Home() {
     },
   ];
 
-  // 获取热门代币（使用新的divination.getHotTokens接口）
-  // 启用定时刷新，每1分钟重新获取价格数据
-  const { data: hotTokensData, isLoading: isLoadingHotTokens } = trpc.divination.getHotTokens.useQuery(
-    undefined,
-    {
-      refetchInterval: 60 * 1000, // 60秒刷新一次
-      refetchIntervalInBackground: false, // 页面在后台时不刷新
-    }
-  );
+  // 获取热门代币
+  const { data: hotTokensData, isLoading: isLoadingHotTokens } =
+    trpc.divination.getHotTokens.useQuery({ offset: hotTokensOffset });
+  
+  // 换一换热门代币
+  const handleRefreshHotTokens = () => {
+    setHotTokensOffset(prev => prev + 8);
+  };
 
   return (
     <>
@@ -279,9 +279,19 @@ export default function Home() {
           {/* 热门代币卡片 - 只在数据加载完成后显示 */}
           {!isLoadingHotTokens && hotTokensData && hotTokensData.length > 0 && (
             <div className="mb-8">
-              <h3 className="text-lg font-semibold text-center mb-4">
-                🔥 热门代币
-              </h3>
+              <div className="flex items-center justify-center gap-3 mb-4">
+                <h3 className="text-lg font-semibold">
+                  🔥 热门代币
+                </h3>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleRefreshHotTokens}
+                  className="text-xs"
+                >
+                  🔄 换一换
+                </Button>
+              </div>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 max-w-4xl mx-auto">
                 {hotTokensData.map((token) => (
                   <TokenCard

@@ -106,3 +106,11 @@
 - [x] 检查getHotTokens函数的LIMIT设置
 - [x] 修改LIMIT为8，并优化排序逻辑（优先queryCount，其次finalScore）
 - [x] 验证显示效果（API返回8个代币）
+
+## 实现热门代币“换一换”功能
+- [x] 修改getHotTokens函数，支持offset参数实现分页
+- [x] 修改getHotTokens procedure，支持offset输入参数
+- [x] 在前端添加“换一换”按钮UI
+- [x] 实现前端状态管理（hotTokensOffset）
+- [x] 测试分页功能
+- [x] 保存checkpoint
