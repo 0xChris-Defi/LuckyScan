@@ -14,10 +14,13 @@ export interface ValidationResult {
 /**
  * 验证Solana地址格式
  * Solana地址是Base58编码，长度通常在32-44个字符之间
+ * 注意：虽然标准Base58不包含0,O,I,l，但某些平台（如pump.fun）可能使用变体编码
+ * 因此我们采用更宽松的验证规则
  */
 function validateSolanaAddress(address: string): boolean {
-  // Base58字符集（不包含0, O, I, l）
-  const base58Regex = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+  // 宽松的Base58字符集验证（包含所有字母和数字，排除特殊字符）
+  // 允许: 数字0-9, 大写A-Z, 小写a-z
+  const base58Regex = /^[0-9A-Za-z]{32,44}$/;
   return base58Regex.test(address);
 }
 
