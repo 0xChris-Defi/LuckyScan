@@ -10,6 +10,7 @@ import History from "./pages/History";
 import Screenshot from "./pages/Screenshot";
 import Favorites from "./pages/Favorites";
 import Admin from "./pages/Admin";
+import SharePage from "./pages/SharePage";
 
 
 function Router() {
@@ -18,6 +19,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/report/:ca" component={Report} />
+      <Route path="/share/:contractAddress" component={SharePage} />
       <Route path="/history" component={History} />
       <Route path="/favorites" component={Favorites} />
       <Route path="/screenshot/:ca" component={Screenshot} />

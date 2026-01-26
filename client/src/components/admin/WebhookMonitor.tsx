@@ -6,6 +6,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { RefreshCw, CheckCircle2, XCircle, AlertTriangle, Settings, TestTube, Lock, Unlock, PlayCircle, Activity, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { useState } from "react";
@@ -37,6 +47,7 @@ export default function WebhookMonitor() {
   const [configMode, setConfigMode] = useState<'env' | 'manual'>('env');
   const [manualUrl, setManualUrl] = useState('');
   const [showConfig, setShowConfig] = useState(false);
+  const [showRestartDialog, setShowRestartDialog] = useState(false);
   
   const restartMutation = trpc.admin.restartWebhook.useMutation({
     onSuccess: () => {
@@ -99,6 +110,28 @@ export default function WebhookMonitor() {
       toast.error(`操作失败: ${error.message}`);
     },
   });
+  
+  const restartServerMutation = trpc.site.restartServer.useMutation({
+    onSuccess: () => {
+      toast.success('服务器重启成功，请稍后刷新页面');
+      // 5秒后自动刷新页面
+      setTimeout(() => {
+        window.location.reload();
+      }, 5000);
+    },
+    onError: (error) => {
+      toast.error(`重启失败: ${error.message}`);
+    },
+  });
+  
+  const handleRestartServer = () => {
+    setShowRestartDialog(true);
+  };
+  
+  const confirmRestartServer = () => {
+    restartServerMutation.mutate();
+    setShowRestartDialog(false);
+  };
   
   const handleRestart = async () => {
     if (confirm('确定要重启Telegram Webhook吗？')) {
@@ -200,6 +233,7 @@ export default function WebhookMonitor() {
   };
   
   return (
+    <>
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between">
@@ -494,6 +528,26 @@ export default function WebhookMonitor() {
                 </>
               )}
             </Button>
+            
+            {/* 重启服务器按钮 */}
+            <Button 
+              onClick={handleRestartServer} 
+              disabled={restartServerMutation.isPending}
+              className="w-full"
+              variant="destructive"
+            >
+              {restartServerMutation.isPending ? (
+                <>
+                  <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                  重启中...
+                </>
+              ) : (
+                <>
+                  <RefreshCw className="w-4 h-4 mr-2" />
+                  重启服务器
+                </>
+              )}
+            </Button>
           </div>
           
           {/* Bot性能指标 */}
@@ -558,5 +612,26 @@ export default function WebhookMonitor() {
         </div>
       </CardContent>
     </Card>
+    
+    {/* 重启服务器确认对话框 */}
+    <AlertDialog open={showRestartDialog} onOpenChange={setShowRestartDialog}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>确认重启服务器</AlertDialogTitle>
+          <AlertDialogDescription>
+            这将会中断所有当前连接，并使Webhook配置生效。服务器将在几秒钟后重新启动。
+            <br /><br />
+            您确定要继续吗？
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>取消</AlertDialogCancel>
+          <AlertDialogAction onClick={confirmRestartServer}>
+            确认重启
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }

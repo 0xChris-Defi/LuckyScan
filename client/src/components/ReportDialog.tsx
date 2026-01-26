@@ -59,43 +59,14 @@ export function ReportDialog({ open, onOpenChange, data }: ReportDialogProps) {
   };
 
   const handleShare = async () => {
-    if (!reportRef.current || isExporting) return;
-
-    setIsExporting(true);
+    const shareUrl = `${window.location.origin}/share/${data.token_info.contractAddress}`;
+    
     try {
-      const blob = await toPng(reportRef.current, {
-        quality: 1,
-        pixelRatio: 2,
-        backgroundColor: "#0a0a0a",
-      }).then((dataUrl) => {
-        return fetch(dataUrl).then((res) => res.blob());
-      });
-
-      const file = new File([blob], `LuckyScan-${data.token_info.symbol}.png`, {
-        type: "image/png",
-      });
-
-      if (navigator.share && navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: `${data.token_info.symbol} 占卜分析报告`,
-          text: `查看 ${data.token_info.symbol} 的玄学分析报告`,
-        });
-        toast.success("分享成功");
-      } else {
-        // 降级方案：复制到剪贴板
-        await navigator.clipboard.write([
-          new ClipboardItem({
-            "image/png": blob,
-          }),
-        ]);
-        toast.success("图片已复制到剪贴板");
-      }
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success("分享链接已复制！可以发送给朋友了");
     } catch (error) {
-      console.error("分享失败:", error);
-      toast.error("分享失败，请重试");
-    } finally {
-      setIsExporting(false);
+      console.error("复制失败:", error);
+      toast.error("复制失败，请重试");
     }
   };
 

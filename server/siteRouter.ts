@@ -448,4 +448,37 @@ export const siteRouter = router({
         count: r.count,
       }));
     }),
+
+  /**
+   * 重启服务器（仅管理员可用）
+   */
+  restartServer: protectedProcedure
+    .mutation(async ({ ctx }) => {
+      // 权限检查：仅admin可重启
+      if (ctx.user.role !== "admin") {
+        throw new TRPCError({ code: "FORBIDDEN", message: "需要管理员权限" });
+      }
+
+      try {
+        // 记录重启操作到日志
+        console.log(`[Server Restart] 管理员 ${ctx.user.name} (${ctx.user.email}) 触发服务器重启`);
+
+        // 延迟1秒后重启，给客户端时间接收响应
+        setTimeout(() => {
+          console.log("[Server Restart] 正在重启服务器...");
+          process.exit(0); // 退出进程，由进程管理器（如PM2、systemd）自动重启
+        }, 1000);
+
+        return {
+          success: true,
+          message: "服务器将在1秒后重启",
+        };
+      } catch (error) {
+        console.error("[Server Restart Error]", error);
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "重启服务器失败",
+        });
+      }
+    }),
 });

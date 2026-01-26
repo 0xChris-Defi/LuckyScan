@@ -553,4 +553,104 @@ export const divinationRouter = router({
 
       return tokenInfo;
     }),
+
+  /**
+   * 通过合约地址获取占卜报告（用于分享页面）
+   * 与generateReport类似，但不增加查询次数
+   */
+  getByAddress: publicProcedure
+    .input(
+      z.object({
+        contractAddress: z.string().min(1, "合约地址不能为空"),
+      })
+    )
+    .query(async ({ input }) => {
+      const { contractAddress } = input;
+
+      // 验证合约地址格式
+      if (!isValidContractAddress(contractAddress)) {
+        throw new Error("无效的合约地址格式");
+      }
+
+      // 查询占卜缓存
+      const cachedDivination = await getDivinationCache(contractAddress);
+
+      if (!cachedDivination) {
+        throw new Error("未找到占卜记录，请先查询该代币");
+      }
+
+      // 解析JSON数据
+      const divinationData = {
+        liuyao: cachedDivination.liuyaoData ? JSON.parse(cachedDivination.liuyaoData) : null,
+        meihua: cachedDivination.meihuaData ? JSON.parse(cachedDivination.meihuaData) : null,
+        tarot: cachedDivination.tarotData ? (() => {
+          const parsed = JSON.parse(cachedDivination.tarotData);
+          // 兼容旧格式
+          if (Array.isArray(parsed)) {
+            return {
+              cards: parsed,
+              score: cachedDivination.tarotScore || 0,
+              level: getScoreLevel(cachedDivination.tarotScore || 0),
+              timestamp: new Date(cachedDivination.createdAt).getTime(),
+            };
+          }
+          return parsed;
+        })() : null,
+        dice: cachedDivination.diceData ? JSON.parse(cachedDivination.diceData) : null,
+        scores: {
+          individual_scores: {
+            liuyao: {
+              score: cachedDivination.liuyaoScore || 0,
+              level: getScoreLevel(cachedDivination.liuyaoScore || 0),
+            },
+            meihua: {
+              score: cachedDivination.meihuaScore || 0,
+              level: getScoreLevel(cachedDivination.meihuaScore || 0),
+            },
+            tarot: {
+              score: cachedDivination.tarotScore || 0,
+              level: getScoreLevel(cachedDivination.tarotScore || 0),
+            },
+            dice: {
+              score: cachedDivination.diceScore || 0,
+              level: getScoreLevel(cachedDivination.diceScore || 0),
+            },
+          },
+          final_score: cachedDivination.finalScore || 0,
+          rating: cachedDivination.rating || "中平",
+        },
+        tokenInfo: {
+          symbol: cachedDivination.tokenSymbol,
+          name: cachedDivination.tokenName,
+          contractAddress: cachedDivination.contractAddress,
+        },
+        queryCount: cachedDivination.queryCount || 0,
+        createdAt: cachedDivination.createdAt,
+      };
+
+      // 查询价格缓存
+      const priceCache = await getPriceCache(contractAddress);
+      let priceData = null;
+      if (priceCache) {
+        priceData = {
+          currentPrice: priceCache.currentPrice,
+          priceChange24h: priceCache.priceChange24h,
+          priceHistory: priceCache.priceHistory ? JSON.parse(priceCache.priceHistory) : null,
+          updatedAt: priceCache.updatedAt,
+        };
+      }
+
+      return {
+        token_info: divinationData.tokenInfo,
+        liuyao: divinationData.liuyao,
+        meihua: divinationData.meihua,
+        tarot: divinationData.tarot,
+        dice: divinationData.dice,
+        scores: divinationData.scores,
+        priceData,
+        queryCount: divinationData.queryCount,
+        timestamp: divinationData.createdAt,
+        timeAgo: formatTimeAgo(new Date(cachedDivination.createdAt)),
+      };
+    }),
 });
