@@ -1,20 +1,56 @@
 import puppeteer from 'puppeteer';
+import { existsSync } from 'fs';
 
 let browser: any = null;
+
+// 常见的 Chromium 路径（按优先级排序）
+const CHROMIUM_PATHS = [
+  // Puppeteer bundled Chromium (如果已安装)
+  process.env.PUPPETEER_EXECUTABLE_PATH,
+  // 常见的系统 Chromium 路径
+  '/usr/bin/chromium-browser',
+  '/usr/bin/chromium',
+  '/usr/bin/google-chrome',
+  '/usr/bin/google-chrome-stable',
+  '/snap/bin/chromium',
+  // macOS 路径
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/Applications/Chromium.app/Contents/MacOS/Chromium',
+];
+
+// 查找可用的 Chromium 路径
+function findChromiumPath(): string | undefined {
+  for (const path of CHROMIUM_PATHS) {
+    if (path && existsSync(path)) {
+      console.log(`[Screenshot] Found Chromium at: ${path}`);
+      return path;
+    }
+  }
+  console.log('[Screenshot] No system Chromium found, using Puppeteer bundled version');
+  return undefined;
+}
 
 // 初始化浏览器实例（复用以提高性能）
 async function getBrowser() {
   if (!browser) {
-    browser = await puppeteer.launch({
+    const executablePath = findChromiumPath();
+    
+    const launchOptions: any = {
       headless: true,
-      // 不指定executablePath，使用Puppeteer自带的Chromium
       args: [
         '--no-sandbox',
         '--disable-setuid-sandbox',
         '--disable-dev-shm-usage',
         '--disable-gpu',
       ],
-    });
+    };
+    
+    // 如果找到系统 Chromium，使用它；否则使用 Puppeteer bundled version
+    if (executablePath) {
+      launchOptions.executablePath = executablePath;
+    }
+    
+    browser = await puppeteer.launch(launchOptions);
     console.log('[Screenshot] Browser launched');
   }
   return browser;
