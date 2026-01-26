@@ -1,4 +1,5 @@
 import "dotenv/config";
+console.log('✨✨✨✨✨ [MODULE LOADED] server/_core/index.ts 模块被加载了！');
 import express from "express";
 import { createServer } from "http";
 import net from "net";
@@ -10,7 +11,7 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import oauthRouter from "../oauthRouter";
-import { startBot, bot } from "../telegram/bot";
+// bot模块将在loadBotTokenFromDatabase()之后动态导入，以确保使用正确的Token
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -33,23 +34,33 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 
 // 从数据库读取Bot Token并设置到环境变量
 async function loadBotTokenFromDatabase() {
+  console.log('🔍🔍🔍 [DEBUG] loadBotTokenFromDatabase 函数被调用了！');
+  console.log('[Bot Token] === 开始加载Bot Token ===');
   try {
+    console.log('[Bot Token] 导入数据库模块...');
     const { getDb } = await import('../db');
     const { systemConfig } = await import('../../drizzle/schema');
     const { eq } = await import('drizzle-orm');
     
+    console.log('[Bot Token] 获取数据库连接...');
     const db = await getDb();
     if (!db) {
       console.log('[Bot Token] 数据库未初始化，使用环境变量');
       return;
     }
     
+    console.log('[Bot Token] 查询数据库中的Bot Token...');
     const result = await db.select().from(systemConfig).where(eq(systemConfig.configKey, 'telegram.bot_token')).limit(1);
+    console.log('[Bot Token] 查询结果:', result.length, '条记录');
     
     if (result.length > 0 && result[0].configValue) {
+      const oldToken = process.env.TELEGRAM_BOT_TOKEN?.substring(0, 20);
+      const newToken = result[0].configValue.substring(0, 20);
       // 覆盖环境变量
       process.env.TELEGRAM_BOT_TOKEN = result[0].configValue;
-      console.log('[Bot Token] 使用数据库中配置的 Bot Token');
+      console.log('[Bot Token] ✅ 使用数据库中配置的 Bot Token');
+      console.log('[Bot Token] 旧Token:', oldToken + '...');
+      console.log('[Bot Token] 新Token:', newToken + '...');
     } else {
       console.log('[Bot Token] 数据库中未配置 Token，使用环境变量');
     }
@@ -60,8 +71,12 @@ async function loadBotTokenFromDatabase() {
 }
 
 async function startServer() {
+  console.log('🚀🚀🚀 [DEBUG] startServer 函数被调用了！');
   // 在启动服务器之前，从数据库读取Bot Token并设置到环境变量
+  console.log('👉 [DEBUG] 准备调用 loadBotTokenFromDatabase()...');
   await loadBotTokenFromDatabase();
+  console.log('✅ [DEBUG] loadBotTokenFromDatabase() 执行完毕！');
+  console.log('🤖 [DEBUG] Bot Token已更新，将在需要时动态导入bot模块');
   
   const app = express();
   const server = createServer(app);
@@ -93,14 +108,44 @@ async function startServer() {
   // Manus OAuth callback under /api/oauth/callback
   registerOAuthRoutes(app);
   
+  // Debug endpoint to check Bot Token
+  app.get('/api/debug/bot-token', async (req, res) => {
+    try {
+      const { bot } = await import('../telegram/bot');
+      const tokenPrefix = bot.token?.substring(0, 20) || 'undefined';
+      res.json({
+        success: true,
+        tokenPrefix: tokenPrefix + '...',
+        envTokenPrefix: process.env.TELEGRAM_BOT_TOKEN?.substring(0, 20) + '...',
+        isProductionBot: tokenPrefix.startsWith('8504366524')
+      });
+    } catch (error) {
+      res.status(500).json({
+        success: false,
+        error: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+  
   // Telegram Webhook
   app.post('/api/telegram/webhook', async (req, res) => {
     try {
-      // 使用telegraf的secretPathComponent来验证请求（可选）
+      console.log('[Telegram Webhook] Received update:', JSON.stringify(req.body).substring(0, 200));
+      
+      // 动态导入bot实例
+      console.log('[Telegram Webhook] Importing bot module...');
+      const { bot } = await import('../telegram/bot');
+      console.log('[Telegram Webhook] Bot module imported successfully');
+      
+      console.log('[Telegram Webhook] Calling bot.handleUpdate...');
       await bot.handleUpdate(req.body);
+      console.log('[Telegram Webhook] bot.handleUpdate completed successfully');
+      
       res.status(200).send('OK');
     } catch (error) {
-      console.error('[Telegram Webhook] Error handling update:', error);
+      console.error('[Telegram Webhook] Error handling update:');
+      console.error('[Telegram Webhook] Error message:', error instanceof Error ? error.message : String(error));
+      console.error('[Telegram Webhook] Error stack:', error instanceof Error ? error.stack : 'No stack trace');
       res.status(500).send('Internal Server Error');
     }
   });
@@ -176,7 +221,9 @@ async function startServer() {
         }
         
         const webhookUrl = `${webhookBaseUrl}/api/telegram/webhook`;
-        await startBot(webhookUrl);
+        // 动态导入startBot函数
+        const { startBot: startBotFunc } = await import('../telegram/bot');
+        await startBotFunc(webhookUrl);
         
         console.log('✅ [Server] Telegram Bot started successfully');
         return true;

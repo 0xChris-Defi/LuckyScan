@@ -15,6 +15,8 @@ import { recordUserInteraction, recordGroupInteraction } from './userStats';
 
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 
+console.log('🤖 [Bot Init] 当前使用的 Bot Token:', BOT_TOKEN?.substring(0, 20) + '...');
+
 if (!BOT_TOKEN) {
   throw new Error('TELEGRAM_BOT_TOKEN is not set');
 }
