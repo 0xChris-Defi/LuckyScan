@@ -279,7 +279,11 @@ export default function Home() {
           {/* 热门代币卡片 - 只在数据加载完成后显示 */}
           {!isLoadingHotTokens && hotTokensData && hotTokensData.length > 0 && (
             <div className="mb-8">
-              <div className="flex items-center justify-center gap-3 mb-4">
+              <h3 className="text-lg font-semibold text-center mb-4">
+                🔥 热门代币
+              </h3>
+              {/* 暂时隐藏“换一换”按钮 */}
+              {/* <div className="flex items-center justify-center gap-3 mb-4">
                 <h3 className="text-lg font-semibold">
                   🔥 热门代币
                 </h3>
@@ -301,7 +305,7 @@ export default function Home() {
                     </>
                   )}
                 </Button>
-              </div>
+              </div> */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 max-w-4xl mx-auto">
                 {hotTokensData.map((token) => (
                   <TokenCard
