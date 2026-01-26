@@ -722,7 +722,8 @@ bot.on(message('text'), async (ctx) => {
     // 统一转换为小写，避免大小写敏感问题
     const normalizedCA = ca.toLowerCase();
     
-    // 发送“分析中”提示
+    // 发送"分析中"提示
+    console.log(`[Telegram Bot] 📊 Starting analysis for CA: ${ca}, chain: ${chainType}, user: ${userId}`);
     const loadingMsg = await ctx.reply('🔮 正在分析中，请稍候...');
     
     // 检查数据库中是否已有报告（使用小写地址查询）
@@ -803,13 +804,29 @@ bot.on(message('text'), async (ctx) => {
     
     console.log(`[Telegram Bot] Sent report for ${ca} to user ${userId}`);
   } catch (error) {
-    console.error('[Telegram Bot] Error details:', {
+    console.error('[Telegram Bot] ❌ Error details:', {
       message: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
       ca,
-      userId
+      normalizedCA,
+      chainType,
+      userId,
+      chatId: ctx.chat?.id,
+      timestamp: new Date().toISOString()
     });
-    await ctx.reply('❌ 分析失败，请稍后重试');
+    
+    // 删除"分析中"提示（如果还存在）
+    try {
+      if (loadingMsg) {
+        await ctx.telegram.deleteMessage(ctx.chat.id, loadingMsg.message_id);
+      }
+    } catch (deleteError) {
+      console.error('[Telegram Bot] Failed to delete loading message:', deleteError);
+    }
+    
+    // 发送更详细的错误信息给用户
+    const errorMsg = error instanceof Error ? error.message : String(error);
+    await ctx.reply(`❌ 分析失败，请稍后重试\n\n错误信息：${errorMsg}`);
   }
 });
 

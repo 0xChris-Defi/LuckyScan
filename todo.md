@@ -275,4 +275,23 @@
 - [x] 测试Dashboard页面的雷达对比功能
 - [x] 测试DashboardRadar页面的雷达对比功能
 - [x] 修复发现的问题（NaN问题、checkbox双重触发问题）
-- [ ] 保存checkpoint
+- [x] 保存checkpoint
+## 修复Telegram Bot分析失败问题
+
+### 1. 调查分析失败的原因
+- [x] 检查服务器日志，查找错误信息
+- [x] 检查Telegram Bot代码的分析逻辑
+- [x] 验证合约地址格式是否正确
+- [x] 检查API调用是否成功
+- [x] 发现问题：webhook URL配置为生产环境URL，导致消息被发送到生产服务器
+
+### 2. 修复发现的问题
+- [x] 添加更详细的错误日志（bot.ts, divination.ts, dexscreener.ts）
+- [x] 修复错误处理机制（显示详细错误信息）
+- [x] 更新webhook URL为开发环境URL
+- [x] 重启服务器应用新配置
+
+### 3. 测试修复后的功能
+- [x] 测试Telegram Bot分析功能（成功！）
+- [x] 验证报告生成和发送功能
+- [x] 保存checkpoint

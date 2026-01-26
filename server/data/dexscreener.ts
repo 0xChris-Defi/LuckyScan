@@ -123,15 +123,18 @@ function setCachedToken(address: string, data: TokenInfo): void {
  * 从 DexScreener 获取代币信息
  */
 export async function getTokenInfo(contractAddress: string): Promise<TokenInfo | null> {
+  console.log(`[getTokenInfo] 🔍 Fetching token info for ${contractAddress}`);
+  
   // 先检查缓存
   const cached = getCachedToken(contractAddress);
   if (cached) {
-    console.log(`Cache hit for ${contractAddress}`);
+    console.log(`[getTokenInfo] ✅ Cache hit for ${contractAddress}`);
     return cached;
   }
   
   try {
     const url = `https://api.dexscreener.com/latest/dex/tokens/${contractAddress}`;
+    console.log(`[getTokenInfo] 🌐 Calling DexScreener API: ${url}`);
     
     const response = await axios.get<DexScreenerResponse>(url, {
       timeout: 10000,
@@ -140,10 +143,14 @@ export async function getTokenInfo(contractAddress: string): Promise<TokenInfo |
       },
     });
     
+    console.log(`[getTokenInfo] 📦 API response received for ${contractAddress}`);
+    
     if (!response.data || !response.data.pairs || response.data.pairs.length === 0) {
-      console.warn(`No pairs found for contract address: ${contractAddress}`);
+      console.warn(`[getTokenInfo] ⚠️ No pairs found for contract address: ${contractAddress}`);
       return null;
     }
+    
+    console.log(`[getTokenInfo] 🔢 Found ${response.data.pairs.length} pairs for ${contractAddress}`);
     
     // 选择流动性最高的交易对
     const pairs = response.data.pairs;
@@ -170,6 +177,7 @@ export async function getTokenInfo(contractAddress: string): Promise<TokenInfo |
     // 存入缓存
     setCachedToken(contractAddress, tokenInfo);
     
+    console.log(`[getTokenInfo] ✅ Token info retrieved successfully: ${tokenInfo.symbol} (${tokenInfo.name})`);
     return tokenInfo;
   } catch (error) {
     if (axios.isAxiosError(error)) {
