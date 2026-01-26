@@ -1,15 +1,18 @@
 import { useParams, useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
-import { Loader2, ArrowLeft, Share2 } from "lucide-react";
+import { Loader2, ArrowLeft, Share2, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ReportContent } from "@/components/ReportContent";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { toast } from "sonner";
+import { toPng } from "html-to-image";
 
 export default function Report() {
   const { ca } = useParams<{ ca: string }>();
   const [, setLocation] = useLocation();
   const [isSharing, setIsSharing] = useState(false);
+  const [isCapturing, setIsCapturing] = useState(false);
+  const reportRef = useRef<HTMLDivElement>(null);
 
   // 获取占卜报告
   const { data, isLoading, error } = trpc.divination.generateReport.useQuery(
@@ -39,6 +42,77 @@ export default function Report() {
       console.error("分享失败:", error);
     } finally {
       setIsSharing(false);
+    }
+  };
+
+  const handleScreenshot = async () => {
+    if (!reportRef.current || !data) return;
+
+    setIsCapturing(true);
+    try {
+      const element = reportRef.current;
+
+      // 保存原始样式
+      const originalStyle = {
+        position: element.style.position,
+        transform: element.style.transform,
+        left: element.style.left,
+        top: element.style.top,
+        margin: element.style.margin,
+        width: element.style.width,
+      };
+
+      // 临时调整样式，移除可能导致偏移的属性
+      element.style.position = "static";
+      element.style.transform = "none";
+      element.style.left = "auto";
+      element.style.top = "auto";
+      element.style.margin = "0";
+      element.style.width = "400px"; // 固定宽度
+
+      // 等待样式生效
+      await new Promise((resolve) => setTimeout(resolve, 100));
+
+      // 截图（高清模式）
+      const dataUrl = await toPng(element, {
+        cacheBust: true,
+        pixelRatio: 6, // 6倍分辨率（极致高清）
+        backgroundColor: "#0a0a0a",
+        quality: 1.0,
+        width: 400,
+        height: element.scrollHeight,
+      });
+
+      // 恢复原始样式
+      element.style.position = originalStyle.position;
+      element.style.transform = originalStyle.transform;
+      element.style.left = originalStyle.left;
+      element.style.top = originalStyle.top;
+      element.style.margin = originalStyle.margin;
+      element.style.width = originalStyle.width;
+
+      // 下载图片
+      const link = document.createElement("a");
+      link.download = `LuckyScan-${data.token_info.symbol || "Unknown"}-${Date.now()}.png`;
+      link.href = dataUrl;
+      link.click();
+
+      toast.success("截图已保存");
+    } catch (error) {
+      console.error("截图失败:", error);
+      toast.error("截图失败，请重试");
+
+      // 确保恢复样式（即使出错）
+      if (reportRef.current) {
+        reportRef.current.style.position = "";
+        reportRef.current.style.transform = "";
+        reportRef.current.style.left = "";
+        reportRef.current.style.top = "";
+        reportRef.current.style.margin = "";
+        reportRef.current.style.width = "";
+      }
+    } finally {
+      setIsCapturing(false);
     }
   };
 
@@ -88,21 +162,39 @@ export default function Report() {
           <ArrowLeft className="w-4 h-4" />
           返回
         </Button>
-        <Button
-          onClick={handleShare}
-          disabled={isSharing}
-          variant="ghost"
-          size="sm"
-          className="gap-2 text-white/60 hover:text-white"
-        >
-          <Share2 className="w-4 h-4" />
-          分享
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            onClick={handleScreenshot}
+            disabled={isCapturing}
+            variant="ghost"
+            size="sm"
+            className="gap-2 text-white/60 hover:text-white"
+          >
+            {isCapturing ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Camera className="w-4 h-4" />
+            )}
+            截图
+          </Button>
+          <Button
+            onClick={handleShare}
+            disabled={isSharing}
+            variant="ghost"
+            size="sm"
+            className="gap-2 text-white/60 hover:text-white"
+          >
+            <Share2 className="w-4 h-4" />
+            分享
+          </Button>
+        </div>
       </div>
 
       {/* 报告内容 */}
       <div className="max-w-[600px] mx-auto px-4">
-        <ReportContent data={data} />
+        <div ref={reportRef}>
+          <ReportContent data={data} />
+        </div>
       </div>
     </div>
   );

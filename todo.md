@@ -315,4 +315,23 @@
 ### Phase 3: 测试并保存检查点
 - [x] 测试梅花易数显示效果（显示5个卦象，带体用标注）
 - [x] 测试塔罗牌显示效果（使用真实 emoji：💀 Death、🏚 The Tower、☀️ The Sun）
+- [x] 保存checkpoint (version: fcb74e90)
+
+## 为 Report 页面添加截图功能
+
+### Phase 1: 分析 ReportDialogV2 的截图功能实现
+- [x] 查看 ReportDialogV2 中的截图按钮和 ExportImage 组件
+- [x] 了解 html-to-image 库的使用方式
+- [x] 确认截图的触发逻辑和文件命名规则
+
+### Phase 2: 为 Report 页面添加截图按钮和功能
+- [x] 在 Report.tsx 的顶部工具栏添加截图按钮（与“返回”和“分享”按钮并列）
+- [x] 复用 ReportDialogV2 的 ExportImage 组件或截图逻辑
+- [x] 确保截图包含完整的报告内容（代币信息、K线图、六爱、梅花、塔罗、骰子、评分）
+- [x] 实现截图下载功能（文件名格式：LuckyScan-{tokenSymbol}-{timestamp}.png）
+
+### Phase 3: 测试截图功能并保存检查点
+- [x] 测试截图按钮点击
+- [x] 测试截图内容完整性
+- [x] 测试截图文件下载
 - [ ] 保存checkpoint
