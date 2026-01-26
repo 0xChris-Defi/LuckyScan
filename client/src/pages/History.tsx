@@ -341,7 +341,7 @@ export default function History() {
                 className={compareMode ? "bg-cyan-500 hover:bg-cyan-600" : ""}
               >
                 {compareMode ? <List className="w-4 h-4 mr-2" /> : <BarChart3 className="w-4 h-4 mr-2" />}
-                {compareMode ? "列表模式" : "对比模式"}
+                {compareMode ? "列表模式" : "雷达模式"}
               </Button>
             )}
             <div className="text-sm text-muted-foreground">
