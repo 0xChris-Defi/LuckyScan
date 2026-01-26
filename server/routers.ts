@@ -15,9 +15,10 @@ import { siteRouter } from "./siteRouter";
 import { uploadRouter } from "./uploadRouter";
 import { footerRouter } from "./footerRouter";
 import { tgBotRouter } from "./tgBotRouter";
-import { dashboardRouter } from "./dashboardRouter";
+import { dashboardRouter } from './dashboardRouter';
+import { queueMonitorRouter } from './queueMonitorRouter';
 
-import { getOKXTokenData } from "./_core/okx";
+import { getOKXTokenData } from './_core/okx';
 
 
 export const appRouter = router({
@@ -33,6 +34,7 @@ export const appRouter = router({
   footer: footerRouter,
   tgBot: tgBotRouter,
   dashboard: dashboardRouter,
+  queueMonitor: queueMonitorRouter,
 
   
   token: router({

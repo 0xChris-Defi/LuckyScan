@@ -14,8 +14,9 @@ import Dashboard from "./pages/Dashboard";
 import DashboardAnalyses from "./pages/DashboardAnalyses";
 import DashboardHistory from "./pages/DashboardHistory";
 import DashboardFavorites from "./pages/DashboardFavorites";
-import DashboardSettings from "./pages/DashboardSettings";
-import DashboardRadar from "./pages/DashboardRadar";
+import DashboardSettings from './pages/DashboardSettings';
+import DashboardRadar from './pages/DashboardRadar';
+import QueueMonitor from './pages/admin/QueueMonitor';
 
 
 function Router() {
@@ -30,6 +31,7 @@ function Router() {
       <Route path="/screenshot/:ca" component={Screenshot} />
       <Route path="/admin" component={Admin} />
       <Route path="/admin/:page" component={Admin} />
+      <Route path="/admin/queue-monitor" component={QueueMonitor} />
       
       {/* Dashboard routes */}
       <Route path="/dashboard" component={Dashboard} />

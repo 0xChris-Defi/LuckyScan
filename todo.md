@@ -345,4 +345,37 @@
 - [ ] 测试后台分析处理
 - [ ] 测试结果推送功能
 - [ ] 测试失败重试机制
+- [x] 保存checkpoint
+## 创建队列监控面板
+
+### 1. 设计队列监控面板的功能和UI布局
+- [x] 设计实时统计卡片（pending/processing/completed/failed任务数量）
+- [x] 设计性能指标展示（平均处理时间、成功率、失败率）
+- [x] 设计任务列表表格（支持筛选、排序、分页）
+- [x] 设计任务详情弹窗（显示完整任务信息和错误日志）
+- [x] 设计操作功能（重试失败任务、清理旧任务）
+
+### 2. 实现后端API接口
+- [x] 实现获取队列统计数据的API（getQueueStats）
+- [x] 实现获取任务列表的API（getTaskList，支持筛选和分页）
+- [x] 实现获取任务详情的API（getTaskDetail）
+- [x] 实现重试失败任务的API（retryTask, retryAllFailed）
+- [x] 实现清理旧任务的API（cleanupOldTasks）
+- [x] 实现删除任务的API（deleteTask）
+- [x] 在routers.ts中注册queueMonitorRouter
+
+### 3. 实现前端监控页面
+- [x] 创建QueueMonitor页面组件
+- [x] 实现实时统计卡片UI
+- [x] 实现性能指标图表
+- [x] 实现任务列表表格
+- [x] 实现任务详情弹窗
+- [x] 实现自动刷新机制（每5秒）
+- [x] 添加到Admin后台导航菜单
+- [x] 在App.tsx中添加路由
+
+### 4. 测试并保存checkpoint
+- [ ] 测试统计数据准确性
+- [ ] 测试任务列表筛选和分页
+- [ ] 测试重试和清理功能
 - [ ] 保存checkpoint
