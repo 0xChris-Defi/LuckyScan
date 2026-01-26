@@ -443,10 +443,19 @@ interface TokenCardProps {
 
 function TokenCard({ token, onClick }: TokenCardProps) {
   // 获取价格历史数据（用于K线图）
+  // 只在token.priceData中没有priceHistory时才查询
   const { data: priceHistoryData } = trpc.history.getTokenPriceHistory.useQuery(
     { contractAddress: token.contractAddress },
-    { staleTime: 5 * 60 * 1000, enabled: !!token.contractAddress } // 5分钟缓存
+    { 
+      staleTime: 5 * 60 * 1000, 
+      enabled: !!token.contractAddress && !token.priceData?.priceHistory // 只在没有缓存时查询
+    }
   );
+
+  // 优先使用token.priceData中的priceHistory，如果没有再使用API查询的
+  const prices = token.priceData?.priceHistory || priceHistoryData?.prices;
+  const currentPrice = token.priceData?.currentPrice;
+  const priceChange24h = token.priceData?.priceChange24h;
 
   return (
     <button
@@ -466,23 +475,38 @@ function TokenCard({ token, onClick }: TokenCardProps) {
       </div>
 
       {/* 价格趋势图 */}
-      {priceHistoryData?.prices && priceHistoryData.prices.length > 0 ? (
+      {prices && prices.length > 0 ? (
         <div>
-          <MiniPriceChart prices={priceHistoryData.prices} height={50} />
+          <MiniPriceChart prices={prices} height={50} />
           {/* 价格信息 */}
           <div className="flex items-center justify-between mt-1">
             <div className="text-[10px] text-muted-foreground">
-              ${token.priceData?.currentPrice ? parseFloat(token.priceData.currentPrice).toFixed(6) : '-'}
+              ${currentPrice ? parseFloat(currentPrice).toFixed(6) : '-'}
             </div>
-            {token.priceData?.priceChange24h && (
+            {priceChange24h && (
               <div className={`text-[10px] font-semibold ${
-                parseFloat(token.priceData.priceChange24h) >= 0 ? 'text-green-400' : 'text-red-400'
+                parseFloat(priceChange24h) >= 0 ? 'text-green-400' : 'text-red-400'
               }`}>
-                {parseFloat(token.priceData.priceChange24h) >= 0 ? '+' : ''}
-                {parseFloat(token.priceData.priceChange24h).toFixed(2)}%
+                {parseFloat(priceChange24h) >= 0 ? '+' : ''}
+                {parseFloat(priceChange24h).toFixed(2)}%
               </div>
             )}
           </div>
+        </div>
+      ) : currentPrice ? (
+        // 有价格但没有历史数据，只显示价格
+        <div className="h-[50px] flex flex-col items-center justify-center">
+          <div className="text-xs text-muted-foreground">
+            ${parseFloat(currentPrice).toFixed(6)}
+          </div>
+          {priceChange24h && (
+            <div className={`text-[10px] font-semibold ${
+              parseFloat(priceChange24h) >= 0 ? 'text-green-400' : 'text-red-400'
+            }`}>
+              {parseFloat(priceChange24h) >= 0 ? '+' : ''}
+              {parseFloat(priceChange24h).toFixed(2)}%
+            </div>
+          )}
         </div>
       ) : (
         <div className="h-[50px] flex items-center justify-center">

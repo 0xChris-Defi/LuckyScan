@@ -79,3 +79,12 @@
 - [x] 更新现有数据库中的地址格式
 - [x] 测试热门代币点击后的分析功能
 - [x] 保存checkpoint
+
+## 修复热门代币卡片价格数据缺失问题
+- [x] 检查getHotTokens API返回的数据结构
+- [x] 检查前端HotTokens组件的价格渲染逻辑
+- [x] 诊断为什么只有PENGUIN有价格数据，其他代币显示“暂无价格数据”
+- [x] 检查数据库中存储的价格数据
+- [x] 修复价格数据获取和显示逻辑（LEFT JOIN + TokenCard优先使用priceData）
+- [x] 测试所有热门代币卡片的价格显示
+- [x] 保存checkpoint

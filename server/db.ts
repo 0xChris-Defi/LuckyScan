@@ -157,7 +157,7 @@ export async function getHotTokens(limit: number = 10) {
   const db = await getDb();
   if (!db) return [];
   
-  // 直接按查询次数排序，不限制时间范围
+  // 关联price_cache表，获取价格数据
   const result = await db
     .select({
       contractAddress: divinationCache.originalAddress, // 使用原始地址（保留大小写）
@@ -166,8 +166,17 @@ export async function getHotTokens(limit: number = 10) {
       queryCount: divinationCache.queryCount,
       finalScore: divinationCache.finalScore,
       rating: divinationCache.rating,
+      // 价格数据（从price_cache表）
+      currentPrice: priceCache.currentPrice,
+      priceChange24h: priceCache.priceChange24h,
+      priceHistory: priceCache.priceHistory,
+      priceUpdatedAt: priceCache.updatedAt,
     })
     .from(divinationCache)
+    .leftJoin(
+      priceCache,
+      eq(divinationCache.contractAddress, priceCache.contractAddress)
+    )
     .orderBy(desc(divinationCache.queryCount))
     .limit(limit);
   

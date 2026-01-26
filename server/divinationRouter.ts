@@ -414,20 +414,24 @@ export const divinationRouter = router({
    * 获取热门代币列表
    */
   getHotTokens: publicProcedure.query(async () => {
-    const hotTokens = await getHotTokens(8);
+    const hotTokens = await getHotTokens(8); // 现在已经包含价格数据（LEFT JOIN price_cache）
     const now = Date.now();
     const CACHE_EXPIRY_MS = 5 * 60 * 1000; // 5分钟缓存过期时间
 
-    // 批量查询价格缓存，并更新过期的缓存
+    // 检查并更新过期的价格缓存
     const tokensWithPrice = await Promise.all(
       hotTokens.map(async (token) => {
-        let cachedPrice = await getPriceCache(token.contractAddress);
+        // 使用LEFT JOIN返回的价格数据
+        let currentPrice = token.currentPrice;
+        let priceChange24h = token.priceChange24h;
+        let priceHistory = token.priceHistory;
+        let priceUpdatedAt = token.priceUpdatedAt;
         
         // 检查缓存是否过期（5分钟）
-        const cacheAge = cachedPrice?.updatedAt ? now - cachedPrice.updatedAt.getTime() : Infinity;
+        const cacheAge = priceUpdatedAt ? now - priceUpdatedAt.getTime() : Infinity;
         const isCacheExpired = cacheAge > CACHE_EXPIRY_MS;
         
-        if (!cachedPrice || isCacheExpired) {
+        if (!currentPrice || isCacheExpired) {
           // 缓存不存在或已过期，重新获取价格数据
           console.log(`[getHotTokens] 更新价格缓存: ${token.tokenSymbol} (${token.contractAddress})`);
           try {
@@ -435,7 +439,7 @@ export const divinationRouter = router({
             if (tokenInfo) {
               const expiresAt = new Date(now + 24 * 60 * 60 * 1000);
               await upsertPriceCache({
-                contractAddress: token.contractAddress,
+                contractAddress: token.contractAddress.toLowerCase(), // 使用小写地址匹配price_cache表
                 currentPrice: tokenInfo.price?.toString() || null,
                 priceChange24h: tokenInfo.price_change_24h?.toString() || null,
                 priceHistory: null,
@@ -445,8 +449,10 @@ export const divinationRouter = router({
                 dataSource: "DexScreener",
                 expiresAt,
               });
-              // 重新查询更新后的缓存
-              cachedPrice = await getPriceCache(token.contractAddress);
+              // 更新局部变量
+              currentPrice = tokenInfo.price?.toString() || null;
+              priceChange24h = tokenInfo.price_change_24h?.toString() || null;
+              priceUpdatedAt = new Date();
             }
           } catch (error) {
             console.error(`[getHotTokens] 更新价格失败: ${token.contractAddress}`, error);
@@ -460,14 +466,14 @@ export const divinationRouter = router({
           queryCount: token.queryCount,
           finalScore: token.finalScore,
           rating: token.rating,
-          priceData: cachedPrice
+          priceData: currentPrice
             ? {
-                currentPrice: cachedPrice.currentPrice,
-                priceChange24h: cachedPrice.priceChange24h,
-                priceHistory: cachedPrice.priceHistory ? JSON.parse(cachedPrice.priceHistory) : null,
+                currentPrice,
+                priceChange24h,
+                priceHistory: priceHistory ? JSON.parse(priceHistory) : null,
                 fromCache: true,
-                cachedAt: cachedPrice.updatedAt?.getTime() || Date.now(),
-                dataAge: formatTimeAgo(cachedPrice.updatedAt || new Date()),
+                cachedAt: priceUpdatedAt?.getTime() || Date.now(),
+                dataAge: formatTimeAgo(priceUpdatedAt || new Date()),
               }
             : null,
         };
