@@ -282,3 +282,20 @@
 - [x] 修改screenshot.ts删除executablePath配置
 - [x] 保存checkpoint (version: b746c810)
 - [ ] 部署到生产环境测试
+
+## 复用 ReportDialogV2 组件改造 Report 页面
+
+### Phase 1: 提取 ReportDialogV2 的内容组件为独立组件
+- [x] 创建 ReportContent.tsx 组件（包含所有子组件）
+- [x] 从 ReportDialogV2 中提取所有子组件（TokenHeader, DivinationMeta, LiuyaoModule, MeihuaModule, TarotModule, AstroDiceModule, ScoreSummary）
+- [x] 确保组件可以独立使用（不依赖 Dialog 上下文）
+
+### Phase 2: 修改 Report.tsx 使用新组件
+- [x] 修改 Report.tsx 使用 ReportContent 组件
+- [x] 调整布局为响应式（移动端 400px，桌面端最大 600px 居中）
+- [x] 保持深色主题和紧凑布局
+
+### Phase 3: 测试响应式布局并保存检查点
+- [x] 测试移动端显示效果
+- [x] 测试桌面端显示效果
+- [ ] 保存checkpoint

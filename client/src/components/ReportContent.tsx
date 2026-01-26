@@ -1,0 +1,691 @@
+import { forwardRef } from "react";
+import type { DivinationReport, TokenInfo } from "@shared/divination-types";
+import { trpc } from "@/lib/trpc";
+import MiniPriceChart from "@/components/MiniPriceChart";
+
+type DivinationData = DivinationReport;
+
+export interface ReportContentProps {
+  data: DivinationData & {
+    queryCount?: number;
+    fromCache?: boolean;
+    cachedAt?: number;
+    priceData?: any;
+  };
+}
+
+export const ReportContent = forwardRef<HTMLDivElement, ReportContentProps>(
+  ({ data }, ref) => {
+    return (
+      <div
+        ref={ref}
+        className="w-full max-w-[400px] mx-auto bg-[#0a0a0a] text-white"
+      >
+        {/* Token Header */}
+        <TokenHeader
+          token={data.token_info}
+          queryCount={data.queryCount}
+          fromCache={data.fromCache}
+          cachedAt={data.cachedAt}
+        />
+
+        {/* Divination Content */}
+        <div className="px-3 py-2 space-y-3">
+          {/* 日期时间信息 */}
+          <GlassCard>
+            <DivinationMeta
+              tokenName={data.token_info.symbol}
+              timestamp={data.timestamp}
+              ganzhi={data.liuyao.ganzhi}
+              jieqi={data.liuyao.jieqi}
+              kongwang={data.liuyao.kongwang}
+              lunarDate={data.liuyao.lunarDate}
+            />
+          </GlassCard>
+
+          {/* 六爻排盘 */}
+          <GlassCard>
+            <LiuyaoModule liuyao={data.liuyao} />
+          </GlassCard>
+
+          {/* 梅花易数 */}
+          <GlassCard>
+            <MeihuaModule
+              meihua={data.meihua}
+              tokenName={data.token_info.symbol}
+            />
+          </GlassCard>
+
+          {/* 塔罗牌 */}
+          <TarotModule cards={data.tarot.cards} />
+
+          {/* 占星骰子 */}
+          <GlassCard>
+            <AstroDiceModule dice={data.dice} />
+          </GlassCard>
+
+          {/* 综合评分 */}
+          <ScoreSummary scores={data.scores} />
+
+          {/* 品牌标识 */}
+          <div className="text-center py-4">
+            <span className="text-cyan-400 font-semibold text-lg tracking-wide">
+              LuckyScan
+            </span>
+            <p className="text-[10px] text-white/30 mt-1">
+              分数仅供参考，不构成投资建议
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+);
+
+ReportContent.displayName = "ReportContent";
+
+// ========== 子组件 ==========
+
+function GlassCard({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="bg-[#111111] border border-white/5 rounded-lg overflow-hidden">
+      {children}
+    </div>
+  );
+}
+
+function TokenHeader({
+  token,
+  queryCount,
+  fromCache,
+  cachedAt,
+}: {
+  token: TokenInfo;
+  queryCount?: number;
+  fromCache?: boolean;
+  cachedAt?: number;
+}) {
+  const isPositive = token.price_change_24h >= 0;
+
+  // 获取价格历史数据
+  const { data: priceData } = trpc.history.getTokenPriceHistory.useQuery(
+    { contractAddress: token.address },
+    { enabled: !!token.address }
+  );
+
+  return (
+    <div className="bg-[#0a0a0a] border-b border-white/5">
+      {/* Top Bar */}
+      <div className="flex items-center justify-between px-3 py-2">
+        <div className="flex items-center gap-2">
+          <div className="w-5 h-5 rounded bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center">
+            <span className="text-[8px] font-bold text-white">R</span>
+          </div>
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-semibold text-white text-sm">
+                {token.symbol}
+              </span>
+              <span className="text-[10px] text-white/40">
+                {token.name.slice(0, 20)}...
+              </span>
+              {queryCount && queryCount > 0 && (
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-accent/20 text-accent font-semibold whitespace-nowrap">
+                  🔥 已被查询 {queryCount.toLocaleString()} 次
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+        <div className="text-right">
+          <div className="text-sm font-mono text-white">{token.price}</div>
+          <div
+            className={`text-xs font-mono ${
+              isPositive ? "text-green-400" : "text-red-400"
+            }`}
+          >
+            {isPositive ? "+" : ""}
+            {token.price_change_24h.toFixed(2)}%
+          </div>
+        </div>
+      </div>
+
+      {/* 24h Price Chart */}
+      <div className="px-3 pb-3 pt-1 border-t border-white/5">
+        <h3 className="text-center text-xs font-medium text-white/60 -mb-4">
+          24小时价格走势
+        </h3>
+        {priceData?.prices && priceData.prices.length > 0 ? (
+          <MiniPriceChart prices={priceData.prices} height={80} />
+        ) : (
+          <div className="flex items-center justify-center h-[80px] text-white/40 text-xs">
+            加载中...
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function DivinationMeta({
+  tokenName,
+  timestamp,
+  ganzhi,
+  jieqi,
+  kongwang,
+  lunarDate,
+}: {
+  tokenName: string;
+  timestamp: number;
+  ganzhi: { year: string; month: string; day: string; hour: string };
+  jieqi: { current: string; start: string; end: string };
+  kongwang: { day: string; hour: string };
+  lunarDate: string;
+}) {
+  // 转换为北京时间显示
+  const date = new Date(timestamp);
+  const beijingOffset = 8 * 60;
+  const localOffset = date.getTimezoneOffset();
+  const beijingTime = new Date(timestamp + (beijingOffset + localOffset) * 60 * 1000);
+
+  const dateStr = beijingTime.toLocaleString("zh-CN", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  return (
+    <div className="p-3 space-y-2 text-[11px]">
+      <div className="flex justify-between">
+        <span className="text-white/60">事项</span>
+        <span className="text-white">{tokenName} (卦象)</span>
+      </div>
+      <div className="flex justify-between">
+        <span className="text-white/60">日期</span>
+        <span className="text-white">
+          {dateStr} ({lunarDate})
+        </span>
+      </div>
+      <div className="flex justify-between">
+        <span className="text-white/60">节气</span>
+        <span className="text-white">
+          {jieqi.current} {jieqi.start} ~ {jieqi.end}
+        </span>
+      </div>
+      <div className="flex justify-between">
+        <span className="text-white/60">干支</span>
+        <div className="flex gap-1">
+          <span className="text-white">{ganzhi.year}</span>
+          <span className="px-1.5 py-0.5 bg-amber-500/20 text-amber-400 rounded text-[10px]">
+            {ganzhi.month}
+          </span>
+          <span className="px-1.5 py-0.5 bg-red-500/20 text-red-400 rounded text-[10px]">
+            {ganzhi.day}
+          </span>
+          <span className="text-white">{ganzhi.hour}</span>
+        </div>
+      </div>
+      <div className="flex justify-between">
+        <span className="text-white/60">空亡</span>
+        <span className="text-white">
+          {kongwang.day} {kongwang.hour}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function LiuyaoModule({ liuyao }: { liuyao: DivinationData["liuyao"] }) {
+  const positionColors: Record<string, string> = {
+    初: "text-red-400",
+    二: "text-red-400",
+    三: "text-red-400",
+    四: "text-blue-400",
+    五: "text-blue-400",
+    上: "text-blue-400",
+  };
+
+  // 六神颜色映射
+  const liushenColors: Record<string, string> = {
+    龙: "text-cyan-400", // 青龙
+    雀: "text-red-400", // 朱雀
+    勾: "text-yellow-600", // 勾陈
+    蛇: "text-orange-400", // 腾蛇
+    虎: "text-gray-300", // 白虎
+    武: "text-purple-400", // 玄武
+  };
+
+  return (
+    <div className="p-3">
+      {/* Headers */}
+      <div className="flex justify-between mb-3">
+        <div className="text-center flex-1">
+          <span className="text-white font-medium">{liuyao.bengua.name}</span>
+          <span className="text-white/40 text-xs ml-1">(兑)</span>
+        </div>
+        {liuyao.biangua && (
+          <div className="text-center flex-1">
+            <span className="text-white font-medium">
+              {liuyao.biangua.name}
+            </span>
+            <span className="text-white/40 text-xs ml-1">(坎)</span>
+          </div>
+        )}
+      </div>
+
+      {/* Hexagram Lines */}
+      <div className="space-y-1.5">
+        {liuyao.bengua.lines.map((line, i) => (
+          <div key={i} className="flex items-center text-[11px] gap-4">
+            {/* Left side - Bengua */}
+            <div className="flex items-center gap-1.5">
+              {/* 位置 + 六神 + 六亲 + 地支五行 */}
+              <span className={`w-3 ${positionColors[line.position]}`}>
+                {line.position}
+              </span>
+              {line.liushen && (
+                <span
+                  className={`w-3 text-[10px] ${
+                    liushenColors[line.liushen] || "text-white/60"
+                  }`}
+                >
+                  {line.liushen}
+                </span>
+              )}
+              <span className="text-white/60 w-3">{line.liuqin}</span>
+              <span
+                className={`text-[10px] w-10 ${
+                  line.wuxing === "金"
+                    ? "text-amber-300"
+                    : line.wuxing === "木"
+                      ? "text-green-400"
+                      : line.wuxing === "水"
+                        ? "text-blue-400"
+                        : line.wuxing === "火"
+                          ? "text-red-400"
+                          : "text-yellow-600"
+                }`}
+              >
+                {line.dizhi}
+                {line.wuxing}
+              </span>
+              {/* 卦象线 */}
+              <div className="w-20 flex items-center justify-center">
+                <YaoLine
+                  type={line.type === "阳" ? "yang" : "yin"}
+                  moving={line.moving}
+                />
+              </div>
+              {/* 世应标记（在卦象线之后） */}
+              <span className="text-white/40 text-[10px] w-4">
+                {line.marker || ""}
+              </span>
+              {/* 动爻标记（在世应之后） */}
+              <span className="text-amber-400 text-[10px] w-4">
+                {line.moving ? "○" : ""}
+              </span>
+            </div>
+
+            {/* Right side - Biangua */}
+            {liuyao.biangua && (
+              <div className="flex items-center gap-1.5">
+                {/* 卦象线 */}
+                <div className="w-20 flex items-center justify-center">
+                  <YaoLine
+                    type={
+                      liuyao.biangua.lines[i].type === "阳" ? "yang" : "yin"
+                    }
+                  />
+                </div>
+                {/* 动爻标记（在卦象线之后） */}
+                <span className="text-amber-400 text-[10px] w-4">
+                  {line.moving ? "○" : ""}
+                </span>
+                {/* 地支五行 + 六亲 */}
+                <span
+                  className={`text-[10px] w-10 ${
+                    liuyao.biangua.lines[i].wuxing === "金"
+                      ? "text-amber-300"
+                      : liuyao.biangua.lines[i].wuxing === "木"
+                        ? "text-green-400"
+                        : liuyao.biangua.lines[i].wuxing === "水"
+                          ? "text-blue-400"
+                          : liuyao.biangua.lines[i].wuxing === "火"
+                            ? "text-red-400"
+                            : "text-yellow-600"
+                  }`}
+                >
+                  {liuyao.biangua.lines[i].dizhi}
+                  {liuyao.biangua.lines[i].wuxing}
+                </span>
+                <span className="text-white/60 w-3">
+                  {liuyao.biangua.lines[i].liuqin}
+                </span>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Labels */}
+      <div className="flex justify-around mt-3 text-[10px] text-green-400">
+        <span>本卦</span>
+        {liuyao.biangua && <span>变卦</span>}
+      </div>
+    </div>
+  );
+}
+
+function YaoLine({ type, moving }: { type: "yin" | "yang"; moving?: boolean }) {
+  if (type === "yang") {
+    return (
+      <div
+        className={`w-12 h-1.5 rounded-full ${
+          moving
+            ? "bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.5)]"
+            : "bg-white/60"
+        }`}
+      />
+    );
+  }
+  return (
+    <div className="w-12 flex justify-between">
+      <div
+        className={`w-5 h-1.5 rounded-full ${
+          moving
+            ? "bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.5)]"
+            : "bg-white/60"
+        }`}
+      />
+      <div
+        className={`w-5 h-1.5 rounded-full ${
+          moving
+            ? "bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.5)]"
+            : "bg-white/60"
+        }`}
+      />
+    </div>
+  );
+}
+
+function MeihuaModule({
+  meihua,
+  tokenName,
+}: {
+  meihua: DivinationData["meihua"];
+  tokenName: string;
+}) {
+  // 八卦编号对应的阴阳爻（从下往上）
+  // 1:乾☰ 2:兌☱ 3:离☲ 4:震☳ 5:巽☴ 6:坎☵ 7:艮☶ 8:坤☷
+  const BAGUA_LINES: Record<number, ("yang" | "yin")[]> = {
+    1: ["yang", "yang", "yang"], // 乾 ☰
+    2: ["yin", "yang", "yang"], // 兌 ☱
+    3: ["yang", "yin", "yang"], // 离 ☲
+    4: ["yin", "yin", "yang"], // 震 ☳
+    5: ["yang", "yang", "yin"], // 巽 ☴
+    6: ["yin", "yang", "yin"], // 坎 ☵
+    7: ["yang", "yin", "yin"], // 艮 ☶
+    8: ["yin", "yin", "yin"], // 坤 ☷
+  };
+
+  const guaList = [
+    { name: meihua.bengua.name, label: "本卦", id: meihua.bengua.id },
+    { name: meihua.hugua.name, label: "互卦", id: meihua.hugua.id },
+    { name: meihua.biangua.name, label: "变卦", id: meihua.biangua.id },
+    { name: meihua.ti.name, label: "体", id: meihua.ti.id },
+    { name: meihua.yong.name, label: "用", id: meihua.yong.id },
+  ];
+
+  return (
+    <div className="p-3">
+      {/* Title */}
+      <div className="flex items-center justify-center gap-2 mb-3">
+        <span className="text-pink-400 text-sm">🌸</span>
+        <span className="text-white font-medium text-sm">梅花易数</span>
+      </div>
+
+      {/* 五个卦象横向滚动 */}
+      <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
+        {guaList.map((gua, idx) => {
+          const lines = BAGUA_LINES[gua.id] || ["yin", "yin", "yin"];
+          return (
+            <div
+              key={idx}
+              className="flex-shrink-0 flex flex-col items-center gap-1.5"
+            >
+              {/* 卦象符号（从上往下显示，所以需要reverse） */}
+              <div className="flex flex-col gap-0.5">
+                {[...lines].reverse().map((type, i) => (
+                  <div key={i} className="flex justify-center">
+                    <YaoLine type={type} />
+                  </div>
+                ))}
+              </div>
+              {/* 卦名 */}
+              <div className="text-center">
+                <div className="text-[10px] text-white/40">{gua.label}</div>
+                <div className="text-xs text-white font-medium">{gua.name}</div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* 体用关系 */}
+      <div className="mt-3 p-2 bg-white/5 rounded text-[11px] text-white/80">
+        <span className="text-white/60">体用关系：</span>
+        {meihua.relationship}
+      </div>
+    </div>
+  );
+}
+
+function TarotModule({ cards }: { cards: DivinationData["tarot"]["cards"] }) {
+  const cardEmojis: Record<string, string> = {
+    愚者: "🃏",
+    魔术师: "🎩",
+    女祭司: "🌙",
+    女皇: "👑",
+    皇帝: "🏛️",
+    教皇: "⛪",
+    恋人: "💑",
+    战车: "🏇",
+    力量: "🦁",
+    隐者: "🕯️",
+    命运之轮: "🎡",
+    正义: "⚖️",
+    倒吊人: "🙃",
+    死神: "💀",
+    节制: "🍷",
+    恶魔: "😈",
+    塔: "🗼",
+    星星: "⭐",
+    月亮: "🌙",
+    太阳: "☀️",
+    审判: "📯",
+    世界: "🌍",
+  };
+
+  const positions = ["过去", "现状", "未来"];
+
+  return (
+    <div className="space-y-2">
+      {/* Title */}
+      <div className="flex items-center justify-center gap-2 mb-2">
+        <span className="text-purple-400 text-sm">🔮</span>
+        <span className="text-white font-medium text-sm">塔罗牌</span>
+      </div>
+
+      {/* Cards */}
+      <div className="grid grid-cols-3 gap-2">
+        {cards.map((card, idx) => (
+          <div
+            key={idx}
+            className="bg-[#111111] border border-white/5 rounded-lg p-2 flex flex-col items-center gap-1.5"
+          >
+            <div className="text-2xl">{cardEmojis[card.name] || "🎴"}</div>
+            <div className="text-center">
+              <div className="text-[10px] text-white/40">{positions[idx]}</div>
+              <div className="text-xs text-white font-medium">{card.name}</div>
+              <div
+                className={`text-[10px] mt-0.5 ${
+                  card.reversed ? "text-red-400" : "text-green-400"
+                }`}
+              >
+                {card.reversed ? "逆位" : "正位"}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function AstroDiceModule({ dice }: { dice: DivinationData["dice"] }) {
+  return (
+    <div className="p-3">
+      {/* Title */}
+      <div className="flex items-center justify-center gap-2 mb-3">
+        <span className="text-cyan-400 text-sm">🎲</span>
+        <span className="text-white font-medium text-sm">占星骰子</span>
+      </div>
+
+      {/* Dice Result */}
+      <div className="grid grid-cols-3 gap-2 mb-3">
+        <div className="text-center">
+          <div className="text-[10px] text-white/40">行星</div>
+          <div className="text-sm text-cyan-400 font-medium">
+            {dice.planet.name_cn}
+          </div>
+        </div>
+        <div className="text-center">
+          <div className="text-[10px] text-white/40">星座</div>
+          <div className="text-sm text-green-400 font-medium">
+            {dice.zodiac.name_cn}
+          </div>
+        </div>
+        <div className="text-center">
+          <div className="text-[10px] text-white/40">宫位</div>
+          <div className="text-sm text-purple-400 font-medium">
+            {dice.house.name_cn}
+          </div>
+        </div>
+      </div>
+
+      {/* Interpretation */}
+      <div className="p-2 bg-white/5 rounded text-[11px] text-white/80">
+        {dice.interpretation}
+      </div>
+    </div>
+  );
+}
+
+function ScoreSummary({ scores }: { scores: DivinationData["scores"] }) {
+  const levelColors: Record<string, string> = {
+    大吉: "text-green-400",
+    吉: "text-green-400",
+    中平: "text-yellow-400",
+    凶: "text-orange-400",
+    大凶: "text-red-400",
+  };
+
+  const levelEmojis: Record<string, string> = {
+    大吉: "🎉",
+    吉: "😊",
+    中平: "😐",
+    凶: "😟",
+    大凶: "💀",
+  };
+
+  return (
+    <div className="bg-[#111111] border border-white/5 rounded-lg p-4">
+      {/* Title */}
+      <div className="text-center mb-4">
+        <span className="text-white font-medium">综合评分</span>
+      </div>
+
+      {/* Score Circle */}
+      <div className="relative w-32 h-32 mx-auto mb-4">
+        {/* Background Circle */}
+        <svg className="w-full h-full transform -rotate-90">
+          <circle
+            cx="64"
+            cy="64"
+            r="56"
+            fill="none"
+            stroke="rgba(255,255,255,0.1)"
+            strokeWidth="8"
+          />
+          <circle
+            cx="64"
+            cy="64"
+            r="56"
+            fill="none"
+            stroke="url(#scoreGradient)"
+            strokeWidth="8"
+            strokeDasharray={`${(scores.total_score / 100) * 352} 352`}
+            strokeLinecap="round"
+          />
+          <defs>
+            <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#06b6d4" />
+              <stop offset="100%" stopColor="#8b5cf6" />
+            </linearGradient>
+          </defs>
+        </svg>
+        {/* Score Text */}
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <div className="text-4xl font-bold text-cyan-400">
+            {scores.total_score}
+          </div>
+          <div className={`text-sm ${levelColors[scores.level]}`}>
+            {levelEmojis[scores.level]} {scores.level}
+          </div>
+        </div>
+      </div>
+
+      {/* Individual Scores */}
+      <div className="grid grid-cols-4 gap-2 text-center text-[11px]">
+        <div>
+          <div className="text-white/40">六爻评分</div>
+          <div className="text-white font-medium">
+            {scores.individual_scores.liuyao.score}
+          </div>
+          <div className="text-[9px] text-green-400">
+            ({scores.individual_scores.liuyao.level})
+          </div>
+        </div>
+        <div>
+          <div className="text-white/40">梅花评分</div>
+          <div className="text-white font-medium">
+            {scores.individual_scores.meihua.score}
+          </div>
+          <div className="text-[9px] text-green-400">
+            ({scores.individual_scores.meihua.level})
+          </div>
+        </div>
+        <div>
+          <div className="text-white/40">塔罗评分</div>
+          <div className="text-white font-medium">
+            {scores.individual_scores.tarot.score}
+          </div>
+          <div className="text-[9px] text-yellow-400">
+            ({scores.individual_scores.tarot.level})
+          </div>
+        </div>
+        <div>
+          <div className="text-white/40">骰子评分</div>
+          <div className="text-white font-medium">
+            {scores.individual_scores.dice.score}
+          </div>
+          <div className="text-[9px] text-yellow-400">
+            ({scores.individual_scores.dice.level})
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
