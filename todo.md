@@ -135,3 +135,33 @@
 - [x] 修改UserProfileButton，添加"个人中心"菜单项跳转到/dashboard
 - [x] 测试响应式布局和路由跳转
 - [x] 保存checkpoint
+
+## 实现Dashboard用户中心的核心功能
+
+### 1. 收藏功能
+- [x] 设计favorites表schema（用户ID、代币地址、代币名称、代币符号、收藏时间）
+- [x] 创建favorites表migration
+- [x] 实现后端API：addFavorite, removeFavorite, getFavorites, checkFavorite
+- [x] 在ReportDialogV2中添加收藏按钮UI（已存在）
+- [x] 实现收藏按钮的点击逻辑（添加/取消收藏）（已存在）
+- [x] 更新DashboardFavorites页面，展示收藏列表
+
+### 2. 我的分析页面
+- [x] 创建后端API：getUserAnalyses（查询divination_cache表）
+- [x] 实现DashboardAnalyses页面UI（卡片列表）
+- [x] 展示代币名称、符号、分析时间、总分、等级
+- [x] 支持点击查看详情（打开ReportDialogV2）
+- [x] 添加分页功能（limit/offset）
+
+### 3. Dashboard仪表盘数据统计
+- [x] 创建后端API：getUserStats（总分析次数、收藏数量、平均评分）
+- [x] 创建后端API：getAnalysisTrend（最近7天的分析趋势）
+- [x] 实现Dashboard页面的统计卡片UI
+- [x] 实现趋势图表（简单条形图）
+- [x] 添加加载状态和错误处理
+
+### 4. 测试和优化
+- [x] 测试收藏功能的增删改查
+- [x] 测试我的分析页面的数据展示和详情查看
+- [x] 测试Dashboard统计数据的准确性
+- [x] 保存checkpoint
