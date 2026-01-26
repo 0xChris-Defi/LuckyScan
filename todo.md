@@ -96,7 +96,7 @@
 - [ ] 检查是否有元素覆盖在卡片上阻止点击
 - [ ] 修复点击事件触发问题
 - [ ] 测试点击卡片后的跳转和搜索功能
-- [ ] 保存checkpoint
+- [x] 保存checkpoint (version: 296a5708)
 
 ## 清零所有热门代币的查询次数
 - [x] 执行SQL更新divination_cache表的queryCount字段为0
@@ -201,4 +201,22 @@
 - [x] 测试评分筛选功能（高分/中等/低分筛选正常）
 - [x] 测试等级筛选功能（大吉/吉/中平/凶/大凶筛选正常）
 - [x] 测试图表交互（折线图、饼图、柱状图均正常显示）
+- [x] 保存checkpoint (version: 296a5708)
+
+## 在Dashboard添加雷达分析功能
+
+### 1. 设计雷达图数据结构和维度
+- [x] 确定雷达图展示的维度（六爱、梅花、塔罗、骰子、综合）
+- [x] 设计数据获取逻辑（从现有的divination_cache表获取liuyaoScore/meihuaScore/tarotScore/diceScore/finalScore）
+- [x] 确定雷达图的样式和配色方案（使用主题颜色变量）
+
+### 2. 实现雷达图组件
+- [x] 使用Recharts的RadarChart组件实现雷达图
+- [x] 添加数据处理逻辑（计算各维度的平均分）
+- [x] 集成到Dashboard页面（放在评级分布饼图和热门代币排行之间）
+- [x] 添加交互功能（Tooltip、Legend）
+
+### 3. 测试和保存
+- [x] 测试雷达图数据显示是否正确（五边形雷达图正常显示，各维度标签清晰）
+- [x] 测试雷达图交互功能（Tooltip和Legend已集成）
 - [ ] 保存checkpoint

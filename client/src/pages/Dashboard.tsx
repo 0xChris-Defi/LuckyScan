@@ -2,7 +2,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import DashboardLayout from "@/components/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { trpc } from "@/lib/trpc";
-import { Activity, History, Star, Settings, Loader2, TrendingUp, Heart, BarChart3 } from "lucide-react";
+import { Activity, History, Star, Settings, Loader2, TrendingUp, Heart, BarChart3, Target } from "lucide-react";
 import { Link } from "wouter";
 import {
   LineChart,
@@ -12,6 +12,11 @@ import {
   Cell,
   BarChart,
   Bar,
+  RadarChart,
+  Radar,
+  PolarGrid,
+  PolarAngleAxis,
+  PolarRadiusAxis,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -93,6 +98,68 @@ export default function Dashboard() {
         count: analysis.queryCount || 0,
         score: analysis.finalScore || 0,
       }));
+  }, [analyses]);
+
+  // 计算雷达图数据（各维度平均分）
+  const radarData = useMemo(() => {
+    if (!analyses || analyses.length === 0) return [];
+
+    // 计算各维度的平均分
+    const totals = {
+      liuyao: 0,
+      meihua: 0,
+      tarot: 0,
+      dice: 0,
+      final: 0,
+    };
+    let count = 0;
+
+    analyses.forEach((analysis) => {
+      if (
+        analysis.liuyaoScore !== null &&
+        analysis.meihuaScore !== null &&
+        analysis.tarotScore !== null &&
+        analysis.diceScore !== null &&
+        analysis.finalScore !== null
+      ) {
+        totals.liuyao += analysis.liuyaoScore;
+        totals.meihua += analysis.meihuaScore;
+        totals.tarot += analysis.tarotScore;
+        totals.dice += analysis.diceScore;
+        totals.final += analysis.finalScore;
+        count++;
+      }
+    });
+
+    if (count === 0) return [];
+
+    return [
+      {
+        dimension: "六爻",
+        value: Math.round(totals.liuyao / count),
+        fullMark: 100,
+      },
+      {
+        dimension: "梅花",
+        value: Math.round(totals.meihua / count),
+        fullMark: 100,
+      },
+      {
+        dimension: "塔罗",
+        value: Math.round(totals.tarot / count),
+        fullMark: 100,
+      },
+      {
+        dimension: "骰子",
+        value: Math.round(totals.dice / count),
+        fullMark: 100,
+      },
+      {
+        dimension: "综合",
+        value: Math.round(totals.final / count),
+        fullMark: 100,
+      },
+    ];
   }, [analyses]);
 
   // 等级颜色映射
@@ -307,8 +374,63 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
+          {/* 雷达图 - 多维度分析 */}
+          <Card>
+            <CardHeader>
+              <CardTitle>多维度雷达分析</CardTitle>
+              <CardDescription>
+                各占卜方法的平均评分表现
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {isLoadingAnalyses ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+                </div>
+              ) : radarData.length > 0 ? (
+                <ResponsiveContainer width="100%" height={300}>
+                  <RadarChart data={radarData}>
+                    <PolarGrid stroke="hsl(var(--border))" />
+                    <PolarAngleAxis
+                      dataKey="dimension"
+                      tick={{ fill: "hsl(var(--foreground))", fontSize: 12 }}
+                    />
+                    <PolarRadiusAxis
+                      angle={90}
+                      domain={[0, 100]}
+                      tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }}
+                    />
+                    <Radar
+                      name="平均评分"
+                      dataKey="value"
+                      stroke="hsl(var(--primary))"
+                      fill="hsl(var(--primary))"
+                      fillOpacity={0.6}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "hsl(var(--card))",
+                        border: "1px solid hsl(var(--border))",
+                        borderRadius: "8px",
+                      }}
+                    />
+                    <Legend />
+                  </RadarChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="text-center py-12 text-muted-foreground">
+                  <Target className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                  <p>暂无雷达分析数据</p>
+                  <p className="text-sm mt-2">
+                    开始分析代币后，这里将显示多维度评分
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
           {/* 热门代币排行柱状图 */}
-          <Card className="lg:col-span-2">
+          <Card>
             <CardHeader>
               <CardTitle>热门代币排行</CardTitle>
               <CardDescription>
