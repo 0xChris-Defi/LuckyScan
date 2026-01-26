@@ -820,3 +820,13 @@
 - [x] 实现状态自动刷新（每30秒轮询，包括后台轮询）
 - [x] 测试状态指示灯显示和快捷操作功能
 - [x] 保存checkpoint
+
+
+## 将正式服TG Bot配置平移到测试Bot
+
+- [ ] 查询数据库获取当前Bot配置（Token、Webhook URL、欢迎消息等）
+- [ ] 确认用户已在后台更新测试Bot Token
+- [ ] 使用测试Bot Token配置Webhook URL
+- [ ] 测试Bot是否能正常接收消息
+- [ ] 验证欢迎消息等配置是否生效
+- [ ] 保存checkpoint
