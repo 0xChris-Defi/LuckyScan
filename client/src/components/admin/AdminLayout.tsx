@@ -87,7 +87,16 @@ function WebhookStatusIndicator() {
   const [, setLocation] = useLocation();
   
   // 每30秒轮询一次Webhook状态
-  const { data: webhookStatus, refetch } = trpc.telegram.getWebhookStatus.useQuery(
+  const { data: webhookStatus, refetch, isLoading } = trpc.admin.getWebhookStatus.useQuery(
+    undefined,
+    {
+      refetchInterval: 30000, // 30秒
+      refetchIntervalInBackground: true,
+    }
+  );
+  
+  // 每30秒轮询一次Bot状态
+  const { data: botStatus, isLoading: isBotLoading } = trpc.admin.checkBotStatus.useQuery(
     undefined,
     {
       refetchInterval: 30000, // 30秒
@@ -130,16 +139,16 @@ function WebhookStatusIndicator() {
 
   // 确定状态指示灯颜色
   const getStatusColor = () => {
-    if (!webhookStatus) return "bg-gray-400"; // 加载中
-    if (webhookStatus.webhookStatus === "已掉线") return "bg-red-500"; // 离线
-    if (webhookStatus.botStatus === "已停止") return "bg-yellow-500"; // Bot停止
+    if (isLoading || isBotLoading || !webhookStatus) return "bg-gray-400"; // 加载中
+    if (!webhookStatus.isActive) return "bg-red-500"; // Webhook离线
+    if (!botStatus?.running) return "bg-yellow-500"; // Bot停止
     return "bg-green-500"; // 正常
   };
 
   const getStatusText = () => {
-    if (!webhookStatus) return "加载中...";
-    if (webhookStatus.webhookStatus === "已掉线") return "Webhook离线";
-    if (webhookStatus.botStatus === "已停止") return "Bot已停止";
+    if (isLoading || isBotLoading || !webhookStatus) return "加载中...";
+    if (!webhookStatus.isActive) return "Webhook离线";
+    if (!botStatus?.running) return "Bot已停止";
     return "Webhook在线";
   };
 

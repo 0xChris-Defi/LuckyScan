@@ -1192,3 +1192,8 @@ function enableStartupCheck() {
 
 // 导出启动检查函数
 export { enableStartupCheck };
+
+// 导出Bot运行状态的getter函数
+export function isBotRunning() {
+  return botRunning;
+}

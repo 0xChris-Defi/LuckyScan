@@ -657,9 +657,12 @@ export const adminRouter = router({
         
         const dbStatus = status[0] || null;
         
+        const isWebhookActive = dbStatus?.isActive || false;
+        const isBotRunning = botRunning || false;
+        
         return {
           // 将dbStatus中的关键字段提升到顶层，方便前端使用
-          isActive: dbStatus?.isActive || false,
+          isActive: isWebhookActive,
           webhookUrl: dbStatus?.webhookUrl || null,
           lastCheckAt: dbStatus?.lastCheckAt || null,
           lastSuccessAt: dbStatus?.lastSuccessAt || null,
@@ -667,11 +670,15 @@ export const adminRouter = router({
           errorCount: dbStatus?.errorCount || 0,
           lastErrorMessage: dbStatus?.lastErrorMessage || null,
           
+          // 前端需要的状态字段
+          webhookStatus: isWebhookActive ? '正常运行' : '已掉线',
+          botStatus: isBotRunning ? '运行中' : '已停止',
+          
           // 保留完整的dbStatus对象以便需要时使用
           dbStatus,
           
           // Telegram服务器返回的实时状态
-          botRunning,
+          botRunning: isBotRunning,
           telegramWebhookUrl: webhookInfo?.url || null,
           pendingUpdates: webhookInfo?.pending_update_count || 0,
           lastError: webhookInfo?.last_error_message || null,
@@ -679,16 +686,21 @@ export const adminRouter = router({
         };
       } catch (error) {
         const dbStatus = status[0] || null;
+        const isWebhookActive = dbStatus?.isActive || false;
         
         return {
           // 将dbStatus中的关键字段提升到顶层
-          isActive: dbStatus?.isActive || false,
+          isActive: isWebhookActive,
           webhookUrl: dbStatus?.webhookUrl || null,
           lastCheckAt: dbStatus?.lastCheckAt || null,
           lastSuccessAt: dbStatus?.lastSuccessAt || null,
           lastErrorAt: dbStatus?.lastErrorAt || null,
           errorCount: dbStatus?.errorCount || 0,
           lastErrorMessage: dbStatus?.lastErrorMessage || null,
+          
+          // 前端需要的状态字段
+          webhookStatus: isWebhookActive ? '正常运行' : '已掉线',
+          botStatus: '已停止', // 错误情况下Bot一定是停止的
           
           // 保留完整的dbStatus对象
           dbStatus,
@@ -857,9 +869,9 @@ export const adminRouter = router({
   checkBotStatus: adminProcedure
     .query(async () => {
       try {
-        const { bot, botRunning } = await import('./telegram/bot');
+        const { bot, isBotRunning } = await import('./telegram/bot');
         
-        if (!botRunning) {
+        if (!isBotRunning()) {
           return {
             running: false,
             error: 'Bot未启动',

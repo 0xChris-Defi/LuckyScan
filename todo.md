@@ -847,3 +847,41 @@
 - [x] 修复状态判断代码（将dbStatus中的关键字段提升到顶层）
 - [x] 测试修复效果（Webhook状态正确显示为“正常运行”）
 - [x] 保存checkpoint
+
+
+## 修复Bot状态显示错误和侧边栏指示灯状态问题
+
+- [ ] 检查Bot状态判断逻辑（botRunning字段）
+- [ ] 修复Bot状态显示（实际运行但显示"已停止"）
+- [ ] 修复侧边栏Webhook监控指示灯状态（显示灰色而不是绿色）
+- [ ] 测试修复效果
+- [ ] 保存checkpoint
+
+## 修复Bot状态显示错误和侧边栏指示灯问题
+
+### Phase 1: 诊断问题根源
+- [x] 检查Bot状态显示逻辑（发现显示"已停止"但Bot实际在运行）
+- [x] 检查侧边栏指示灯逻辑（显示灰色而非绿色）
+- [x] 确定问题原因（Bot自动启动被禁用，API endpoint不匹配，数据结构不匹配）
+
+### Phase 2: 修复Bot自动启动逻辑
+- [x] 修改server/_core/index.ts的Bot启动逻辑
+- [x] 移除开发/生产环境区分，改为检查数据库中是否配置了webhook URL
+- [x] 测试服务器重启后Bot自动启动（成功）
+
+### Phase 3: 修复API返回字段
+- [x] 修改adminRouter.ts的getWebhookStatus接口
+- [x] 添加webhookStatus和botStatus字段到返回值
+- [x] 同时修改成功和错误情况下的返回值
+
+### Phase 4: 修复WebhookStatusIndicator组件
+- [x] 修改AdminLayout.tsx中的WebhookStatusIndicator组件
+- [x] 将API调用从telegram.getWebhookStatus改为admin.getWebhookStatus
+- [x] 添加admin.checkBotStatus调用获取Bot状态
+- [x] 修改状态判断逻辑使用webhookStatus.isActive和botStatus.running
+
+### Phase 5: 测试并保存检查点
+- [x] 重启服务器测试Bot自动启动（成功）
+- [x] 测试Webhook监控页面状态显示（正确显示"正常运行"和"运行中"）
+- [x] 测试侧边栏指示灯（显示绿色，tooltip显示"Webhook在线"）
+- [ ] 保存checkpoint
