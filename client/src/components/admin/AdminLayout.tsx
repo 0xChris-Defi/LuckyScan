@@ -1,9 +1,17 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Menu, X, BarChart3, Settings, Bot, FileText, History, Globe, Layout, Users } from "lucide-react";
+import { Menu, X, BarChart3, Settings, Bot, FileText, History, Globe, Layout, Users, Activity, RefreshCw, Power } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { trpc } from "@/lib/trpc";
+import { useToast } from "@/hooks/use-toast";
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -50,7 +58,7 @@ const menuItems: MenuItem[] = [
   {
     id: "webhook",
     label: "Webhook监控",
-    icon: <Bot className="w-5 h-5" />,
+    icon: <Activity className="w-5 h-5" />,
     path: "/admin/webhook",
   },
   {
@@ -72,6 +80,111 @@ const menuItems: MenuItem[] = [
     path: "/admin/logs",
   },
 ];
+
+// Webhook状态指示器组件
+function WebhookStatusIndicator() {
+  const { toast } = useToast();
+  const [, setLocation] = useLocation();
+  
+  // 每30秒轮询一次Webhook状态
+  const { data: webhookStatus, refetch } = trpc.telegram.getWebhookStatus.useQuery(
+    undefined,
+    {
+      refetchInterval: 30000, // 30秒
+      refetchIntervalInBackground: true,
+    }
+  );
+
+  const restartWebhookMutation = trpc.telegram.restartWebhook.useMutation({
+    onSuccess: () => {
+      toast({
+        title: "重启Webhook成功",
+        description: "Webhook已重新启动，请稍候...",
+      });
+      refetch();
+    },
+    onError: (error) => {
+      toast({
+        title: "重启Webhook失败",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const restartServerMutation = trpc.telegram.restartServer.useMutation({
+    onSuccess: () => {
+      toast({
+        title: "服务器重启中",
+        description: "服务器正在重启，请稍候...",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "重启服务器失败",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // 确定状态指示灯颜色
+  const getStatusColor = () => {
+    if (!webhookStatus) return "bg-gray-400"; // 加载中
+    if (webhookStatus.webhookStatus === "已掉线") return "bg-red-500"; // 离线
+    if (webhookStatus.botStatus === "已停止") return "bg-yellow-500"; // Bot停止
+    return "bg-green-500"; // 正常
+  };
+
+  const getStatusText = () => {
+    if (!webhookStatus) return "加载中...";
+    if (webhookStatus.webhookStatus === "已掉线") return "Webhook离线";
+    if (webhookStatus.botStatus === "已停止") return "Bot已停止";
+    return "Webhook在线";
+  };
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          className="relative w-3 h-3 rounded-full cursor-pointer hover:scale-110 transition-transform"
+          title={getStatusText()}
+        >
+          <span className={`absolute inset-0 rounded-full ${getStatusColor()} animate-pulse`} />
+          <span className={`absolute inset-0 rounded-full ${getStatusColor()}`} />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-48">
+        <div className="px-2 py-1.5 text-sm font-semibold">
+          {getStatusText()}
+        </div>
+        <DropdownMenuItem
+          onClick={() => setLocation("/admin/webhook")}
+          className="cursor-pointer"
+        >
+          <Activity className="w-4 h-4 mr-2" />
+          查看详情
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => restartWebhookMutation.mutate()}
+          disabled={restartWebhookMutation.isPending}
+          className="cursor-pointer"
+        >
+          <RefreshCw className={`w-4 h-4 mr-2 ${restartWebhookMutation.isPending ? 'animate-spin' : ''}`} />
+          重启Webhook
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => restartServerMutation.mutate()}
+          disabled={restartServerMutation.isPending}
+          className="cursor-pointer"
+        >
+          <Power className="w-4 h-4 mr-2" />
+          重启服务器
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 export function AdminLayout({ children }: AdminLayoutProps) {
   const [location] = useLocation();
@@ -112,7 +225,13 @@ export function AdminLayout({ children }: AdminLayoutProps) {
               onClick={() => setMobileMenuOpen(false)}
             >
               {item.icon}
-              <span>{item.label}</span>
+              <span className="flex-1">{item.label}</span>
+              {/* 为Webhook监控菜单项添加状态指示灯 */}
+              {item.id === "webhook" && (
+                <div onClick={(e) => e.preventDefault()}>
+                  <WebhookStatusIndicator />
+                </div>
+              )}
             </a>
           </Link>
         ))}
