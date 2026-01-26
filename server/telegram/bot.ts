@@ -824,12 +824,21 @@ bot.on(message('text'), async (ctx) => {
     console.error('[Telegram Bot] PUBLIC_DOMAIN:', process.env.PUBLIC_DOMAIN);
     console.error('=== [Telegram Bot] END ERROR LOG ===');
     
-    // 发送详细错误信息给用户（仅在开发环境）
-    if (process.env.NODE_ENV !== 'production') {
-      await ctx.reply(`❌ 分析失败：${errorMessage}`);
-    } else {
-      await ctx.reply('❌ 分析失败，请稍后重试');
-    }
+    // 发送详细错误信息给用户（包括生产环境，用于调试）
+    const debugInfo = `❌ 分析失败
+
+🐞 错误信息：
+${errorMessage}
+
+📍 详细信息：
+- CA: ${ca}
+- Chain: ${chainType}
+- Env: ${process.env.NODE_ENV || 'unknown'}
+- Domain: ${process.env.PUBLIC_DOMAIN || 'not set'}
+
+请截图此消息发给开发者`;
+    
+    await ctx.reply(debugInfo);
   }
 });
 

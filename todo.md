@@ -289,8 +289,9 @@
 
 ## 修复生产环境Telegram Bot分析失败问题
 
-- [ ] 检查当前Telegram Bot的报告发送逻辑（截图 vs HTML文件）
-- [ ] 确认是否回滚导致代码变回截图方式
-- [ ] 修复代码确保使用HTML文件发送方式（不需要Chromium）
-- [ ] 测试修复效果
-- [ ] 保存checkpoint
+- [x] 添加详细的错误日志到bot.ts和divination.ts
+- [x] 保存checkpoint (version: d2bc304d)
+- [x] 修改代码让错误信息直接发送到Telegram
+- [ ] 保存新checkpoint并部署
+- [ ] 测试并截图错误信息
+- [ ] 根据错误信息修复问题
