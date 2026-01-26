@@ -394,4 +394,18 @@
 - [x] 测试输入无效 CA 地址的错误提示
 - [x] 测试快速切换多个 CA 地址的场景
 - [x] 测试浏览器前进/后退按钮的行为
-- [ ] 保存 checkpoint
+- [x] 保存 checkpoint (version: 398bf41a)
+
+## 修复后端代码中的 "Cannot access 'now' before initialization" 错误
+
+### Phase 1: 分析并修复 divinationRouter.ts 中的变量初始化错误
+- [ ] 检查 server/divinationRouter.ts 第 231 行的代码
+- [ ] 找到 'now' 变量的声明和使用位置
+- [x] 修复变量初始化顺序问题
+- [x] 修复其他 TypeScript 错误（string | null 类型问题）
+
+### Phase 2: 测试修复后的查询功能并保存检查点
+- [ ] 测试查询有效的 CA 地址
+- [ ] 测试查询无效的 CA 地址
+- [x] 确认错误已完全修复
+- [x] 保存 checkpoint

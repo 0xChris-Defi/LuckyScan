@@ -132,6 +132,7 @@ export const divinationRouter = router({
 
         // 使用当前时间戳生成占卜结果
         const timestamp = Date.now();
+        const now = timestamp; // 用于 cachedAt 字段
 
         // 生成各种占卜结果
         const liuyaoResult = generateLiuYao(timestamp);
@@ -525,11 +526,11 @@ export const divinationRouter = router({
           // 缓存不存在或已过期，重新获取价格数据
           console.log(`[getHotTokens] 更新价格缓存: ${token.tokenSymbol} (${token.contractAddress})`);
           try {
-            const tokenInfo = await getTokenInfo(token.contractAddress);
+            const tokenInfo = await getTokenInfo(token.contractAddress || "");
             if (tokenInfo) {
               const expiresAt = new Date(now + 24 * 60 * 60 * 1000);
               await upsertPriceCache({
-                contractAddress: token.contractAddress.toLowerCase(), // 使用小写地址匹配price_cache表
+                contractAddress: (token.contractAddress || "").toLowerCase(), // 使用小写地址匹配price_cache表
                 currentPrice: tokenInfo.price?.toString() || null,
                 priceChange24h: tokenInfo.price_change_24h?.toString() || null,
                 priceHistory: null,
