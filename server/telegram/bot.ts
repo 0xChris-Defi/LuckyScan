@@ -1,6 +1,6 @@
 import { Telegraf } from 'telegraf';
 import { message } from 'telegraf/filters';
-import { generateHtmlReport, cleanupHtmlReport } from './htmlReport';
+import { generateReportScreenshot } from './screenshot';
 import { generateTokenSummary } from './summary';
 import { generateDivinationReport } from './divination';
 import { validateContractAddress, getValidationErrorMessage } from '../../shared/addressValidator';
@@ -783,62 +783,33 @@ bot.on(message('text'), async (ctx) => {
       chainType
     );
     
-    // 生成HTML报告
-    const reportUrl = `https://luckyscan.ai/report/${ca}`;
-    const htmlFilePath = await generateHtmlReport(ca, reportUrl);
+    // 生成截图
+    const screenshot = await generateReportScreenshot(ca);
     
     // 删除"分析中"提示
     await ctx.telegram.deleteMessage(ctx.chat.id, loadingMsg.message_id);
     
-    try {
-      // 先发送文字摘要
-      await ctx.reply(summary, { parse_mode: 'Markdown' });
-      
-      // 然后发送HTML文件
-      await ctx.replyWithDocument(
-        { 
-          source: htmlFilePath,
-          filename: `LuckyScan-${reportData.tokenSymbol || ca.slice(0, 6)}-${Date.now()}.html`
-        },
-        {
-          caption: '📊 点击文件查看完整报告（自动跳转到网页版）',
-        }
-      );
-    } finally {
-      // 清理临时文件
-      await cleanupHtmlReport(htmlFilePath);
-    }
+    // 以文档形式发送高清PNG（避免Telegram压缩），并附带文字摘要
+    await ctx.replyWithDocument(
+      { 
+        source: screenshot,
+        filename: `LuckyScan-${reportData.tokenSymbol || ca.slice(0, 6)}-${Date.now()}.png`
+      },
+      {
+        caption: summary,
+        parse_mode: 'Markdown', // 启用Markdown解析以支持加粗文本
+      }
+    );
     
     console.log(`[Telegram Bot] Sent report for ${ca} to user ${userId}`);
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    const errorStack = error instanceof Error ? error.stack : undefined;
-    
-    console.error('=== [Telegram Bot] ANALYSIS FAILED ===');
-    console.error('[Telegram Bot] Error Message:', errorMessage);
-    console.error('[Telegram Bot] Error Stack:', errorStack);
-    console.error('[Telegram Bot] CA:', ca);
-    console.error('[Telegram Bot] User ID:', userId);
-    console.error('[Telegram Bot] Chain Type:', chainType);
-    console.error('[Telegram Bot] Environment:', process.env.NODE_ENV);
-    console.error('[Telegram Bot] PUBLIC_DOMAIN:', process.env.PUBLIC_DOMAIN);
-    console.error('=== [Telegram Bot] END ERROR LOG ===');
-    
-    // 发送详细错误信息给用户（包括生产环境，用于调试）
-    const debugInfo = `❌ 分析失败
-
-🐞 错误信息：
-${errorMessage}
-
-📍 详细信息：
-- CA: ${ca}
-- Chain: ${chainType}
-- Env: ${process.env.NODE_ENV || 'unknown'}
-- Domain: ${process.env.PUBLIC_DOMAIN || 'not set'}
-
-请截图此消息发给开发者`;
-    
-    await ctx.reply(debugInfo);
+    console.error('[Telegram Bot] Error details:', {
+      message: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      ca,
+      userId
+    });
+    await ctx.reply('❌ 分析失败，请稍后重试');
   }
 });
 
