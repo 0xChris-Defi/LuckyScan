@@ -799,3 +799,13 @@
 - [x] 测试Token配置保存和读取功能（成功保存到system_config表）
 - [x] 测试服务器重启后Token是否正确加载（服务器启动时自动加载）
 - [x] 保存checkpoint
+
+
+## 在Admin后台侧边栏添加Webhook监控菜单项
+
+- [x] 查找AdminLayout组件中的菜单配置
+- [x] 在“Telegram Bot”菜单项下面添加“Webhook监控”菜单项
+- [x] 配置路由指向/admin/webhook
+- [x] 添加合适的图标
+- [x] 测试菜单项显示和导航功能
+- [x] 保存checkpoint

@@ -48,6 +48,12 @@ const menuItems: MenuItem[] = [
     path: "/admin/telegram",
   },
   {
+    id: "webhook",
+    label: "Webhook监控",
+    icon: <Bot className="w-5 h-5" />,
+    path: "/admin/webhook",
+  },
+  {
     id: "tg-stats",
     label: "TG Bot统计",
     icon: <Users className="w-5 h-5" />,
