@@ -803,13 +803,23 @@ bot.on(message('text'), async (ctx) => {
     
     console.log(`[Telegram Bot] Sent report for ${ca} to user ${userId}`);
   } catch (error) {
+    const errorMsg = error instanceof Error ? error.message : String(error);
+    const errorStack = error instanceof Error ? error.stack : undefined;
+    
     console.error('[Telegram Bot] Error details:', {
-      message: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined,
+      message: errorMsg,
+      stack: errorStack,
       ca,
-      userId
+      userId,
+      chain: chainType,
+      env: process.env.NODE_ENV,
+      domain: process.env.PUBLIC_DOMAIN
     });
-    await ctx.reply('❌ 分析失败，请稍后重试');
+    
+    // 发送详细错误信息给用户（方便调试）
+    const detailedError = `❌ 分析失败\n\n🐞 错误信息：\n${errorMsg}\n\n📍 详细信息：\n- CA: ${ca}\n- Chain: ${chainType}\n- Env: ${process.env.NODE_ENV || 'unknown'}\n- Domain: ${process.env.PUBLIC_DOMAIN || 'unknown'}\n\n请将此截图发送给开发者`;
+    
+    await ctx.reply(detailedError);
   }
 });
 

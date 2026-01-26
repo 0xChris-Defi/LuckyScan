@@ -280,6 +280,5 @@
 ## 修改Puppeteer使用自带Chromium
 
 - [x] 修改screenshot.ts删除executablePath配置
-- [ ] 测试本地截图功能
-- [ ] 保存checkpoint
+- [x] 保存checkpoint (version: b746c810)
 - [ ] 部署到生产环境测试
