@@ -696,7 +696,7 @@ function ScoreSummary({ scores }: { scores: DivinationData["scores"] }) {
           <div className="text-white font-medium">
             {scores.individual_scores.liuyao.score}
           </div>
-          <div className="text-[9px] text-green-400">
+          <div className={`text-[9px] ${levelColors[scores.individual_scores.liuyao.level]}`}>
             ({scores.individual_scores.liuyao.level})
           </div>
         </div>
@@ -705,7 +705,7 @@ function ScoreSummary({ scores }: { scores: DivinationData["scores"] }) {
           <div className="text-white font-medium">
             {scores.individual_scores.meihua.score}
           </div>
-          <div className="text-[9px] text-green-400">
+          <div className={`text-[9px] ${levelColors[scores.individual_scores.meihua.level]}`}>
             ({scores.individual_scores.meihua.level})
           </div>
         </div>
@@ -714,7 +714,7 @@ function ScoreSummary({ scores }: { scores: DivinationData["scores"] }) {
           <div className="text-white font-medium">
             {scores.individual_scores.tarot.score}
           </div>
-          <div className="text-[9px] text-yellow-400">
+          <div className={`text-[9px] ${levelColors[scores.individual_scores.tarot.level]}`}>
             ({scores.individual_scores.tarot.level})
           </div>
         </div>
@@ -723,7 +723,7 @@ function ScoreSummary({ scores }: { scores: DivinationData["scores"] }) {
           <div className="text-white font-medium">
             {scores.individual_scores.dice.score}
           </div>
-          <div className="text-[9px] text-yellow-400">
+          <div className={`text-[9px] ${levelColors[scores.individual_scores.dice.level]}`}>
             ({scores.individual_scores.dice.level})
           </div>
         </div>
