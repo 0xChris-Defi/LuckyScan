@@ -648,6 +648,15 @@ function ScoreSummary({ scores }: { scores: DivinationData["scores"] }) {
     大凶: "💀",
   };
 
+  // 圆环颜色映射（根据评级动态变化）
+  const getCircleColor = (level: string) => {
+    if (level === "大吉") return "#4ade80"; // green-400
+    if (level === "吉") return "#22d3ee"; // cyan-400
+    if (level === "中平") return "#facc15"; // yellow-400
+    if (level === "凶") return "#fb923c"; // orange-400
+    return "#f87171"; // red-400 (大凶)
+  };
+
   return (
     <div className="bg-[#111111] border border-white/5 rounded-lg p-4">
       {/* Title */}
@@ -672,17 +681,14 @@ function ScoreSummary({ scores }: { scores: DivinationData["scores"] }) {
             cy="64"
             r="56"
             fill="none"
-            stroke="url(#scoreGradient)"
+            stroke={getCircleColor(scores.level)}
             strokeWidth="8"
             strokeDasharray={`${(scores.total_score / 100) * 352} 352`}
             strokeLinecap="round"
+            style={{
+              filter: `drop-shadow(0 0 8px ${getCircleColor(scores.level)})`,
+            }}
           />
-          <defs>
-            <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#06b6d4" />
-              <stop offset="100%" stopColor="#8b5cf6" />
-            </linearGradient>
-          </defs>
         </svg>
         {/* Score Text */}
         <div className="absolute inset-0 flex flex-col items-center justify-center">
