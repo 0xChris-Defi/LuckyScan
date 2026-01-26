@@ -126,3 +126,12 @@
 - [x] 注释“换一换”按钮UI代码
 - [x] 保留后端分页逻辑以备将来使用
 - [x] 保存checkpoint
+
+## 为用户系统界面添加Layout导航栏（方案三：混合导航）
+- [x] 分析需求并提供Layout设计方案
+- [x] 创建/dashboard路由和页面（Dashboard.tsx）
+- [x] 配置DashboardLayout的侧边栏菜单（首页、仪表盘、我的分析、历史记录、收藏夹、设置）
+- [x] 创建对应的子页面组件（DashboardAnalyses, DashboardHistory, DashboardFavorites, DashboardSettings）
+- [x] 修改UserProfileButton，添加"个人中心"菜单项跳转到/dashboard
+- [x] 测试响应式布局和路由跳转
+- [x] 保存checkpoint

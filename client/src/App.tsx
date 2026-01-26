@@ -11,6 +11,11 @@ import Screenshot from "./pages/Screenshot";
 import Favorites from "./pages/Favorites";
 import Admin from "./pages/Admin";
 import SharePage from "./pages/SharePage";
+import Dashboard from "./pages/Dashboard";
+import DashboardAnalyses from "./pages/DashboardAnalyses";
+import DashboardHistory from "./pages/DashboardHistory";
+import DashboardFavorites from "./pages/DashboardFavorites";
+import DashboardSettings from "./pages/DashboardSettings";
 
 
 function Router() {
@@ -25,6 +30,13 @@ function Router() {
       <Route path="/screenshot/:ca" component={Screenshot} />
       <Route path="/admin" component={Admin} />
       <Route path="/admin/:page" component={Admin} />
+      
+      {/* Dashboard routes */}
+      <Route path="/dashboard" component={Dashboard} />
+      <Route path="/dashboard/analyses" component={DashboardAnalyses} />
+      <Route path="/dashboard/history" component={DashboardHistory} />
+      <Route path="/dashboard/favorites" component={DashboardFavorites} />
+      <Route path="/dashboard/settings" component={DashboardSettings} />
 
       <Route path="/404" component={NotFound} />
       {/* Final fallback route */}

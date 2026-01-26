@@ -10,7 +10,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
-import { History, Star, LogOut } from "lucide-react";
+import { History, Star, LogOut, LayoutDashboard } from "lucide-react";
 import { useLocation } from "wouter";
 import { useDisconnect } from "wagmi";
 import { toast } from "sonner";
@@ -106,6 +106,10 @@ export function UserProfileButton() {
         <DropdownMenuSeparator />
         
         {/* 快捷导航 */}
+        <DropdownMenuItem onClick={() => setLocation("/dashboard")}>
+          <LayoutDashboard className="w-4 h-4 mr-2" />
+          个人中心
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={() => setLocation("/history")}>
           <History className="w-4 h-4 mr-2" />
           历史记录

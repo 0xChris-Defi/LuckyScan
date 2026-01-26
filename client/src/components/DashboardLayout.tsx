@@ -21,15 +21,19 @@ import {
 } from "@/components/ui/sidebar";
 
 import { useIsMobile } from "@/hooks/useMobile";
-import { LayoutDashboard, LogOut, PanelLeft, Users } from "lucide-react";
+import { LayoutDashboard, LogOut, PanelLeft, Activity, History, Star, Settings, Home } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
 import { Button } from "./ui/button";
 
 const menuItems = [
-  { icon: LayoutDashboard, label: "Page 1", path: "/" },
-  { icon: Users, label: "Page 2", path: "/some-path" },
+  { icon: Home, label: "首页", path: "/" },
+  { icon: LayoutDashboard, label: "仪表盘", path: "/dashboard" },
+  { icon: Activity, label: "我的分析", path: "/dashboard/analyses" },
+  { icon: History, label: "历史记录", path: "/dashboard/history" },
+  { icon: Star, label: "收藏夹", path: "/dashboard/favorites" },
+  { icon: Settings, label: "设置", path: "/dashboard/settings" },
 ];
 
 const SIDEBAR_WIDTH_KEY = "sidebar-width";
