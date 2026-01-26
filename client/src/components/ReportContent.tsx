@@ -685,9 +685,6 @@ function ScoreSummary({ scores }: { scores: DivinationData["scores"] }) {
             strokeWidth="8"
             strokeDasharray={`${(scores.total_score / 100) * 352} 352`}
             strokeLinecap="round"
-            style={{
-              filter: `drop-shadow(0 0 8px ${getCircleColor(scores.level)})`,
-            }}
           />
         </svg>
         {/* Score Text */}
