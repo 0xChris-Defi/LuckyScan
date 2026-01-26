@@ -3,8 +3,9 @@ import { trpc } from "@/lib/trpc";
 import { Loader2, ArrowLeft, Share2, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ReportContent } from "@/components/ReportContent";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
+import { validateContractAddress, getValidationErrorMessage } from "@shared/addressValidator";
 import { toPng } from "html-to-image";
 
 export default function Report() {
@@ -12,12 +13,32 @@ export default function Report() {
   const [, setLocation] = useLocation();
   const [isSharing, setIsSharing] = useState(false);
   const [isCapturing, setIsCapturing] = useState(false);
+  const [validationError, setValidationError] = useState<string>("");
   const reportRef = useRef<HTMLDivElement>(null);
 
-  // 获取占卜报告
+  // 监听 CA 参数变化，进行地址验证
+  useEffect(() => {
+    if (ca) {
+      const validationResult = validateContractAddress(ca);
+      if (!validationResult.isValid) {
+        setValidationError(getValidationErrorMessage(validationResult));
+      } else {
+        setValidationError("");
+      }
+    } else {
+      setValidationError("请提供有效的合约地址");
+    }
+  }, [ca]);
+
+  // 获取占卜报告，优化配置确保 CA 变化时重新查询
   const { data, isLoading, error } = trpc.divination.generateReport.useQuery(
     { contractAddress: ca || "" },
-    { enabled: !!ca }
+    { 
+      enabled: !!ca && !validationError, // 只在 CA 有效且格式正确时查询
+      refetchOnMount: true, // 组件挂载时重新查询
+      refetchOnWindowFocus: false, // 窗口聚焦时不重新查询
+      retry: 1, // 失败时只重试 1 次
+    }
   );
 
   const handleShare = async () => {
@@ -116,12 +137,35 @@ export default function Report() {
     }
   };
 
+  // 地址格式错误
+  if (validationError) {
+    return (
+      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center p-4">
+        <div className="text-center max-w-md">
+          <div className="text-6xl mb-4">⚠️</div>
+          <h2 className="text-xl font-bold text-white mb-2">地址格式错误</h2>
+          <p className="text-white/60 mb-2">{validationError}</p>
+          <p className="text-white/40 text-sm mb-6">当前地址：{ca}</p>
+          <Button
+            onClick={() => setLocation("/")}
+            variant="outline"
+            className="gap-2"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            返回首页
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
         <div className="text-center">
           <Loader2 className="w-12 h-12 text-cyan-400 animate-spin mx-auto mb-4" />
           <p className="text-white/60">正在分析中...</p>
+          <p className="text-white/40 text-sm mt-2">{ca?.slice(0, 8)}...{ca?.slice(-6)}</p>
         </div>
       </div>
     );
