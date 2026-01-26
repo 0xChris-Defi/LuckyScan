@@ -276,3 +276,10 @@
 - [x] 测试DashboardRadar页面的雷达对比功能
 - [x] 修复发现的问题（NaN问题、checkbox双重触发问题）
 - [ ] 保存checkpoint
+
+## 修改Puppeteer使用自带Chromium
+
+- [x] 修改screenshot.ts删除executablePath配置
+- [ ] 测试本地截图功能
+- [ ] 保存checkpoint
+- [ ] 部署到生产环境测试

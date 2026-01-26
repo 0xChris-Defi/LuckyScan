@@ -7,7 +7,7 @@ async function getBrowser() {
   if (!browser) {
     browser = await puppeteer.launch({
       headless: true,
-      executablePath: '/usr/bin/chromium-browser', // 使用系统安装的Chromium
+      // 不指定executablePath，使用Puppeteer自带的Chromium
       args: [
         '--no-sandbox',
         '--disable-setuid-sandbox',
