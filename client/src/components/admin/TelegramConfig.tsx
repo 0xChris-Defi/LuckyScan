@@ -16,6 +16,8 @@ export default function TelegramConfig() {
   
   const [webhookUrl, setWebhookUrl] = useState("");
   const [welcomeMessage, setWelcomeMessage] = useState("");
+  const [botToken, setBotToken] = useState("");
+  const [showToken, setShowToken] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -50,6 +52,7 @@ export default function TelegramConfig() {
       
       setWebhookUrl(configMap.get('telegram.webhook_url') || '');
       setWelcomeMessage(configMap.get('telegram.welcome_message') || '');
+      setBotToken(configMap.get('telegram.bot_token') || '');
       
       setLoading(false);
     }
@@ -72,6 +75,12 @@ export default function TelegramConfig() {
         type: 'string' as const,
         description: 'Telegram Bot欢迎消息',
       },
+      {
+        key: 'telegram.bot_token',
+        value: botToken,
+        type: 'string' as const,
+        description: 'Telegram Bot Token',
+      },
     ];
 
     batchSetMutation.mutate({ configs: configsToSave }, {
@@ -89,6 +98,53 @@ export default function TelegramConfig() {
 
   return (
     <div className="space-y-6">
+      {/* Bot Token配置 */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Bot Token 配置</CardTitle>
+          <CardDescription>
+            配置 Telegram Bot 的 Token，实现开发环境和生产环境的 Bot 分离
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label>Bot Token</Label>
+            <div className="flex gap-2">
+              <Input
+                type={showToken ? "text" : "password"}
+                value={botToken}
+                onChange={(e) => setBotToken(e.target.value)}
+                placeholder="输入 Telegram Bot Token"
+                className="flex-1"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShowToken(!showToken)}
+                className="px-3"
+              >
+                {showToken ? "👁️" : "🚫"}
+              </Button>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              从 <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">@BotFather</a> 获取 Bot Token
+            </p>
+          </div>
+
+          <div className="pt-4 border-t">
+            <div className="text-sm text-muted-foreground space-y-2">
+              <p className="font-medium">使用说明：</p>
+              <ul className="space-y-1">
+                <li>• 如果配置了 Token，系统将优先使用数据库中的 Token</li>
+                <li>• 如果未配置，将使用环境变量 TELEGRAM_BOT_TOKEN</li>
+                <li>• 建议开发环境和生产环境使用不同的 Bot Token</li>
+                <li>• 更新 Token 后需要重启服务器使配置生效</li>
+              </ul>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Webhook配置 */}
       <Card>
         <CardHeader>

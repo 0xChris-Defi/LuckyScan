@@ -761,3 +761,41 @@
 
 ### Phase 4: 保存检查点
 - [ ] 保存checkpoint
+
+
+## 为Admin后台添加TG Bot Token配置功能
+
+### Phase 1: 分析需求并更新todo.md
+- [x] 分析用户需求（开发环境和生产环境使用不同Bot Token）
+- [x] 更新todo.md添加任务清单
+
+### Phase 2: 修改数据库schema添加botToken字段
+- [ ] 在telegramConfig表添加botToken字段（text类型）
+- [ ] 运行pnpm db:push应用schema变更
+
+### Phase 3: 修改Admin后台UI添加Token输入字段
+- [ ] 在TelegramBot配置页面添加Bot Token输入框
+- [ ] 添加Token显示/隐藏功能（密码输入框）
+- [ ] 添加Token验证按钮（调用Telegram API验证）
+- [ ] 保存Token到数据库
+
+### Phase 4: 修改Bot逻辑使用数据库Token
+- [ ] 修改Bot初始化逻辑，优先读取数据库中的Token
+- [ ] 如果数据库没有Token，回退到环境变量TELEGRAM_BOT_TOKEN
+- [ ] 添加Token变更时的Bot重新初始化逻辑
+
+### Phase 5: 测试功能并保存checkpoint
+- [ ] 测试在Admin后台配置不同的Token
+- [ ] 测试开发环境和生产环境使用不同Token
+- [ ] 验证Bot功能正常工作
+- [ ] 保存checkpoint
+
+
+## 为Admin后台添加TG Bot Token配置功能，实现开发环境和生产环境的Bot分离
+
+- [x] 在Admin后台添加TG Bot Token输入字段（带显示/隐藏按钮）
+- [x] 将Token存储到数据库配置表（system_config）
+- [x] 修改服务器启动逻辑，从数据库读取Token并设置到环境变量
+- [x] 测试Token配置保存和读取功能（成功保存到system_config表）
+- [x] 测试服务器重启后Token是否正确加载（服务器启动时自动加载）
+- [x] 保存checkpoint

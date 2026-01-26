@@ -31,7 +31,38 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
   throw new Error(`No available port found starting from ${startPort}`);
 }
 
+// 从数据库读取Bot Token并设置到环境变量
+async function loadBotTokenFromDatabase() {
+  try {
+    const { getDb } = await import('../db');
+    const { systemConfig } = await import('../../drizzle/schema');
+    const { eq } = await import('drizzle-orm');
+    
+    const db = await getDb();
+    if (!db) {
+      console.log('[Bot Token] 数据库未初始化，使用环境变量');
+      return;
+    }
+    
+    const result = await db.select().from(systemConfig).where(eq(systemConfig.configKey, 'telegram.bot_token')).limit(1);
+    
+    if (result.length > 0 && result[0].configValue) {
+      // 覆盖环境变量
+      process.env.TELEGRAM_BOT_TOKEN = result[0].configValue;
+      console.log('[Bot Token] 使用数据库中配置的 Bot Token');
+    } else {
+      console.log('[Bot Token] 数据库中未配置 Token，使用环境变量');
+    }
+  } catch (error) {
+    console.error('[Bot Token] 读取数据库 Token 失败:', error);
+    console.log('[Bot Token] 回退到环境变量');
+  }
+}
+
 async function startServer() {
+  // 在启动服务器之前，从数据库读取Bot Token并设置到环境变量
+  await loadBotTokenFromDatabase();
+  
   const app = express();
   const server = createServer(app);
   // Configure body parser with larger size limit for file uploads
