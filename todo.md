@@ -114,3 +114,10 @@
 - [x] 实现前端状态管理（hotTokensOffset）
 - [x] 测试分页功能
 - [x] 保存checkpoint
+
+## 优化“换一换”按钮的加载动画和交互反馈
+- [x] 利用isLoadingHotTokens状态显示加载动画
+- [x] 在加载时禁用按钮，防止重复点击
+- [x] 添加Loader2图标作为加载指示器
+- [x] 测试加载状态切换
+- [x] 保存checkpoint

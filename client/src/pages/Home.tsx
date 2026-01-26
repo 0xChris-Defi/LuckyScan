@@ -287,9 +287,19 @@ export default function Home() {
                   variant="outline"
                   size="sm"
                   onClick={handleRefreshHotTokens}
+                  disabled={isLoadingHotTokens}
                   className="text-xs"
                 >
-                  🔄 换一换
+                  {isLoadingHotTokens ? (
+                    <>
+                      <Loader2 className="w-3 h-3 animate-spin mr-1" />
+                      加载中...
+                    </>
+                  ) : (
+                    <>
+                      🔄 换一换
+                    </>
+                  )}
                 </Button>
               </div>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 max-w-4xl mx-auto">
