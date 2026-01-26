@@ -214,7 +214,7 @@ export default function Report() {
             </DivinationCard>
 
             {/* 塔罗牌 */}
-            <TarotCardDisplay cards={data.tarot} delay={0.6} />
+            <TarotCardDisplay cards={data.tarot.cards} delay={0.6} />
           </div>
 
           {/* 右侧：评分面板 */}

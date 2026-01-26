@@ -783,23 +783,42 @@ bot.on(message('text'), async (ctx) => {
       chainType
     );
     
-    // 生成截图
-    const screenshot = await generateReportScreenshot(ca);
-    
-    // 删除"分析中"提示
+    // 删除“分析中”提示
     await ctx.telegram.deleteMessage(ctx.chat.id, loadingMsg.message_id);
     
-    // 以文档形式发送高清PNG（避免Telegram压缩），并附带文字摘要
-    await ctx.replyWithDocument(
-      { 
-        source: screenshot,
-        filename: `LuckyScan-${reportData.tokenSymbol || ca.slice(0, 6)}-${Date.now()}.png`
-      },
-      {
-        caption: summary,
-        parse_mode: 'Markdown', // 启用Markdown解析以支持加粗文本
-      }
-    );
+    // 尝试生成截图，失败时降级为发送网页链接
+    try {
+      const screenshot = await generateReportScreenshot(ca);
+      
+      // 以文档形式发送高清PNG（避免Telegram压缩），并附带文字摘要
+      await ctx.replyWithDocument(
+        { 
+          source: screenshot,
+          filename: `LuckyScan-${reportData.tokenSymbol || ca.slice(0, 6)}-${Date.now()}.png`
+        },
+        {
+          caption: summary,
+          parse_mode: 'Markdown',
+        }
+      );
+      
+      console.log(`[Telegram Bot] Sent screenshot for ${ca} to user ${userId}`);
+    } catch (screenshotError) {
+      console.warn('[Telegram Bot] Screenshot generation failed, falling back to web link:', {
+        error: screenshotError instanceof Error ? screenshotError.message : String(screenshotError),
+        ca
+      });
+      
+      // 降级方案：发送网页链接
+      const reportUrl = `${process.env.PUBLIC_DOMAIN}/report/${normalizedCA}`;
+      const fallbackMessage = `${summary}\n\n🔗 查看完整报告：\n${reportUrl}`;
+      
+      await ctx.reply(fallbackMessage, {
+        parse_mode: 'Markdown',
+      });
+      
+      console.log(`[Telegram Bot] Sent web link for ${ca} to user ${userId}`);
+    }
     
     console.log(`[Telegram Bot] Sent report for ${ca} to user ${userId}`);
   } catch (error) {
