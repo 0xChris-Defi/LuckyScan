@@ -626,6 +626,12 @@ function AstroDiceModule({ dice }: { dice: DivinationData["dice"] }) {
 }
 
 function ScoreSummary({ scores }: { scores: DivinationData["scores"] }) {
+  // 分数格式化函数：确保显示为整数
+  const formatScore = (score: number | undefined): string => {
+    if (score === undefined || score === null) return "0";
+    return Math.round(score).toString();
+  };
+
   const levelColors: Record<string, string> = {
     大吉: "text-green-400",
     吉: "text-green-400",
@@ -681,7 +687,7 @@ function ScoreSummary({ scores }: { scores: DivinationData["scores"] }) {
         {/* Score Text */}
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <div className="text-4xl font-bold text-cyan-400">
-            {scores.total_score}
+            {formatScore(scores.total_score)}
           </div>
           <div className={`text-sm ${levelColors[scores.level]}`}>
             {levelEmojis[scores.level]} {scores.level}
@@ -694,7 +700,7 @@ function ScoreSummary({ scores }: { scores: DivinationData["scores"] }) {
         <div>
           <div className="text-white/40">六爻评分</div>
           <div className="text-white font-medium">
-            {scores.individual_scores.liuyao.score}
+            {formatScore(scores.individual_scores.liuyao.score)}
           </div>
           <div className={`text-[9px] ${levelColors[scores.individual_scores.liuyao.level]}`}>
             ({scores.individual_scores.liuyao.level})
@@ -703,7 +709,7 @@ function ScoreSummary({ scores }: { scores: DivinationData["scores"] }) {
         <div>
           <div className="text-white/40">梅花评分</div>
           <div className="text-white font-medium">
-            {scores.individual_scores.meihua.score}
+            {formatScore(scores.individual_scores.meihua.score)}
           </div>
           <div className={`text-[9px] ${levelColors[scores.individual_scores.meihua.level]}`}>
             ({scores.individual_scores.meihua.level})
@@ -712,7 +718,7 @@ function ScoreSummary({ scores }: { scores: DivinationData["scores"] }) {
         <div>
           <div className="text-white/40">塔罗评分</div>
           <div className="text-white font-medium">
-            {scores.individual_scores.tarot.score}
+            {formatScore(scores.individual_scores.tarot.score)}
           </div>
           <div className={`text-[9px] ${levelColors[scores.individual_scores.tarot.level]}`}>
             ({scores.individual_scores.tarot.level})
@@ -721,7 +727,7 @@ function ScoreSummary({ scores }: { scores: DivinationData["scores"] }) {
         <div>
           <div className="text-white/40">骰子评分</div>
           <div className="text-white font-medium">
-            {scores.individual_scores.dice.score}
+            {formatScore(scores.individual_scores.dice.score)}
           </div>
           <div className={`text-[9px] ${levelColors[scores.individual_scores.dice.level]}`}>
             ({scores.individual_scores.dice.level})
