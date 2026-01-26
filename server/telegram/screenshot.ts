@@ -20,13 +20,29 @@ const CHROMIUM_PATHS = [
 
 // 查找可用的 Chromium 路径
 function findChromiumPath(): string | undefined {
+  console.log('[Screenshot] Searching for Chromium executable...');
+  console.log('[Screenshot] Environment:', {
+    NODE_ENV: process.env.NODE_ENV,
+    PUPPETEER_EXECUTABLE_PATH: process.env.PUPPETEER_EXECUTABLE_PATH,
+    platform: process.platform,
+  });
+  
   for (const path of CHROMIUM_PATHS) {
-    if (path && existsSync(path)) {
-      console.log(`[Screenshot] Found Chromium at: ${path}`);
+    if (!path) {
+      console.log('[Screenshot] Skipping undefined path');
+      continue;
+    }
+    
+    console.log(`[Screenshot] Checking path: ${path}`);
+    if (existsSync(path)) {
+      console.log(`[Screenshot] ✅ Found Chromium at: ${path}`);
       return path;
+    } else {
+      console.log(`[Screenshot] ❌ Path does not exist: ${path}`);
     }
   }
-  console.log('[Screenshot] No system Chromium found, using Puppeteer bundled version');
+  
+  console.log('[Screenshot] ⚠️ No system Chromium found, will try Puppeteer bundled version');
   return undefined;
 }
 
@@ -48,10 +64,25 @@ async function getBrowser() {
     // 如果找到系统 Chromium，使用它；否则使用 Puppeteer bundled version
     if (executablePath) {
       launchOptions.executablePath = executablePath;
+      console.log(`[Screenshot] Using custom Chromium path: ${executablePath}`);
+    } else {
+      console.log('[Screenshot] Using Puppeteer bundled Chromium (if available)');
     }
     
-    browser = await puppeteer.launch(launchOptions);
-    console.log('[Screenshot] Browser launched');
+    console.log('[Screenshot] Launch options:', JSON.stringify(launchOptions, null, 2));
+    
+    try {
+      browser = await puppeteer.launch(launchOptions);
+      console.log('[Screenshot] ✅ Browser launched successfully');
+    } catch (error) {
+      console.error('[Screenshot] ❌ Failed to launch browser:', {
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        executablePath,
+        launchOptions
+      });
+      throw error;
+    }
   }
   return browser;
 }
