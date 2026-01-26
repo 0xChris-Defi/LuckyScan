@@ -417,90 +417,136 @@ function MeihuaModule({
   meihua: DivinationData["meihua"];
   tokenName: string;
 }) {
-  // 八卦编号对应的阴阳爻（从下往上）
+  // 八卦编号对应的阴阳爱（从下往上）
   // 1:乾☰ 2:兌☱ 3:离☲ 4:震☳ 5:巽☴ 6:坎☵ 7:艮☶ 8:坤☷
-  const BAGUA_LINES: Record<number, ("yang" | "yin")[]> = {
-    1: ["yang", "yang", "yang"], // 乾 ☰
-    2: ["yin", "yang", "yang"], // 兌 ☱
-    3: ["yang", "yin", "yang"], // 离 ☲
-    4: ["yin", "yin", "yang"], // 震 ☳
-    5: ["yang", "yang", "yin"], // 巽 ☴
-    6: ["yin", "yang", "yin"], // 坎 ☵
-    7: ["yang", "yin", "yin"], // 艮 ☶
-    8: ["yin", "yin", "yin"], // 坤 ☷
+  const BAGUA_LINES: Record<number, ('yang' | 'yin')[]> = {
+    1: ['yang', 'yang', 'yang'], // 乾 ☰
+    2: ['yin', 'yang', 'yang'],  // 兌 ☱
+    3: ['yang', 'yin', 'yang'],  // 离 ☲
+    4: ['yin', 'yin', 'yang'],   // 震 ☳
+    5: ['yang', 'yang', 'yin'],  // 巽 ☴
+    6: ['yin', 'yang', 'yin'],   // 坎 ☵
+    7: ['yang', 'yin', 'yin'],   // 艮 ☶
+    8: ['yin', 'yin', 'yin'],    // 坤 ☷
   };
 
-  const guaList = [
-    { name: meihua.bengua.name, label: "本卦", id: meihua.bengua.id },
-    { name: meihua.hugua.name, label: "互卦", id: meihua.hugua.id },
-    { name: meihua.biangua.name, label: "变卦", id: meihua.biangua.id },
-    { name: meihua.ti.name, label: "体", id: meihua.ti.id },
-    { name: meihua.yong.name, label: "用", id: meihua.yong.id },
-  ];
+  // 根据上下卦编号生成完整的六爱卦象
+  const renderHexagram = (gua: { upper: number; lower: number; name: string; wuxing: string }, showTiYong: boolean = false) => {
+    const upperLines = BAGUA_LINES[gua.upper] || ['yang', 'yang', 'yang'];
+    const lowerLines = BAGUA_LINES[gua.lower] || ['yang', 'yang', 'yang'];
+    // 从下往上排列：下卦三爱 + 上卦三爱
+    const allLines = [...lowerLines, ...upperLines];
+
+    return (
+      <div className="flex items-center gap-1">
+        {/* 体用标记（只在本卦显示） */}
+        {showTiYong && (
+          <div className="flex flex-col gap-0.5 text-[8px] mr-1">
+            {/* 上卦三爱：体 */}
+            <div className="h-[2px] flex items-center">
+              <span className="text-cyan-400">体</span>
+            </div>
+            <div className="h-[2px]" />
+            <div className="h-[2px]" />
+            {/* 下卦三爱：用 */}
+            <div className="h-[2px] flex items-center">
+              <span className="text-pink-400">用</span>
+            </div>
+            <div className="h-[2px]" />
+            <div className="h-[2px]" />
+          </div>
+        )}
+        
+        {/* 卦象线 */}
+        <div className="flex flex-col gap-0.5">
+          {allLines.map((lineType, i) => (
+            <div key={i} className="flex justify-center">
+              {lineType === 'yang' ? (
+                <div className="w-10 h-0.5 bg-white/70" />
+              ) : (
+                <div className="flex gap-1">
+                  <div className="w-4.5 h-0.5 bg-white/70" />
+                  <div className="w-4.5 h-0.5 bg-white/70" />
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
 
   return (
-    <div className="p-3">
-      {/* Title */}
-      <div className="flex items-center justify-center gap-2 mb-3">
-        <span className="text-pink-400 text-sm">🌸</span>
-        <span className="text-white font-medium text-sm">梅花易数</span>
+    <div className="p-3 space-y-3">
+      <div className="text-center">
+        <span className="text-white font-medium">🌸 梅花易数</span>
       </div>
 
-      {/* 五个卦象横向滚动 */}
-      <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
-        {guaList.map((gua, idx) => {
-          const lines = BAGUA_LINES[gua.id] || ["yin", "yin", "yin"];
-          return (
-            <div
-              key={idx}
-              className="flex-shrink-0 flex flex-col items-center gap-1.5"
-            >
-              {/* 卦象符号（从上往下显示，所以需要reverse） */}
-              <div className="flex flex-col gap-0.5">
-                {[...lines].reverse().map((type, i) => (
-                  <div key={i} className="flex justify-center">
-                    <YaoLine type={type} />
-                  </div>
-                ))}
-              </div>
-              {/* 卦名 */}
-              <div className="text-center">
-                <div className="text-[10px] text-white/40">{gua.label}</div>
-                <div className="text-xs text-white font-medium">{gua.name}</div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      {/* 五个卦象布局 */}
+      <div className="grid grid-cols-5 gap-2 text-[9px]">
+        {/* 本卦 */}
+        <div className="flex flex-col items-center gap-1">
+          <span className="text-red-400 font-medium">【本卦】</span>
+          <span className="text-white/80">{meihua.bengua.name}</span>
+          <span className="text-red-400">({meihua.bengua.lowerGuaName})</span>
+          {renderHexagram(meihua.bengua, true)}
+        </div>
 
-      {/* 体用关系 */}
-      <div className="mt-3 p-2 bg-white/5 rounded text-[11px] text-white/80">
-        <span className="text-white/60">体用关系：</span>
-        {meihua.relationship}
+        {/* 互卦 */}
+        <div className="flex flex-col items-center gap-1">
+          <span className="text-cyan-400 font-medium">【互卦】</span>
+          <span className="text-white/80">{meihua.hugua.name}</span>
+          <span className="text-white/60">({meihua.hugua.lowerGuaName})</span>
+          {renderHexagram(meihua.hugua)}
+        </div>
+
+        {/* 变卦 */}
+        <div className="flex flex-col items-center gap-1">
+          <span className="text-cyan-400 font-medium">【变卦】</span>
+          <span className="text-white/80">{meihua.biangua.name}</span>
+          <span className="text-white/60">({meihua.biangua.lowerGuaName})</span>
+          {renderHexagram(meihua.biangua)}
+        </div>
+
+        {/* 错卦 */}
+        <div className="flex flex-col items-center gap-1">
+          <span className="text-cyan-400 font-medium">【错卦】</span>
+          <span className="text-white/80">{meihua.cuogua.name}</span>
+          <span className="text-white/60">({meihua.cuogua.lowerGuaName})</span>
+          {renderHexagram(meihua.cuogua)}
+        </div>
+
+        {/* 综卦 */}
+        <div className="flex flex-col items-center gap-1">
+          <span className="text-cyan-400 font-medium">【综卦】</span>
+          <span className="text-white/80">{meihua.zonggua.name}</span>
+          <span className="text-white/60">({meihua.zonggua.lowerGuaName})</span>
+          {renderHexagram(meihua.zonggua)}
+        </div>
       </div>
     </div>
   );
 }
 
-function TarotModule({ cards }: { cards: DivinationData["tarot"]["cards"] }) {
-  const cardEmojis: Record<string, string> = {
-    愚者: "🃏",
-    魔术师: "🎩",
-    女祭司: "🌙",
+function TarotModule({ cards }: { cards: TarotCard[] }) {
+  const tarotSymbols: Record<string, string> = {
+    愚者: "🤹",
+    魔术师: "🎭",
+    女祭司: "📖",
     女皇: "👑",
-    皇帝: "🏛️",
-    教皇: "⛪",
-    恋人: "💑",
-    战车: "🏇",
-    力量: "🦁",
-    隐者: "🕯️",
+    皇帝: "⚔️",
+    教皇: "🙏",
+    恋人: "💕",
+    战车: "🛟",
+    力量: "💪",
+    隐者: "🏜️",
     命运之轮: "🎡",
     正义: "⚖️",
     倒吊人: "🙃",
     死神: "💀",
-    节制: "🍷",
+    节制: "⚗️",
     恶魔: "😈",
-    塔: "🗼",
+    塔: "🏚",
     星星: "⭐",
     月亮: "🌙",
     太阳: "☀️",
@@ -508,34 +554,30 @@ function TarotModule({ cards }: { cards: DivinationData["tarot"]["cards"] }) {
     世界: "🌍",
   };
 
-  const positions = ["过去", "现状", "未来"];
-
   return (
-    <div className="space-y-2">
-      {/* Title */}
-      <div className="flex items-center justify-center gap-2 mb-2">
-        <span className="text-purple-400 text-sm">🔮</span>
-        <span className="text-white font-medium text-sm">塔罗牌</span>
+    <div className="space-y-3">
+      <div className="text-center px-3 pt-3">
+        <span className="text-white font-medium">🔮 塔罗牌</span>
       </div>
 
-      {/* Cards */}
-      <div className="grid grid-cols-3 gap-2">
-        {cards.map((card, idx) => (
+      <div className="grid grid-cols-3 gap-2 px-3">
+        {cards.map((card, i) => (
           <div
-            key={idx}
-            className="bg-[#111111] border border-white/5 rounded-lg p-2 flex flex-col items-center gap-1.5"
+            key={i}
+            className="bg-gradient-to-br from-amber-900/20 to-amber-950/40 border border-amber-700/30 rounded-lg p-3 text-center"
           >
-            <div className="text-2xl">{cardEmojis[card.name] || "🎴"}</div>
-            <div className="text-center">
-              <div className="text-[10px] text-white/40">{positions[idx]}</div>
-              <div className="text-xs text-white font-medium">{card.name}</div>
-              <div
-                className={`text-[10px] mt-0.5 ${
-                  card.reversed ? "text-red-400" : "text-green-400"
-                }`}
-              >
-                {card.reversed ? "逆位" : "正位"}
-              </div>
+            <div className="text-4xl mb-2">
+              {tarotSymbols[card.name_cn] || "🏏"}
+            </div>
+            <div className="text-[10px] text-white/60 mb-1">
+              {card.name_en}
+            </div>
+            <div
+              className={`text-xs font-medium ${
+                card.orientation === "正位" ? "text-green-400" : "text-red-400"
+              }`}
+            >
+              {card.orientation}
             </div>
           </div>
         ))}

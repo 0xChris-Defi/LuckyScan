@@ -298,4 +298,21 @@
 ### Phase 3: 测试响应式布局并保存检查点
 - [x] 测试移动端显示效果
 - [x] 测试桌面端显示效果
+- [x] 保存checkpoint (version: 22140c47)
+
+## 修复 ReportContent 组件的梅花易数和塔罗牌显示
+
+### Phase 1: 对比 ReportDialogV2 和 ReportContent 的实现差异
+- [x] 对比 MeihuaModule 组件的实现（ReportDialogV2 vs ReportContent）
+- [x] 对比 TarotModule 组件的实现（ReportDialogV2 vs ReportContent）
+- [x] 找出差异点和需要修复的地方
+
+### Phase 2: 修复梅花易数和塔罗牌组件
+- [x] 修复 MeihuaModule：显示5个卦象（本卦、互卦、变卦、错卦、综卦），每个卦象都有标题、卦名、下卦名、卦象图、体用标注
+- [x] 修复 TarotModule：使用真实的塔罗牌 emoji（从 ReportDialogV2 复制 tarotSymbols）
+- [x] 确保样式和布局与弹窗完全一致
+
+### Phase 3: 测试并保存检查点
+- [x] 测试梅花易数显示效果（显示5个卦象，带体用标注）
+- [x] 测试塔罗牌显示效果（使用真实 emoji：💀 Death、🏚 The Tower、☀️ The Sun）
 - [ ] 保存checkpoint
