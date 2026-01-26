@@ -1224,20 +1224,27 @@ export const adminRouter = router({
       try {
         const fullWebhookUrl = `${input.url}/api/telegram/webhook`;
         
-        // 测试连接（调用Telegram API的setWebhook，但不实际设置）
-        const { bot } = await import('./telegram/bot');
-        const webhookInfo = await bot.telegram.getWebhookInfo();
-        
         // 简单的连接测试：检查URL格式是否正确
         if (!input.url.startsWith('https://')) {
           throw new Error('Webhook URL must use HTTPS');
         }
+        
+        // 记录开始时间
+        const startTime = Date.now();
+        
+        // 测试连接（调用Telegram API的getWebhookInfo）
+        const { bot } = await import('./telegram/bot');
+        const webhookInfo = await bot.telegram.getWebhookInfo();
+        
+        // 计算响应时间
+        const responseTime = Date.now() - startTime;
         
         return {
           success: true,
           message: '连接测试成功',
           currentUrl: webhookInfo.url,
           testUrl: fullWebhookUrl,
+          responseTime,
         };
       } catch (error: any) {
         throw new TRPCError({

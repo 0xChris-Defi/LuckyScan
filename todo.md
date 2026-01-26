@@ -885,3 +885,90 @@
 - [x] 测试Webhook监控页面状态显示（正确显示"正常运行"和"运行中"）
 - [x] 测试侧边栏指示灯（显示绿色，tooltip显示"Webhook在线"）
 - [ ] 保存checkpoint
+
+## 修复Webhook监控页面"测试连接"功能返回undefined的问题
+
+### Phase 1: 诊断测试连接功能返回undefined的问题
+- [x] 检查testWebhook API的实现
+- [x] 检查API返回值的结构
+- [x] 确定问题原因（后端没有返回responseTime字段）
+
+### Phase 2: 修复testWebhook API的返回值问题
+- [x] 修改testWebhook API返回正确的responseTime字段
+- [x] 确保前端能正确读取响应时间
+
+### Phase 3: 测试修复效果并保存checkpoint
+- [ ] 测试"测试连接"功能
+- [ ] 验证响应时间正确显示
+- [ ] 保存checkpoint
+
+## 修复Webhook配置面板默认选择"使用环境变量"的问题
+
+### Phase 1: 分析WebhookMonitor组件的配置模式初始化逻辑
+- [x] 检查configMode的初始化逻辑
+- [x] 检查config数据的结构
+- [x] 确定问题原因（前端使用了不存在的isManualConfig字段）
+
+### Phase 2: 修复配置模式的默认值逻辑
+- [x] 修改configMode的初始化逻辑，使用config.configMode而不是isManualConfig
+- [x] 确保手动配置的URL能正确显示
+
+### Phase 3: 测试修复效果并保存checkpoint
+- [x] 测试展开配置面板时的默认选项（使用环境变量时正确）
+- [x] 验证手动配置URL时能正确保存和显示（但单选按钮选中状态不正确，需要继续修复）
+- [ ] 保存checkpoint
+
+## 诊断并修复Telegram Bot不回复消息的问题
+
+用户报告：Telegram Bot能接收到消息（显示双勾），但完全没有回复。
+
+### Phase 1: 检查Webhook是否正常接收到消息
+- [x] 检查数据库中是否有消息记录（有旧记录，但没有最近的消息）
+- [x] 检查Webhook endpoint是否被正确调用（Telegram正在调用luckyscan.ai）
+- [x] 检查Webhook请求的payload内容（未检查，因为消息没有到达当前服务器）
+
+### Phase 2: 检查Bot消息处理逻辑和命令处理器
+- [x] 检查bot.ts中的消息处理器是否正确注册（正常）
+- [x] 检查命令处理器（/start, /help等）是否正常工作（正常）
+- [x] 检查是否有错误处理逻辑捕获了异常但没有记录（没有）
+
+### Phase 3: 检查服务器日志中的错误信息
+- [x] 查看服务器启动日志（正常）
+- [x] 查看Webhook处理日志（有旧记录，但没有最近的）
+- [x] 查看Bot消息处理日志（未检查，因为消息没有到达）
+
+### Phase 4: 修复Bot不回复消息的问题
+- [ ] 根据诊断结果修复问题
+- [ ] 确保Bot能正确回复消息
+
+### Phase 5: 测试修复效果并保存checkpoint
+- [ ] 在Telegram中测试Bot是否能正常回复
+- [ ] 测试所有命令（/start, /help等）
+- [ ] 保存checkpoint
+
+
+### 诊断结论
+
+**根本原因**：Webhook URL配置问题
+
+1. **Telegram配置的Webhook URL**：`https://luckyscan.ai/api/telegram/webhook`
+2. **实际情况**：
+   - `luckyscan.ai`通过Cloudflare代理
+   - 但指向的**不是当前的开发服务器**
+   - 访问该URL返回HTML页面，而不是Webhook endpoint
+3. **结果**：Telegram发送的消息没有到达当前服务器，所以Bot无法回复
+
+**解决方案**：
+1. 在Manus管理后台发布项目，获得稳定的生产域名（例如：`xxx.manus.space`）
+2. 在DNS管理后台（Cloudflare）配置CNAME记录：
+   ```
+   类型：CNAME
+   名称：@ 或 luckyscan.ai
+   目标：xxx.manus.space
+   代理状态：已代理（橙色云朵）
+   ```
+3. 在Manus管理界面 → Settings → Domains 添加自定义域名`luckyscan.ai`
+4. 等待DNS生效（5-10分钟）
+
+**临时方案**（用于测试）：
+将Webhook URL改为开发服务器的URL：`https://3000-ijs7rqgwwy5216ynmp6fg-ac80949d.sg1.manus.computer/api/telegram/webhook`

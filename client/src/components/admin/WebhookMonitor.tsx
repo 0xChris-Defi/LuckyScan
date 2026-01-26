@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { RefreshCw, CheckCircle2, XCircle, AlertTriangle, Settings, TestTube, Lock, Unlock, PlayCircle, Activity, Clock } from "lucide-react";
 import { toast } from "sonner";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 /**
  * Webhook监控组件
@@ -173,12 +173,15 @@ export default function WebhookMonitor() {
   };
   
   // 初始化配置模式
-  useState(() => {
+  useEffect(() => {
+    console.log('[WebhookMonitor] config changed:', config);
     if (config) {
-      setConfigMode(config.isManualConfig ? 'manual' : 'env');
+      console.log('[WebhookMonitor] Setting configMode to:', config.configMode || 'env');
+      console.log('[WebhookMonitor] Setting manualUrl to:', config.configuredUrl || '');
+      setConfigMode(config.configMode || 'env');
       setManualUrl(config.configuredUrl || '');
     }
-  });
+  }, [config]);
   
   const formatDate = (date: Date | null | undefined) => {
     if (!date) return '从未';
