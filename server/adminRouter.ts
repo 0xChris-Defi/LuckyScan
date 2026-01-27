@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { eq, sql, desc } from "drizzle-orm";
+import { eq, sql, desc, and } from "drizzle-orm";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { getDb } from "./db";
 import { systemConfig, adminLogs, webhookStatus, webhookLogs, botRestartHistory, InsertSystemConfig, InsertAdminLog } from "../drizzle/schema";
@@ -287,11 +287,11 @@ export const adminRouter = router({
         conditions.push(eq(adminLogs.targetConfig, input.targetConfig));
       }
 
-      // 查询日志
+      // 查询日志 (使用安全的and()函数)
       const logs = await db
         .select()
         .from(adminLogs)
-        .where(conditions.length > 0 ? sql`${conditions.join(' AND ')}` : undefined)
+        .where(conditions.length > 0 ? and(...conditions) : undefined)
         .orderBy(desc(adminLogs.createdAt))
         .limit(input.limit)
         .offset(input.offset);
@@ -300,7 +300,7 @@ export const adminRouter = router({
       const [{ count }] = await db
         .select({ count: sql<number>`count(*)` })
         .from(adminLogs)
-        .where(conditions.length > 0 ? sql`${conditions.join(' AND ')}` : undefined);
+        .where(conditions.length > 0 ? and(...conditions) : undefined);
 
       return {
         logs,

@@ -42,10 +42,10 @@ export const uploadRouter = router({
         throw new Error("文件大小不能超过5MB");
       }
 
-      // 验证MIME类型
-      const allowedTypes = ["image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml"];
+      // 验证MIME类型 (移除SVG以防止XSS攻击)
+      const allowedTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
       if (!allowedTypes.includes(mimeType)) {
-        throw new Error("不支持的图片格式");
+        throw new Error("不支持的图片格式。支持: JPEG, PNG, GIF, WebP");
       }
 
       // 生成文件扩展名

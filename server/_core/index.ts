@@ -5,6 +5,8 @@ import { createServer } from "http";
 import net from "net";
 import session from "express-session";
 import passport from "passport";
+import rateLimit from "express-rate-limit";
+import helmet from "helmet";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { appRouter } from "../routers";
@@ -80,9 +82,26 @@ async function startServer() {
   
   const app = express();
   const server = createServer(app);
-  // Configure body parser with larger size limit for file uploads
-  app.use(express.json({ limit: "50mb" }));
-  app.use(express.urlencoded({ limit: "50mb", extended: true }));
+  
+  // Security headers with helmet
+  app.use(helmet({
+    contentSecurityPolicy: false, // Disable CSP to avoid breaking Vite dev server
+    crossOriginEmbedderPolicy: false, // Allow embedding for OAuth
+  }));
+  
+  // Global API rate limiting for security
+  const apiLimiter = rateLimit({
+    windowMs: 1 * 60 * 1000, // 1 minute
+    max: 100, // 100 requests per minute per IP
+    message: 'Too many requests from this IP, please try again later.',
+    standardHeaders: true,
+    legacyHeaders: false,
+  });
+  app.use('/api/', apiLimiter);
+  
+  // Configure body parser with reasonable size limits
+  app.use(express.json({ limit: "10mb" })); // Reduced from 50mb for security
+  app.use(express.urlencoded({ limit: "10mb", extended: true }));
   
   // Session configuration for Passport.js OAuth
   app.use(
@@ -93,6 +112,7 @@ async function startServer() {
       cookie: {
         secure: process.env.NODE_ENV === "production",
         httpOnly: true,
+        sameSite: 'strict', // CSRF protection
         maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
       },
     })
