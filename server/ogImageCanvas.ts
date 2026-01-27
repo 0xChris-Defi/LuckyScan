@@ -7,7 +7,9 @@ import { getDivinationCache } from "./db";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-// 注册中文字体
+// 注册字体
+GlobalFonts.registerFromPath("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf", "Liberation Sans");
+GlobalFonts.registerFromPath("/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf", "Liberation Sans Bold");
 GlobalFonts.registerFromPath(join(__dirname, "../fonts/DroidSansFallbackFull.ttf"), "Droid Sans Fallback");
 
 export async function generateOGImage(ca: string): Promise<Buffer> {
@@ -63,7 +65,7 @@ export async function generateOGImage(ca: string): Promise<Buffer> {
   const totalColor = getColor(totalScore);
 
   // ========== 顶部标题 ==========
-  ctx.font = "24px 'Droid Sans Fallback'";
+  ctx.font = "24px 'Liberation Sans', 'Droid Sans Fallback'";
   ctx.fillStyle = "#ffffff";
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
@@ -96,14 +98,14 @@ export async function generateOGImage(ca: string): Promise<Buffer> {
   ctx.stroke();
 
   // 圆环内部 - 分数
-  ctx.font = "bold 120px sans-serif";
+  ctx.font = "bold 120px 'Liberation Sans', 'Droid Sans Fallback'";
   ctx.fillStyle = totalColor;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(totalScore.toString(), circleX, circleY - 20);
 
   // 圆环内部 - 评级
-  ctx.font = "48px 'Droid Sans Fallback'";
+  ctx.font = "48px 'Liberation Sans', 'Droid Sans Fallback'";
   ctx.fillStyle = totalColor;
   ctx.fillText(totalRating, circleX, circleY + 60);
 
@@ -125,29 +127,29 @@ export async function generateOGImage(ca: string): Promise<Buffer> {
     const color = getColor(item.score);
 
     // 标题
-    ctx.font = "16px 'Droid Sans Fallback'";
+    ctx.font = "16px 'Liberation Sans', 'Droid Sans Fallback'";
     ctx.fillStyle = "rgba(255, 255, 255, 0.5)";
     ctx.textAlign = "center";
     ctx.fillText(item.label, cardX, cardY);
 
     // 分数
-    ctx.font = "bold 48px sans-serif";
+    ctx.font = "bold 48px 'Liberation Sans', 'Droid Sans Fallback'";
     ctx.fillStyle = "#ffffff";
     ctx.fillText(item.score.toString(), cardX, cardY + 40);
 
     // 评级
-    ctx.font = "16px 'Droid Sans Fallback'";
+    ctx.font = "16px 'Liberation Sans', 'Droid Sans Fallback'";
     ctx.fillStyle = color;
     ctx.fillText(`(${rating})`, cardX, cardY + 70);
   });
 
   // ========== 底部品牌区 ==========
-  ctx.font = "bold 36px 'Droid Sans Fallback'";
+  ctx.font = "bold 36px 'Liberation Sans', 'Droid Sans Fallback'";
   ctx.fillStyle = "#06b6d4";
   ctx.textAlign = "center";
   ctx.fillText("LuckyScan", width / 2, 560);
 
-  ctx.font = "14px 'Droid Sans Fallback'";
+  ctx.font = "14px 'Liberation Sans', 'Droid Sans Fallback'";
   ctx.fillStyle = "rgba(255, 255, 255, 0.4)";
   ctx.fillText("分数仅供参考，不构成投资建议", width / 2, 595);
 

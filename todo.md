@@ -1,23 +1,20 @@
 # Luckyscan 项目任务清单
 
-## 当前任务：重新设计并实现简化版 OG Image
+## 当前任务：修复 OG Image 字体显示问题
 
-### Phase 1: 设计简化版 OG Image UI 方案
-- [x] 参考 Report 页面底部 UI
-- [x] 设计布局：顶部标题 + 中央大圆环 + 底部分数卡片 + 品牌区
-- [x] 确定配色方案（根据评级颜色）
+### Phase 1: 分析字体问题并设计解决方案
+- [x] 发现问题：英文字母和括号不显示
+- [x] 分析原因：'Droid Sans Fallback' 对英文支持不足
+- [x] 设计方案：使用字体回退机制（sans-serif + 'Droid Sans Fallback'）
 
-### Phase 2: 重写 ogImageCanvas.ts 实现新设计
-- [x] 清理旧代码，保留基础结构
-- [x] 实现顶部“综合评分”标题
-- [x] 实现中央大圆环（280px 直径）
-- [x] 实现底部 4 个分数卡片（六爱、塔罗、梅花、骰子）
-- [x] 实现底部品牌区（LuckyScan + Slogan）
+### Phase 2: 修改 ogImageCanvas.ts 使用字体回退
+- [x] 注册 Liberation Sans 字体
+- [x] 修改所有字体声明，使用 "'Liberation Sans', 'Droid Sans Fallback'" 格式
+- [x] 确保英文、中文、括号都能正常显示
 
-### Phase 3: 测试生成效果
+### Phase 3: 测试修复效果
 - [x] 生成测试图片
-- [x] 与参考 UI 对比
-- [x] 调整细节（分数四舍五入为整数）
+- [x] 验证英文字母、括号、中文都正常显示
 
 ### Phase 4: 保存 checkpoint 并交付
 - [ ] 保存 checkpoint
@@ -27,12 +24,13 @@
 
 ## 历史任务记录
 
-### ✅ 已完成：OG Image 功能初版
-- 实现了动态生成 OG Image 的功能
-- 使用 @napi-rs/canvas 绘制 1200×630 PNG 图片
-- API 端点 `/api/og/:ca` 已集成到 Report 页面
+### ✅ 已完成：简化版 OG Image 功能
+- 重新实现了 OG Image 生成器
+- 采用简洁设计：展示综合评分和四项分数
+- 参考 Report 页面底部 UI
+- 文件大小约 36KB
 
-### ❌ 已放弃：复刻复杂设计稿
-- 尝试复刻包含六爻卦象、梅花易数、塔罗牌、占星骰子的复杂设计
-- 遇到塔罗牌 emoji 显示问题（@napi-rs/canvas 限制）
-- 用户建议简化设计，只展示分数
+### ❌ 发现问题：字体显示不完整
+- 英文字母（如 "LuckyScan"）不显示
+- 括号（如 "(吉)"）不显示
+- 只有中文字符正常显示
