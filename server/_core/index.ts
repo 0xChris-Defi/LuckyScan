@@ -150,20 +150,77 @@ async function startServer() {
     }
   });
   
-  // OG Image API (using node-canvas)
+  // OG Image API (using node-canvas with cache)
   app.get("/api/og/:ca", async (req, res) => {
     try {
-      const { generateOGImage } = await import("../ogImageCanvas.js");
       const { ca } = req.params;
       
       if (!ca) {
         return res.status(400).json({ error: "缺少 CA 参数" });
       }
       
+      // 导入数据库模块
+      const { getDb } = await import("../db");
+      const { ogImageCache } = await import("../../drizzle/schema");
+      const { eq, lt } = await import("drizzle-orm");
+      const db = await getDb();
+      
+      // 1. 检查缓存
+      const cached = await db
+        .select()
+        .from(ogImageCache)
+        .where(eq(ogImageCache.contractAddress, ca))
+        .limit(1);
+      
+      // 如果缓存存在且未过期，直接返回
+      if (cached.length > 0) {
+        const cache = cached[0];
+        const now = new Date();
+        
+        if (cache.expiresAt > now) {
+          console.log(`[OG Image] Cache hit for ${ca}`);
+          const imageBuffer = Buffer.from(cache.imageBuffer, "base64");
+          
+          res.setHeader("Content-Type", "image/png");
+          res.setHeader("Cache-Control", "public, max-age=86400"); // 24小时
+          res.setHeader("X-Cache", "HIT");
+          return res.send(imageBuffer);
+        } else {
+          // 缓存已过期，删除旧缓存
+          console.log(`[OG Image] Cache expired for ${ca}, deleting...`);
+          await db.delete(ogImageCache).where(eq(ogImageCache.contractAddress, ca));
+        }
+      }
+      
+      // 2. 生成新图片
+      console.log(`[OG Image] Cache miss for ${ca}, generating...`);
+      const { generateOGImage } = await import("../ogImageCanvas.js");
       const imageBuffer = await generateOGImage(ca);
       
+      // 3. 存储到缓存
+      const imageBase64 = imageBuffer.toString("base64");
+      const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24小时后过期
+      
+      await db.insert(ogImageCache).values({
+        contractAddress: ca,
+        imageBuffer: imageBase64,
+        imageSize: imageBuffer.length,
+        expiresAt,
+      }).onDuplicateKeyUpdate({
+        set: {
+          imageBuffer: imageBase64,
+          imageSize: imageBuffer.length,
+          expiresAt,
+          createdAt: new Date(),
+        },
+      });
+      
+      console.log(`[OG Image] Cached for ${ca}, size: ${imageBuffer.length} bytes`);
+      
+      // 4. 返回图片
       res.setHeader("Content-Type", "image/png");
-      res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+      res.setHeader("Cache-Control", "public, max-age=86400"); // 24小时
+      res.setHeader("X-Cache", "MISS");
       res.send(imageBuffer);
     } catch (error) {
       console.error("[OG Image] Generation failed:", error);

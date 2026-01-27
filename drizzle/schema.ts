@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, unique, index, boolean } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, unique, index, boolean, longtext } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -542,3 +542,27 @@ export const botRestartHistory = mysqlTable("bot_restart_history", {
 
 export type BotRestartHistory = typeof botRestartHistory.$inferSelect;
 export type InsertBotRestartHistory = typeof botRestartHistory.$inferInsert;
+
+/**
+ * OG Image 缓存表
+ * 缓存已生成的 OG Image，避免频繁重复生成
+ */
+export const ogImageCache = mysqlTable("og_image_cache", {
+  id: int("id").autoincrement().primaryKey(),
+  /** 代币合约地址（缓存key） */
+  contractAddress: varchar("contractAddress", { length: 255 }).notNull().unique(),
+  /** 生成的图片 Buffer（存储为 Base64 字符串） */
+  imageBuffer: longtext("imageBuffer").notNull(),
+  /** 图片大小（字节） */
+  imageSize: int("imageSize").notNull(),
+  /** 创建时间 */
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  /** 过期时间（默认24小时后过期） */
+  expiresAt: timestamp("expiresAt").notNull(),
+}, (table) => ({
+  // 索引：根据过期时间查询（用于清理过期缓存）
+  expiresAtIdx: index("expiresAtIdx").on(table.expiresAt),
+}));
+
+export type OgImageCache = typeof ogImageCache.$inferSelect;
+export type InsertOgImageCache = typeof ogImageCache.$inferInsert;
