@@ -34,17 +34,16 @@ export async function generateOGImage(ca: string): Promise<Buffer> {
   ctx.fillStyle = "#0a0a0a";
   ctx.fillRect(0, 0, width, height);
 
-  // ========== 计算分数和评级 ==========
-  const liuyaoScore = Math.round(reportData.liuyao?.score || 0);
-  const meihuaScore = Math.round(reportData.meihua?.score || 0);
-  const tarotScore = Math.round(reportData.tarot?.score || 0);
-  const diceScore = Math.round(reportData.dice?.score || 0);
+  // ========== 从数据库获取已计算好的分数 ==========
+  // 注意：使用数据库中已经计算好的分数，而不是从 reportData 中重新计算
+  const liuyaoScore = Math.round(data.liuyaoScore || 0);
+  const meihuaScore = Math.round(data.meihuaScore || 0);
+  const tarotScore = Math.round(data.tarotScore || 0);
+  const diceScore = Math.round(data.diceScore || 0);
+  const totalScore = Math.round(data.finalScore || 0);
+  const totalRating = data.rating || "中平";
 
-  const totalScore = Math.round(
-    liuyaoScore * 0.35 + meihuaScore * 0.25 + tarotScore * 0.2 + diceScore * 0.2
-  );
-
-  // 评级函数
+  // 评级函数（用于各项分数）
   const getRating = (score: number): string => {
     if (score >= 80) return "大吉";
     if (score >= 60) return "吉";
@@ -61,7 +60,6 @@ export async function generateOGImage(ca: string): Promise<Buffer> {
     return "#ef4444"; // 红色
   };
 
-  const totalRating = getRating(totalScore);
   const totalColor = getColor(totalScore);
 
   // ========== 顶部标题 ==========
