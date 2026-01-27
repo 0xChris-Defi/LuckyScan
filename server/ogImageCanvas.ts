@@ -179,10 +179,10 @@ export async function generateOGImage(ca: string): Promise<Buffer> {
   const cardStartX = (width - totalCardsWidth) / 2;
 
   const scores = [
-    { label: "六爻评分", score: liuyaoScore, icon: "🔮" }, // 水晶球 Emoji
-    { label: "塔罗评分", score: tarotScore, icon: "💎" },  // 宝石 Emoji
-    { label: "梅花评分", score: meihuaScore, icon: "🌸" }, // 樱花 Emoji
-    { label: "骰子评分", score: diceScore, icon: "🎲" },   // 骰子 Emoji
+    { label: "六爻评分", score: liuyaoScore },
+    { label: "塔罗评分", score: tarotScore },
+    { label: "梅花评分", score: meihuaScore },
+    { label: "骰子评分", score: diceScore },
   ];
 
   scores.forEach((item, index) => {
@@ -199,22 +199,19 @@ export async function generateOGImage(ca: string): Promise<Buffer> {
     ctx.fill();
     ctx.stroke();
 
-    // Emoji 图标（使用 NotoColorEmoji 字体，调整大小和位置）
-    ctx.font = "32px 'NotoColorEmoji', 'DroidSansFallback'"; // 稍微减小到 32px
-    ctx.fillStyle = color;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle"; // 改为 middle 实现垂直居中
-    ctx.fillText(item.icon, cardX + cardWidth / 2, cardY + 45); // 调整 Y 位置
-
     // 标题（支持中文）
     ctx.font = "14px 'DroidSansFallback', 'Liberation Sans'";
     ctx.fillStyle = "rgba(255, 255, 255, 0.5)";
-    ctx.fillText(item.label, cardX + cardWidth / 2, cardY + 70);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText(item.label, cardX + cardWidth / 2, cardY + 30);
 
     // 分数
-    ctx.font = "bold 32px 'Liberation Sans'";
+    ctx.font = "bold 36px 'Liberation Sans'";
     ctx.fillStyle = "#ffffff";
-    ctx.fillText(item.score.toString(), cardX + cardWidth / 2, cardY + 90);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText(item.score.toString(), cardX + cardWidth / 2, cardY + 55);
 
     // 评级（支持中文和括号）
     ctx.font = "14px 'DroidSansFallback', 'Liberation Sans'";
