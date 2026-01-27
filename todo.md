@@ -85,3 +85,9 @@
 - [x] 删除 screenshot.ts 文件
 - [x] 修改 bot.ts 移除截图功能（直接发送网页链接）
 - [x] 测试构建并重试发布（成功）
+
+### ✅ 已完成：修复生产环境 OG Image 字体乱码
+- [x] 检查当前字体加载方式（系统路径导致生产环境缺失）
+- [x] 将字体文件复制到项目目录（Liberation Sans, Noto Color Emoji）
+- [x] 修改 ogImageCanvas.ts 使用项目内字体文件
+- [x] 测试并保存 checkpoint（成功）

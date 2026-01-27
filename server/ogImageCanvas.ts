@@ -7,11 +7,11 @@ import { getDivinationCache } from "./db";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-// 注册字体
-GlobalFonts.registerFromPath("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf", "Liberation Sans");
-GlobalFonts.registerFromPath("/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf", "Liberation Sans Bold");
+// 注册字体（使用项目内路径，确保生产环境可用）
+GlobalFonts.registerFromPath(join(__dirname, "../fonts/LiberationSans-Regular.ttf"), "Liberation Sans");
+GlobalFonts.registerFromPath(join(__dirname, "../fonts/LiberationSans-Bold.ttf"), "Liberation Sans Bold");
 GlobalFonts.registerFromPath(join(__dirname, "../fonts/DroidSansFallbackFull.ttf"), "DroidSansFallback");
-GlobalFonts.registerFromPath("/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf", "NotoColorEmoji");
+GlobalFonts.registerFromPath(join(__dirname, "../fonts/NotoColorEmoji.ttf"), "NotoColorEmoji");
 
 console.log("[OG Image] 已注册字体:", GlobalFonts.families.map(f => f.family));
 
