@@ -117,12 +117,7 @@ export async function generateOGImage(ca: string): Promise<Buffer> {
   ctx.fillStyle = "rgba(255, 255, 255, 0.4)";
   ctx.fillText("分数仅供参考，不构成投资建议", brandX, topY + 10);
 
-  // ========== 主内容区标题 ==========
-  ctx.font = "22px 'Liberation Sans', 'Droid Sans Fallback'";
-  ctx.fillStyle = "#ffffff";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "top";
-  ctx.fillText("综合评分", width / 2, 125);
+  // ========== 主内容  // 移除“综合评分”文字，让设计更简洁
 
   // ========== 中央圆环（缩小尺寸）==========
   const circleX = width / 2;
@@ -138,10 +133,16 @@ export async function generateOGImage(ca: string): Promise<Buffer> {
   ctx.lineCap = "round";
   ctx.stroke();
 
-  // 进度圆环（根据分数颜色）
+  // 进度圆环（根据分数颜色，添加发光效果）
   const progress = totalScore / 100;
   const startAngle = -Math.PI / 2; // 从顶部开始
   const endAngle = startAngle + Math.PI * 2 * progress;
+
+  // 添加发光效果（参考前端 glow-text 样式）
+  ctx.shadowColor = totalColor;
+  ctx.shadowBlur = 20; // 模糊半径
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 0;
 
   ctx.beginPath();
   ctx.arc(circleX, circleY, radius, startAngle, endAngle);
@@ -149,6 +150,10 @@ export async function generateOGImage(ca: string): Promise<Buffer> {
   ctx.lineWidth = lineWidth;
   ctx.lineCap = "round";
   ctx.stroke();
+
+  // 清除 shadow 设置，避免影响后续元素
+  ctx.shadowColor = "transparent";
+  ctx.shadowBlur = 0;
 
   // 圆环内部 - 分数（缩小字体）
   ctx.font = "bold 64px 'Liberation Sans'"; // 从 120px 减小到 64px
@@ -194,12 +199,12 @@ export async function generateOGImage(ca: string): Promise<Buffer> {
     ctx.fill();
     ctx.stroke();
 
-    // Emoji 图标（使用 NotoColorEmoji 字体）
-    ctx.font = "36px 'NotoColorEmoji', 'DroidSansFallback'"; // 支持 Emoji
+    // Emoji 图标（使用 NotoColorEmoji 字体，调整大小和位置）
+    ctx.font = "32px 'NotoColorEmoji', 'DroidSansFallback'"; // 稍微减小到 32px
     ctx.fillStyle = color;
     ctx.textAlign = "center";
-    ctx.textBaseline = "top";
-    ctx.fillText(item.icon, cardX + cardWidth / 2, cardY + 20);
+    ctx.textBaseline = "middle"; // 改为 middle 实现垂直居中
+    ctx.fillText(item.icon, cardX + cardWidth / 2, cardY + 45); // 调整 Y 位置
 
     // 标题（支持中文）
     ctx.font = "14px 'DroidSansFallback', 'Liberation Sans'";
