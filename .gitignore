@@ -114,3 +114,7 @@ temp/
 *.db
 *.sqlite
 *.sqlite3
+
+# Manus development files (contains sensitive data)
+.manus/
+db-query-*.json
