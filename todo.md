@@ -41,3 +41,8 @@
 - [x] 修复字段名错误：token.symbol → token_info.symbol
 - [x] 测试 Emoji 显示效果（成功）
 - [x] 保存 checkpoint
+
+### ✅ 已完成：修复 OG Image 底部卡片评级文字乱码
+- [x] 修复底部卡片评级文字的字体设置（添加中文字体支持）
+- [x] 测试所有文字（中文、括号、Emoji）正常显示
+- [x] 保存 checkpoint

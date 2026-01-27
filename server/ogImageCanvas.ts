@@ -201,8 +201,8 @@ export async function generateOGImage(ca: string): Promise<Buffer> {
     ctx.textBaseline = "top";
     ctx.fillText(item.icon, cardX + cardWidth / 2, cardY + 20);
 
-    // 标题
-    ctx.font = "14px 'Liberation Sans', 'Droid Sans Fallback'";
+    // 标题（支持中文）
+    ctx.font = "14px 'DroidSansFallback', 'Liberation Sans'";
     ctx.fillStyle = "rgba(255, 255, 255, 0.5)";
     ctx.fillText(item.label, cardX + cardWidth / 2, cardY + 70);
 
@@ -211,9 +211,11 @@ export async function generateOGImage(ca: string): Promise<Buffer> {
     ctx.fillStyle = "#ffffff";
     ctx.fillText(item.score.toString(), cardX + cardWidth / 2, cardY + 90);
 
-    // 评级（只使用 Droid Sans Fallback）
-    ctx.font = "14px 'DroidSansFallback'";
+    // 评级（支持中文和括号）
+    ctx.font = "14px 'DroidSansFallback', 'Liberation Sans'";
     ctx.fillStyle = color;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
     ctx.fillText(`(${rating})`, cardX + cardWidth / 2, cardY + 120);
   });
 
