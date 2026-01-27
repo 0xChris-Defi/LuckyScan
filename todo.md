@@ -21,7 +21,7 @@
 - [x] 生成测试图片
 - [x] 对比 Report 页面和 OG Image 的分数
 - [x] 确认所有分数完全一致
-- [ ] 保存 checkpoint
+- [x] 保存 checkpoint
 
 ---
 
@@ -30,3 +30,14 @@
 ### ✅ 已完成：修复 OG Image 字体显示问题
 - 使用 Liberation Sans + Droid Sans Fallback 字体回退
 - 所有文本内容（英文、中文、数字、括号）正常显示
+
+### ✅ 已完成：修复 OG Image 分数一致性问题
+- OG Image 现在直接从数据库读取已计算好的分数
+- 所有分数与 Report 页面完全一致
+
+### ✅ 已完成：修复 OG Image 代币符号 Emoji 显示问题
+- [x] 下载并安装 Noto Color Emoji 字体（系统已预装）
+- [x] 在 OG Image 生成器中注册 Emoji 字体
+- [x] 修复字段名错误：token.symbol → token_info.symbol
+- [x] 测试 Emoji 显示效果（成功）
+- [x] 保存 checkpoint

@@ -10,7 +10,10 @@ const __dirname = dirname(__filename);
 // 注册字体
 GlobalFonts.registerFromPath("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf", "Liberation Sans");
 GlobalFonts.registerFromPath("/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf", "Liberation Sans Bold");
-GlobalFonts.registerFromPath(join(__dirname, "../fonts/DroidSansFallbackFull.ttf"), "Droid Sans Fallback");
+GlobalFonts.registerFromPath(join(__dirname, "../fonts/DroidSansFallbackFull.ttf"), "DroidSansFallback");
+GlobalFonts.registerFromPath("/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf", "NotoColorEmoji");
+
+console.log("[OG Image] 已注册字体:", GlobalFonts.families.map(f => f.family));
 
 export async function generateOGImage(ca: string): Promise<Buffer> {
   // 从数据库获取数据
@@ -35,7 +38,6 @@ export async function generateOGImage(ca: string): Promise<Buffer> {
   ctx.fillRect(0, 0, width, height);
 
   // ========== 从数据库获取已计算好的分数 ==========
-  // 注意：使用数据库中已经计算好的分数，而不是从 reportData 中重新计算
   const liuyaoScore = Math.round(data.liuyaoScore || 0);
   const meihuaScore = Math.round(data.meihuaScore || 0);
   const tarotScore = Math.round(data.tarotScore || 0);
@@ -62,18 +64,71 @@ export async function generateOGImage(ca: string): Promise<Buffer> {
 
   const totalColor = getColor(totalScore);
 
-  // ========== 顶部标题 ==========
-  ctx.font = "24px 'Liberation Sans', 'Droid Sans Fallback'";
+  // ========== 顶部信息栏 ==========
+  const topY = 50;
+  
+  // 左侧：代币信息
+  // Logo（紫色渐变圆形）
+  const logoX = 80;
+  const logoY = topY;
+  const logoRadius = 24;
+  const gradient = ctx.createLinearGradient(logoX - logoRadius, logoY - logoRadius, logoX + logoRadius, logoY + logoRadius);
+  gradient.addColorStop(0, "#a855f7");
+  gradient.addColorStop(1, "#ec4899");
+  ctx.fillStyle = gradient;
+  ctx.beginPath();
+  ctx.arc(logoX, logoY, logoRadius, 0, Math.PI * 2);
+  ctx.fill();
+  
+  // Logo 内字母
+  ctx.font = "bold 20px 'Liberation Sans'";
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const tokenSymbol = reportData.token_info?.symbol || "?";
+  ctx.fillText(tokenSymbol.charAt(0).toUpperCase(), logoX, logoY);
+  
+  // 代币名称（支持 Emoji）
+  ctx.font = "bold 20px 'NotoColorEmoji', 'DroidSansFallback', 'Liberation Sans'";
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+  ctx.fillText(tokenSymbol, logoX + logoRadius + 15, topY - 20);
+  
+  // 代币地址（缩略）
+  ctx.font = "14px 'Liberation Sans'";
+  ctx.fillStyle = "rgba(255, 255, 255, 0.4)";
+  const shortCA = `${ca.slice(0, 6)}...${ca.slice(-4)}`;
+  ctx.fillText(shortCA, logoX + logoRadius + 15, topY + 5);
+  
+  // 右侧：LuckyScan 品牌
+  const brandX = width - 80;
+  ctx.font = "bold 24px 'Liberation Sans', 'Droid Sans Fallback'";
+  const brandGradient = ctx.createLinearGradient(brandX - 100, topY - 20, brandX + 100, topY + 20);
+  brandGradient.addColorStop(0, "#06b6d4");
+  brandGradient.addColorStop(1, "#3b82f6");
+  ctx.fillStyle = brandGradient;
+  ctx.textAlign = "right";
+  ctx.textBaseline = "top";
+  ctx.fillText("LuckyScan", brandX, topY - 20);
+  
+  // 品牌 Slogan
+  ctx.font = "11px 'Liberation Sans', 'Droid Sans Fallback'";
+  ctx.fillStyle = "rgba(255, 255, 255, 0.4)";
+  ctx.fillText("分数仅供参考，不构成投资建议", brandX, topY + 10);
+
+  // ========== 主内容区标题 ==========
+  ctx.font = "22px 'Liberation Sans', 'Droid Sans Fallback'";
   ctx.fillStyle = "#ffffff";
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  ctx.fillText("综合评分", width / 2, 40);
+  ctx.fillText("综合评分", width / 2, 125);
 
-  // ========== 中央大圆环 ==========
+  // ========== 中央圆环（缩小尺寸）==========
   const circleX = width / 2;
-  const circleY = 240;
-  const radius = 140;
-  const lineWidth = 16;
+  const circleY = 260;
+  const radius = 100; // 从 140 减小到 100
+  const lineWidth = 14; // 从 16 减小到 14
 
   // 背景圆环（深灰色）
   ctx.beginPath();
@@ -95,61 +150,72 @@ export async function generateOGImage(ca: string): Promise<Buffer> {
   ctx.lineCap = "round";
   ctx.stroke();
 
-  // 圆环内部 - 分数
-  ctx.font = "bold 120px 'Liberation Sans', 'Droid Sans Fallback'";
+  // 圆环内部 - 分数（缩小字体）
+  ctx.font = "bold 64px 'Liberation Sans'"; // 从 120px 减小到 64px
   ctx.fillStyle = totalColor;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(totalScore.toString(), circleX, circleY - 20);
+  ctx.fillText(totalScore.toString(), circleX, circleY - 10);
 
-  // 圆环内部 - 评级
-  ctx.font = "48px 'Liberation Sans', 'Droid Sans Fallback'";
+  // 圆环内部 - 评级（缩小字体）
+  // 只使用 Droid Sans Fallback，确保中文正常显示
+  ctx.font = "28px 'DroidSansFallback'"; // 从 48px 减小到 28px
   ctx.fillStyle = totalColor;
-  ctx.fillText(totalRating, circleX, circleY + 60);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(totalRating, circleX, circleY + 35);
 
-  // ========== 底部分数卡片 ==========
-  const cardY = 450;
-  const cardSpacing = 240;
-  const cardStartX = (width - cardSpacing * 3) / 2;
+  // ========== 底部分数卡片（上移并添加几何图标）==========
+  const cardY = 410; // 从 450 上移到 410
+  const cardWidth = 200;
+  const cardHeight = 140;
+  const cardSpacing = 20;
+  const totalCardsWidth = cardWidth * 4 + cardSpacing * 3;
+  const cardStartX = (width - totalCardsWidth) / 2;
 
   const scores = [
-    { label: "六爻评分", score: liuyaoScore },
-    { label: "塔罗评分", score: tarotScore },
-    { label: "梅花评分", score: meihuaScore },
-    { label: "骰子评分", score: diceScore },
+    { label: "六爻评分", score: liuyaoScore, icon: "⬡" }, // 六边形
+    { label: "塔罗评分", score: tarotScore, icon: "◆" },  // 菱形
+    { label: "梅花评分", score: meihuaScore, icon: "★" }, // 星形
+    { label: "骰子评分", score: diceScore, icon: "■" },   // 方形
   ];
 
   scores.forEach((item, index) => {
-    const cardX = cardStartX + index * cardSpacing;
+    const cardX = cardStartX + index * (cardWidth + cardSpacing);
     const rating = getRating(item.score);
     const color = getColor(item.score);
 
-    // 标题
-    ctx.font = "16px 'Liberation Sans', 'Droid Sans Fallback'";
-    ctx.fillStyle = "rgba(255, 255, 255, 0.5)";
+    // 卡片背景
+    ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(cardX, cardY, cardWidth, cardHeight, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    // 几何图标
+    ctx.font = "36px 'Liberation Sans'"; // 使用 Unicode 几何符号
+    ctx.fillStyle = color;
     ctx.textAlign = "center";
-    ctx.fillText(item.label, cardX, cardY);
+    ctx.textBaseline = "top";
+    ctx.fillText(item.icon, cardX + cardWidth / 2, cardY + 20);
+
+    // 标题
+    ctx.font = "14px 'Liberation Sans', 'Droid Sans Fallback'";
+    ctx.fillStyle = "rgba(255, 255, 255, 0.5)";
+    ctx.fillText(item.label, cardX + cardWidth / 2, cardY + 70);
 
     // 分数
-    ctx.font = "bold 48px 'Liberation Sans', 'Droid Sans Fallback'";
+    ctx.font = "bold 32px 'Liberation Sans'";
     ctx.fillStyle = "#ffffff";
-    ctx.fillText(item.score.toString(), cardX, cardY + 40);
+    ctx.fillText(item.score.toString(), cardX + cardWidth / 2, cardY + 90);
 
-    // 评级
-    ctx.font = "16px 'Liberation Sans', 'Droid Sans Fallback'";
+    // 评级（只使用 Droid Sans Fallback）
+    ctx.font = "14px 'DroidSansFallback'";
     ctx.fillStyle = color;
-    ctx.fillText(`(${rating})`, cardX, cardY + 70);
+    ctx.fillText(`(${rating})`, cardX + cardWidth / 2, cardY + 120);
   });
-
-  // ========== 底部品牌区 ==========
-  ctx.font = "bold 36px 'Liberation Sans', 'Droid Sans Fallback'";
-  ctx.fillStyle = "#06b6d4";
-  ctx.textAlign = "center";
-  ctx.fillText("LuckyScan", width / 2, 560);
-
-  ctx.font = "14px 'Liberation Sans', 'Droid Sans Fallback'";
-  ctx.fillStyle = "rgba(255, 255, 255, 0.4)";
-  ctx.fillText("分数仅供参考，不构成投资建议", width / 2, 595);
 
   // 返回 PNG Buffer
   return canvas.toBuffer("image/png");
