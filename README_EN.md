@@ -183,30 +183,166 @@ luckyscan_web/
 - **Code Formatting**: Prettier
 - **Testing**: Vitest
 
+## 🔮 Divination Logic Explained
+
+### 1️⃣ I Ching (Liu Yao) Divination
+
+**Core Logic:**
+1. **Hexagram Generation** - Generate 6 lines based on timestamp modulo operation
+2. **Hexagram Decoration** - Add six relatives (parents, brothers, children, wealth, officials), world-response positions
+3. **Changing Hexagram Analysis** - Determine changing lines, generate changing hexagram
+4. **Fortune Interpretation** - Analyze hexagram meaning, line positions, six relatives relationships
+
+**Scoring Algorithm:**
+```
+Base Score = 50
++ Auspicious hexagram bonus (0-20 points)
++ Favorable line position bonus (0-15 points)
++ Six relatives prosperity bonus (0-10 points)
++ World-response harmony bonus (0-5 points)
+- Inauspicious hexagram penalty (0-20 points)
+- Unfavorable line position penalty (0-15 points)
+```
+
+**Rating Criteria:**
+- **Great Fortune (80-100)** - Auspicious hexagram + favorable line position + six relatives prosperity
+- **Fortune (60-80)** - Relatively auspicious hexagram + stable line position
+- **Neutral (40-60)** - Mixed fortune hexagram + uncertain line position
+- **Misfortune (20-40)** - Relatively inauspicious hexagram + unfavorable line position
+- **Great Misfortune (0-20)** - Inauspicious hexagram + extremely unfavorable line position
+
+---
+
+### 2️⃣ Plum Blossom Numerology
+
+**Core Logic:**
+1. **Hexagram Generation** - Generate upper and lower trigrams based on time (hour, minute, second)
+2. **Mutual Hexagram Calculation** - Calculate mutual hexagram from 2nd, 3rd, 4th lines of original hexagram
+3. **Changing Hexagram Determination** - Determine changing line position, generate changing hexagram
+4. **Host-Guest Analysis** - Analyze host-guest relationship, determine fortune
+
+**Scoring Algorithm:**
+```
+Base Score = 50
++ Host trigram prosperity bonus (0-25 points)
++ Favorable five elements relationship bonus (0-15 points)
++ Auspicious mutual hexagram bonus (0-10 points)
+- Guest trigram restraint penalty (0-25 points)
+- Unfavorable five elements relationship penalty (0-15 points)
+```
+
+**Five Elements Relationships:**
+- **Generating** - Wood→Fire→Earth→Metal→Water→Wood (bonus)
+- **Restraining** - Wood restrains Earth, Earth restrains Water, Water restrains Fire, Fire restrains Metal, Metal restrains Wood (penalty)
+
+---
+
+### 3️⃣ Tarot Cards
+
+**Core Logic:**
+1. **Card Drawing** - Randomly draw 3 cards from 78 tarot cards (22 Major Arcana + 56 Minor Arcana)
+2. **Position Determination** - Determine upright/reversed position for each card (50% probability)
+3. **Time Dimension** - Past card (historical influence), Present card (current situation), Future card (trend prediction)
+4. **Comprehensive Interpretation** - Combine card meanings, positions, and time dimensions for comprehensive analysis
+
+**Scoring Algorithm:**
+```
+Base Score = 50
++ Positive card bonus (0-15 points per card, max 45 points)
++ Upright position bonus (0-5 points per card, max 15 points)
+- Negative card penalty (0-15 points per card, max 45 points)
+- Reversed position penalty (0-5 points per card, max 15 points)
+```
+
+**Card Meanings:**
+- **Major Arcana** - Represents major life events and turning points (higher weight)
+- **Minor Arcana** - Represents daily life details and minor events (lower weight)
+- **Upright** - Positive meaning, smooth development
+- **Reversed** - Negative meaning, obstacles and challenges
+
+---
+
+### 4️⃣ Astrology Dice
+
+**Core Logic:**
+1. **Dice Rolling** - Simulate rolling 3 twelve-sided dice
+   - First die: Planet (Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune, Pluto, North Node, South Node)
+   - Second die: Zodiac (Aries, Taurus, Gemini, Cancer, Leo, Virgo, Libra, Scorpio, Sagittarius, Capricorn, Aquarius, Pisces)
+   - Third die: House (1st-12th house)
+2. **Symbolic Interpretation** - Interpret based on planet, zodiac, and house combinations
+3. **Fortune Analysis** - Analyze investment fortune based on astrological meanings
+
+**Scoring Algorithm:**
+```
+Base Score = 50
++ Auspicious planet bonus (Jupiter +20, Venus +15, Sun +10)
++ Favorable zodiac bonus (0-15 points)
++ Beneficial house bonus (2nd house +15, 8th house +10, 11th house +10)
+- Inauspicious planet penalty (Saturn -20, Mars -15, Pluto -10)
+- Unfavorable zodiac penalty (0-15 points)
+```
+
+**Planet Meanings:**
+- **Jupiter** - Expansion, luck, wealth (most auspicious)
+- **Venus** - Harmony, beauty, value (auspicious)
+- **Sun** - Vitality, confidence, success (relatively auspicious)
+- **Saturn** - Restriction, pressure, delay (inauspicious)
+- **Mars** - Conflict, impulse, risk (relatively inauspicious)
+
+---
+
+## 🤖 Telegram Bot Features
+
+### 📱 Core Functions
+
+#### 1. Smart Address Recognition
+- **Multi-chain Support** - Automatically identify Solana (44 characters) and EVM (42 characters starting with 0x) addresses
+- **Format Validation** - Strict address format validation to prevent invalid queries
+- **Fuzzy Matching** - Extract contract addresses from user messages
+
+#### 2. Divination Query
+- **One-click Query** - Send contract address to get complete mystical analysis report
+- **Detailed Report** - Include four divination results, comprehensive score, and rating
+- **Web Link** - Provide detailed report page link for easy sharing and saving
+
+#### 3. Tarot Card Drawing
+- **Interactive Experience** - Simulate real tarot card drawing process
+- **Random Drawing** - Randomly draw 3 cards with upright/reversed positions
+- **Detailed Interpretation** - Provide card meanings, position interpretations, and fortune analysis
+
+#### 4. User Statistics
+- **Query Count** - Record user query count and frequency
+- **Usage Ranking** - Display top active users
+- **Data Analysis** - Analyze user behavior patterns and popular tokens
+
+### 🛡️ Security & Stability
+
+#### 1. Rate Limiting Protection
+- **User-level Limiting** - Each user limited to 10 queries per minute
+- **Global Limiting** - System-wide limited to 100 queries per minute
+- **Graceful Degradation** - Return friendly prompts when limit exceeded
+
+#### 2. Error Handling
+- **Exception Catching** - Comprehensive exception catching and logging
+- **Retry Mechanism** - Automatically retry failed requests
+- **Fallback Strategy** - Provide alternative solutions when services unavailable
+
+#### 3. Webhook Monitoring
+- **Health Check** - Regularly check webhook status
+- **Automatic Recovery** - Automatically re-register webhook when failed
+- **Log Recording** - Record all webhook events and errors
+
+### 📊 Bot Commands
+
+- `/start` - Start bot and display welcome message
+- `/help` - Display help information and usage guide
+- `/tarot` - Draw tarot cards
+- `/stats` - View personal query statistics
+- Send contract address directly - Get mystical analysis report
+
+---
+
 ## 🔧 Core Implementation
-
-### Divination Algorithms
-
-#### I Ching (Liu Yao)
-- Calculate year, month, day, and hour stems and branches based on current timestamp
-- Use lunar calendar library (lunar-typescript) for stem-branch calculations
-- Implement complete hexagram logic including six spirits, six relatives, world-response positions, changing lines, and void positions
-- Scoring logic: Base score 50 + changing line adjustments + world-response adjustments + five-element balance adjustments
-
-#### Plum Blossom Numerology
-- Generate original, mutual, changing, opposite, and inverse hexagrams based on timestamp
-- Calculate body-function relationships and five-element interactions
-- Scoring logic: Base score 50 + body-function relationship adjustments + hexagram name auspiciousness adjustments + five-element attribute adjustments
-
-#### Tarot Cards
-- Randomly draw three cards (past, present, future)
-- Support upright/reversed position determination
-- Scoring logic: Base score 50 + individual card score × position weight + card combination adjustments
-
-#### Astrology Dice
-- Randomly generate planet, zodiac, and house combinations
-- Interpret based on astrological principles
-- Scoring logic: Base score 50 + planet adjustments + zodiac adjustments + house adjustments + special combination bonuses
 
 ### Data Caching Strategy
 

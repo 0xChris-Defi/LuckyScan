@@ -98,3 +98,8 @@
 - [x] 编写 Telegram Bot 功能介绍章节
 - [x] 整合并保存更新后的 README.md
 - [x] 保存 checkpoint
+
+### ✅ 已完成：创建英文版 README 并同步到 GitHub
+- [x] 创建 README_EN.md 英文版文档（已存在，已更新）
+- [x] 在两个版本顶部添加语言切换链接（已存在）
+- [x] 保存 checkpoint 自动同步到 GitHub
