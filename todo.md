@@ -91,3 +91,10 @@
 - [x] 将字体文件复制到项目目录（Liberation Sans, Noto Color Emoji）
 - [x] 修改 ogImageCanvas.ts 使用项目内字体文件
 - [x] 测试并保存 checkpoint（成功）
+
+### ✅ 已完成：更新 README.md 文档
+- [x] 查看当前 README.md 并设计新的文档结构
+- [x] 编写占卜逻辑算法详解章节（六爱、梅花、塔罗、骰子）
+- [x] 编写 Telegram Bot 功能介绍章节
+- [x] 整合并保存更新后的 README.md
+- [x] 保存 checkpoint
