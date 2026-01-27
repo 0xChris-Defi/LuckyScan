@@ -150,6 +150,27 @@ async function startServer() {
     }
   });
   
+  // OG Image API (using node-canvas)
+  app.get("/api/og/:ca", async (req, res) => {
+    try {
+      const { generateOGImage } = await import("../ogImageCanvas.js");
+      const { ca } = req.params;
+      
+      if (!ca) {
+        return res.status(400).json({ error: "缺少 CA 参数" });
+      }
+      
+      const imageBuffer = await generateOGImage(ca);
+      
+      res.setHeader("Content-Type", "image/png");
+      res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+      res.send(imageBuffer);
+    } catch (error) {
+      console.error("[OG Image] Generation failed:", error);
+      res.status(500).json({ error: "生成图片失败" });
+    }
+  });
+  
   // tRPC API
   app.use(
     "/api/trpc",

@@ -457,3 +457,38 @@
 
 ### Phase 3: 保存检查点
 - [x] 保存 checkpoint
+
+## 实现动态生成 OG Image 的功能
+
+### Phase 1: 设计 OG Image 生成方案并创建技术文档
+- [ ] 分析 OG Image 的技术要求（尺寸、格式、元数据）
+- [ ] 设计 OG Image 的视觉布局（代币名称、综合评分、等级、Logo）
+- [ ] 选择技术方案（Canvas API vs Puppeteer vs 图片合成库）
+- [ ] 创建详细的技术实现文档
+
+### Phase 2: 使用 Python PIL 实现 OG Image 生成
+- [x] 创建 Python OG Image 生成脚本（scripts/generate_og_image.py）
+- [x] 安装中文字体（Noto Sans CJK）
+- [x] 创建 OG Image API 端点（/api/og/:ca）
+- [x] 实现 OG Image 生成逻辑（复用设计稿样式）
+- [x] 支持动态数据填充（代币信息、评分、卦象、塔罗牌、骰子）
+
+### Phase 3: 集成到 Report 页面并测试
+- [x] 在 Report 页面添加动态 OG meta 标签
+- [ ] 测试 Telegram 链接预览效果
+- [ ] 测试不同评级的 OG Image 显示
+- [ ] 优化图片加载速度和缓存策略
+
+### Phase 4: 保存检查点
+- [ ] 保存 checkpoint
+
+## 使用 @napi-rs/canvas 实现 OG Image 生成（最终方案）
+- [x] 卸载 node-canvas 并安装 @napi-rs/canvas
+- [x] 创建 Canvas 绘制脚本（server/ogImageCanvas.ts）
+- [x] 实现动态数据填充（代币信息、评分、卦象、塔罗牌、骰子）
+- [x] 创建 OG Image API 端点（/api/og/:ca）
+- [x] 在 Report 页面添加动态 OG meta 标签
+- [x] 测试 OG Image 生成和 API 端点（HTTP 200 OK）
+- [x] 测试 OG meta 标签生成（全部正确）
+- [x] 修复 OG description 中的 NaN 问题
+- [ ] 保存 checkpoint

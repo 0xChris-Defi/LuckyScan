@@ -41,6 +41,56 @@ export default function Report() {
     }
   );
 
+  // 动态设置 OG meta 标签
+  useEffect(() => {
+    if (data && ca) {
+      const ogImageUrl = `${window.location.origin}/api/og/${ca}`;
+      const pageTitle = `${data.token_info.symbol} 占卜分析报告 - LuckyScan`;
+      const finalScore = typeof data.final_score === 'number' && !isNaN(data.final_score) ? Math.round(data.final_score) : '未知';
+      const pageDescription = `${data.token_info.symbol} (综合评分: ${finalScore}) - 结合六爱、塔罗、梅花易数等传统占卜方法的加密货币珄学分析。`;
+      
+      // 设置页面标题
+      document.title = pageTitle;
+      
+      // 设置 OG meta 标签
+      const setMetaTag = (property: string, content: string) => {
+        let meta = document.querySelector(`meta[property="${property}"]`);
+        if (!meta) {
+          meta = document.createElement("meta");
+          meta.setAttribute("property", property);
+          document.head.appendChild(meta);
+        }
+        meta.setAttribute("content", content);
+      };
+      
+      const setMetaName = (name: string, content: string) => {
+        let meta = document.querySelector(`meta[name="${name}"]`);
+        if (!meta) {
+          meta = document.createElement("meta");
+          meta.setAttribute("name", name);
+          document.head.appendChild(meta);
+        }
+        meta.setAttribute("content", content);
+      };
+      
+      // Open Graph
+      setMetaTag("og:title", pageTitle);
+      setMetaTag("og:description", pageDescription);
+      setMetaTag("og:image", ogImageUrl);
+      setMetaTag("og:url", window.location.href);
+      setMetaTag("og:type", "article");
+      
+      // Twitter Card
+      setMetaName("twitter:title", pageTitle);
+      setMetaName("twitter:description", pageDescription);
+      setMetaName("twitter:image", ogImageUrl);
+      setMetaName("twitter:card", "summary_large_image");
+      
+      // 普通 description
+      setMetaName("description", pageDescription);
+    }
+  }, [data, ca]);
+
   const handleShare = async () => {
     if (!data) return;
 
