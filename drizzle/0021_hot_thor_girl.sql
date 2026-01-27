@@ -1,0 +1,1 @@
+ALTER TABLE `divination_cache` ADD `reportData` text;

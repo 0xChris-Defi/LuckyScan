@@ -1,0 +1,103 @@
+{
+  "liuyao": {
+    "bengua": {
+      "name": "天泽履",
+      "lines": [
+        {
+          "position": "初",
+          "type": "阳",
+          "moving": false,
+          "liuqin": "财",
+          "wuxing": "土",
+          "dizhi": "未",
+          "marker": "世"
+        },
+        ...
+      ]
+    },
+    "biangua": {
+      "name": "山雷颐",
+      "lines": [...]
+    }
+  },
+  "meihua": {
+    "bengua": {
+      "name": "雷泽归妹",
+      "wuxing": "金"
+    },
+    "hugua": {
+      "name": "水山蹇",
+      "wuxing": "土"
+    },
+    "biangua": {
+      "name": "风泽中孚",
+      "wuxing": "金"
+    },
+    "ti": "金",
+    "yong": "木",
+    "relationship": "体克用（吉）"
+  },
+  "tarot": [
+    {
+      "name_cn": "命运之轮",
+      "name_en": "Wheel of Fortune",
+      "orientation": "逆位",
+      "meaning": "厄运，抵抗变化，失控",
+      "position": "过去"
+    },
+    {
+      "name_cn": "正义",
+      "name_en": "Justice",
+      "orientation": "正位",
+      "meaning": "公正，真相，因果",
+      "position": "现状"
+    },
+    {
+      "name_cn": "恶魔",
+      "name_en": "The Devil",
+      "orientation": "逆位",
+      "meaning": "解脱，觉醒，脱离束缚",
+      "position": "未来"
+    }
+  ],
+  "dice": {
+    "planet": {
+      "name_cn": "火星",
+      "name_en": "Mars",
+      "meaning": "行动，冲动，欲望"
+    },
+    "zodiac": {
+      "name_cn": "天蝎",
+      "name_en": "Scorpio",
+      "meaning": "深度，转化，神秘"
+    },
+    "house": {
+      "name_cn": "第十宫",
+      "name_en": "10th House",
+      "meaning": "事业，地位，成就"
+    },
+    "interpretation": "火星在天蝎座落入第十宫，表示行动，冲动，欲望的能量通过深度，转化，神秘的方式在事业，地位，成就领域展现。"
+  },
+  "scores": {
+    "total_score": 64,
+    "level": "中平",
+    "individual_scores": {
+      "liuyao": {
+        "score": 50,
+        "level": "中平"
+      },
+      "meihua": {
+        "score": 75,
+        "level": "吉"
+      },
+      "tarot": {
+        "score": 55,
+        "level": "中平"
+      },
+      "dice": {
+        "score": 52,
+        "level": "中平"
+      }
+    }
+  }
+}
