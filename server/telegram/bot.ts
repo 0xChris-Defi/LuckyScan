@@ -1060,6 +1060,14 @@ export async function startBot(webhookUrl: string) {
     // 立即执行一次健康检查
     setTimeout(() => checkAndRepairWebhook(webhookUrl), 5000); // 5秒后检查
     
+    // 启动自动重启功能（如果已启用）
+    try {
+      const { startHealthCheck } = await import('./autoRestart');
+      await startHealthCheck();
+    } catch (error) {
+      console.error('[Telegram Bot] Failed to start auto-restart health check:', error);
+    }
+    
   } catch (error) {
     botRunning = false;
     console.error('❌ [Telegram Bot] Failed to setup webhook:', {
@@ -1082,6 +1090,14 @@ export async function stopBot() {
     if (webhookCheckInterval) {
       clearInterval(webhookCheckInterval);
       webhookCheckInterval = null;
+    }
+    
+    // 停止自动重启功能
+    try {
+      const { stopHealthCheck } = await import('./autoRestart');
+      stopHealthCheck();
+    } catch (error) {
+      console.error('[Telegram Bot] Failed to stop auto-restart health check:', error);
     }
     
     // 在开发环境中不删除Webhook，避免频繁重启导致消息丢失

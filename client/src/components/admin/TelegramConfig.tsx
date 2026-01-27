@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2, Save, RefreshCw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import AutoRestartConfig from "./AutoRestartConfig";
 
 /**
  * Telegram Bot配置组件
@@ -179,6 +180,9 @@ export default function TelegramConfig() {
           </div>
         </CardContent>
       </Card>
+
+      {/* 自动重启配置 */}
+      <AutoRestartConfig />
 
       {/* 消息配置 */}
       <Card>

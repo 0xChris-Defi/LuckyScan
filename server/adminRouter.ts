@@ -1390,4 +1390,100 @@ export const adminRouter = router({
         });
       }
     }),
+
+  /**
+   * 获取自动重启配置
+   */
+  getAutoRestartConfig: adminProcedure
+    .query(async () => {
+      const { loadAutoRestartConfig, getAutoRestartStatus } = await import('./telegram/autoRestart');
+      
+      const config = await loadAutoRestartConfig();
+      const status = await getAutoRestartStatus();
+
+      return {
+        enabled: config.enabled,
+        checkInterval: config.checkInterval,
+        maxRetries: config.maxRetries,
+        errorThreshold: config.errorThreshold,
+        status: {
+          lastRestartAt: status.lastRestartAt,
+          restartCount: status.restartCount,
+          consecutiveFailures: status.consecutiveFailures,
+        },
+      };
+    }),
+
+  /**
+   * 更新自动重启配置
+   */
+  updateAutoRestartConfig: adminProcedure
+    .input(z.object({
+      enabled: z.boolean().optional(),
+      checkInterval: z.number().min(30).max(300).optional(),
+      maxRetries: z.number().min(1).max(5).optional(),
+      errorThreshold: z.number().min(1).max(10).optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const { saveAutoRestartConfig } = await import('./telegram/autoRestart');
+
+      try {
+        await saveAutoRestartConfig(input);
+
+        // 记录管理员操作
+        const db = await getDb();
+        if (db) {
+          await db.insert(adminLogs).values({
+            adminUser: ctx.user.displayName || ctx.user.name || ctx.user.email || ctx.user.openId || 'admin',
+            action: 'UPDATE',
+            targetConfig: 'telegram_auto_restart',
+            oldValue: null,
+            newValue: JSON.stringify(input),
+          });
+        }
+
+        return {
+          success: true,
+          message: '配置已更新',
+        };
+      } catch (error: any) {
+        console.error('[updateAutoRestartConfig] Failed:', error);
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: error.message || 'Failed to update config',
+        });
+      }
+    }),
+
+  /**
+   * 手动触发测试重启
+   */
+  testAutoRestart: adminProcedure
+    .mutation(async ({ ctx }) => {
+      const { testAutoRestart } = await import('./telegram/autoRestart');
+
+      try {
+        const result = await testAutoRestart();
+
+        // 记录管理员操作
+        const db = await getDb();
+        if (db) {
+          await db.insert(adminLogs).values({
+            adminUser: ctx.user.displayName || ctx.user.name || ctx.user.email || ctx.user.openId || 'admin',
+            action: 'TEST',
+            targetConfig: 'telegram_auto_restart',
+            oldValue: null,
+            newValue: result.message,
+          });
+        }
+
+        return result;
+      } catch (error: any) {
+        console.error('[testAutoRestart] Failed:', error);
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: error.message || 'Failed to test auto restart',
+        });
+      }
+    }),
 });

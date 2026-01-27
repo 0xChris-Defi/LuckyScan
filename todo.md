@@ -103,3 +103,26 @@
 - [x] 创建 README_EN.md 英文版文档（已存在，已更新）
 - [x] 在两个版本顶部添加语言切换链接（已存在）
 - [x] 保存 checkpoint 自动同步到 GitHub
+
+### ✅ 已完成：检查 GitHub 敏感数据安全
+- [x] 检查 .gitignore 配置是否完善（配置完善）
+- [x] 扫描项目文件查找敏感数据（未发现硬编码敏感信息）
+- [x] 检查已提交的文件是否包含敏感信息（仅 .env.example 模板文件）
+- [x] 提供安全建议和修复方案
+
+### 🔄 进行中：修复 Telegram Webhook 频繁掉线问题
+- [ ] 分析 Webhook 掉线原因并查看当前实现
+- [ ] 实现 Webhook 持久化和自动恢复机制
+- [ ] 添加健康检查和监控
+- [ ] 测试并保存修复版本
+
+### ✅ 已完成：实现 Telegram Webhook 自动重启功能
+- [x] 更新数据库 schema（扩展 webhook_status 表）
+- [x] 添加系统配置项（auto_restart_enabled 等）
+- [x] 实现自动重启核心逻辑（autoRestart.ts）
+- [x] 添加 tRPC API 接口（getAutoRestartConfig, updateAutoRestartConfig, testAutoRestart）
+- [x] 集成到 bot.ts 启动流程
+- [x] 创建 Admin 后台配置界面 UI
+- [x] 编写单元测试（autoRestart.test.ts）
+- [x] 端到端测试验证（17个测试全部通过）
+- [x] 保存 checkpoint

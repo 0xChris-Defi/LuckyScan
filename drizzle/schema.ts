@@ -474,6 +474,14 @@ export const webhookStatus = mysqlTable("webhook_status", {
   configuredBy: varchar("configured_by", { length: 255 }),
   /** 配置是否锁定（锁定后健康检查不会自动修改） */
   configLocked: boolean("config_locked").default(false).notNull(),
+  /** 是否启用自动重启 */
+  autoRestartEnabled: boolean("auto_restart_enabled").default(false).notNull(),
+  /** 最后一次自动重启时间 */
+  lastAutoRestartAt: timestamp("last_auto_restart_at"),
+  /** 自动重启累计次数 */
+  autoRestartCount: int("auto_restart_count").default(0).notNull(),
+  /** 连续失败次数（用于触发自动重启） */
+  consecutiveFailures: int("consecutive_failures").default(0).notNull(),
   /** 创建时间 */
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   /** 更新时间 */

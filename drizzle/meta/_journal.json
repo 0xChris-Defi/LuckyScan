@@ -162,6 +162,13 @@
       "when": 1769501446773,
       "tag": "0022_demonic_swarm",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "5",
+      "when": 1769514516673,
+      "tag": "0023_gifted_komodo",
+      "breakpoints": true
     }
   ]
 }
