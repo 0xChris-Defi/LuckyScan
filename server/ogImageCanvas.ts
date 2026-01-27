@@ -199,26 +199,30 @@ export async function generateOGImage(ca: string): Promise<Buffer> {
     ctx.fill();
     ctx.stroke();
 
+    // 计算居中对称的垂直位置
+    // 卡片高度 140px，三个元素均匀分布
+    const centerY = cardY + cardHeight / 2;
+    
     // 标题（支持中文）
     ctx.font = "14px 'DroidSansFallback', 'Liberation Sans'";
     ctx.fillStyle = "rgba(255, 255, 255, 0.5)";
     ctx.textAlign = "center";
-    ctx.textBaseline = "top";
-    ctx.fillText(item.label, cardX + cardWidth / 2, cardY + 30);
+    ctx.textBaseline = "middle";
+    ctx.fillText(item.label, cardX + cardWidth / 2, centerY - 35);
 
     // 分数
     ctx.font = "bold 36px 'Liberation Sans'";
     ctx.fillStyle = "#ffffff";
     ctx.textAlign = "center";
-    ctx.textBaseline = "top";
-    ctx.fillText(item.score.toString(), cardX + cardWidth / 2, cardY + 55);
+    ctx.textBaseline = "middle";
+    ctx.fillText(item.score.toString(), cardX + cardWidth / 2, centerY);
 
     // 评级（支持中文和括号）
     ctx.font = "14px 'DroidSansFallback', 'Liberation Sans'";
     ctx.fillStyle = color;
     ctx.textAlign = "center";
-    ctx.textBaseline = "top";
-    ctx.fillText(`(${rating})`, cardX + cardWidth / 2, cardY + 120);
+    ctx.textBaseline = "middle";
+    ctx.fillText(`(${rating})`, cardX + cardWidth / 2, centerY + 35);
   });
 
   // 返回 PNG Buffer
