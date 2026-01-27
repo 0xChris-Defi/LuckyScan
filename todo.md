@@ -80,3 +80,8 @@
 - [x] 修复 admin logs 类型错误（修复 adminUser null 问题）
 - [x] 测试生产构建（成功）
 - [x] 重试发布
+
+### ✅ 已完成：完全移除 puppeteer 功能
+- [x] 删除 screenshot.ts 文件
+- [x] 修改 bot.ts 移除截图功能（直接发送网页链接）
+- [x] 测试构建并重试发布（成功）

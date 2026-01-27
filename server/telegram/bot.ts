@@ -1,6 +1,6 @@
 import { Telegraf } from 'telegraf';
 import { message } from 'telegraf/filters';
-import { generateReportScreenshot } from './screenshot';
+// Screenshot feature removed - directly send web link
 import { generateTokenSummary } from './summary';
 import { generateDivinationReport } from './divination';
 import { validateContractAddress, getValidationErrorMessage } from '../../shared/addressValidator';
@@ -786,39 +786,15 @@ bot.on(message('text'), async (ctx) => {
     // 删除“分析中”提示
     await ctx.telegram.deleteMessage(ctx.chat.id, loadingMsg.message_id);
     
-    // 尝试生成截图，失败时降级为发送网页链接
-    try {
-      const screenshot = await generateReportScreenshot(ca);
-      
-      // 以文档形式发送高清PNG（避免Telegram压缩），并附带文字摘要
-      await ctx.replyWithDocument(
-        { 
-          source: screenshot,
-          filename: `LuckyScan-${reportData.tokenSymbol || ca.slice(0, 6)}-${Date.now()}.png`
-        },
-        {
-          caption: summary,
-          parse_mode: 'Markdown',
-        }
-      );
-      
-      console.log(`[Telegram Bot] Sent screenshot for ${ca} to user ${userId}`);
-    } catch (screenshotError) {
-      console.warn('[Telegram Bot] Screenshot generation failed, falling back to web link:', {
-        error: screenshotError instanceof Error ? screenshotError.message : String(screenshotError),
-        ca
-      });
-      
-      // 降级方案：发送网页链接
-      const reportUrl = `${process.env.PUBLIC_DOMAIN}/report/${normalizedCA}`;
-      const fallbackMessage = `${summary}\n\n🔗 查看完整报告：\n${reportUrl}`;
-      
-      await ctx.reply(fallbackMessage, {
-        parse_mode: 'Markdown',
-      });
-      
-      console.log(`[Telegram Bot] Sent web link for ${ca} to user ${userId}`);
-    }
+    // 直接发送网页链接和摘要
+    const reportUrl = `${process.env.PUBLIC_DOMAIN}/report/${normalizedCA}`;
+    const message = `${summary}\n\n🔗 查看完整报告：\n${reportUrl}`;
+    
+    await ctx.reply(message, {
+      parse_mode: 'Markdown',
+    });
+    
+    console.log(`[Telegram Bot] Sent report link for ${ca} to user ${userId}`);
     
     console.log(`[Telegram Bot] Sent report for ${ca} to user ${userId}`);
   } catch (error) {
