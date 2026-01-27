@@ -135,7 +135,7 @@ export const adminRouter = router({
 
       // 记录操作日志
       await db.insert(adminLogs).values({
-        adminUser: ctx.user.displayName || ctx.user.email || 'admin',
+        adminUser: ctx.user.displayName || ctx.user.email || ctx.user.name || 'admin',
         action: existing ? 'UPDATE' : 'CREATE',
         targetConfig: input.key,
         oldValue: oldValue,
@@ -201,7 +201,7 @@ export const adminRouter = router({
 
         // 记录操作日志
         await db.insert(adminLogs).values({
-          adminUser: ctx.user.displayName || ctx.user.email || 'admin',
+          adminUser: ctx.user.displayName || ctx.user.email || ctx.user.name || 'admin',
           action: existing ? 'UPDATE' : 'CREATE',
           targetConfig: config.key,
           oldValue: oldValue,
@@ -250,7 +250,7 @@ export const adminRouter = router({
 
       // 记录操作日志
       await db.insert(adminLogs).values({
-        adminUser: ctx.user.displayName || ctx.user.email || 'admin',
+        adminUser: ctx.user.displayName || ctx.user.email || ctx.user.name || 'admin',
         action: 'DELETE',
         targetConfig: input.key,
         oldValue: existing.configValue,
@@ -607,7 +607,7 @@ export const adminRouter = router({
 
         // 记录操作日志
         await db.insert(adminLogs).values({
-          adminUser: ctx.user.displayName || ctx.user.email || 'admin',
+          adminUser: ctx.user.displayName || ctx.user.email || ctx.user.name || 'admin',
           action: existing ? 'UPDATE' : 'CREATE',
           targetConfig: key,
           oldValue: oldValue,
@@ -619,7 +619,7 @@ export const adminRouter = router({
 
       // 记录模板应用日志
       await db.insert(adminLogs).values({
-        adminUser: ctx.user.displayName || ctx.user.email || 'admin',
+        adminUser: ctx.user.displayName || ctx.user.email || ctx.user.name || 'admin',
         action: 'APPLY_TEMPLATE',
         targetConfig: `template:${template.id}`,
         newValue: template.name,
@@ -780,7 +780,7 @@ export const adminRouter = router({
         
         // 记录日志
         await db.insert(adminLogs).values({
-          adminUser: ctx.user.displayName || ctx.user.email || 'admin',
+          adminUser: ctx.user.displayName || ctx.user.email || ctx.user.name || 'admin',
           action: 'restart_webhook',
           targetConfig: 'telegram_webhook',
           newValue: webhookUrl,
@@ -853,7 +853,7 @@ export const adminRouter = router({
         
         // 记录日志
         await db.insert(adminLogs).values({
-          adminUser: ctx.user.displayName || ctx.user.email || 'admin',
+          adminUser: ctx.user.displayName || ctx.user.email || ctx.user.name || 'admin',
           action: 'start_bot',
           targetConfig: 'telegram_webhook',
           newValue: webhookUrl,

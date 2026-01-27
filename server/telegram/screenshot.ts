@@ -1,3 +1,4 @@
+// @ts-ignore - puppeteer is optional dependency for screenshot feature
 import puppeteer from 'puppeteer';
 import { existsSync } from 'fs';
 

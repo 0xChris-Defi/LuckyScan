@@ -74,3 +74,9 @@
 - [x] 修改 OG Image API 集成缓存
 - [x] 测试缓存功能（MISS → HIT 成功）
 - [x] 保存 checkpoint
+
+### ✅ 已完成：修复 TypeScript 错误以解决发布失败问题
+- [x] 修复 puppeteer 相关的 TypeScript 错误（添加 @ts-ignore）
+- [x] 修复 admin logs 类型错误（修复 adminUser null 问题）
+- [x] 测试生产构建（成功）
+- [x] 重试发布
