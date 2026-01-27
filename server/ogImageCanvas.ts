@@ -174,10 +174,10 @@ export async function generateOGImage(ca: string): Promise<Buffer> {
   const cardStartX = (width - totalCardsWidth) / 2;
 
   const scores = [
-    { label: "六爻评分", score: liuyaoScore, icon: "⬡" }, // 六边形
-    { label: "塔罗评分", score: tarotScore, icon: "◆" },  // 菱形
-    { label: "梅花评分", score: meihuaScore, icon: "★" }, // 星形
-    { label: "骰子评分", score: diceScore, icon: "■" },   // 方形
+    { label: "六爻评分", score: liuyaoScore, icon: "🔮" }, // 水晶球 Emoji
+    { label: "塔罗评分", score: tarotScore, icon: "💎" },  // 宝石 Emoji
+    { label: "梅花评分", score: meihuaScore, icon: "🌸" }, // 樱花 Emoji
+    { label: "骰子评分", score: diceScore, icon: "🎲" },   // 骰子 Emoji
   ];
 
   scores.forEach((item, index) => {
@@ -194,8 +194,8 @@ export async function generateOGImage(ca: string): Promise<Buffer> {
     ctx.fill();
     ctx.stroke();
 
-    // 几何图标
-    ctx.font = "36px 'Liberation Sans'"; // 使用 Unicode 几何符号
+    // Emoji 图标（使用 NotoColorEmoji 字体）
+    ctx.font = "36px 'NotoColorEmoji', 'DroidSansFallback'"; // 支持 Emoji
     ctx.fillStyle = color;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
