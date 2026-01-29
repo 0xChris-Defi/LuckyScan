@@ -12,6 +12,7 @@ import { generateMeihua } from "./divination/meihua";
 import { generateTarot } from "./divination/tarot";
 import { generateAstroDice } from "./divination/dice";
 import { calculateTotalScore } from "./divination/scoring";
+import { safeJsonParseOrNull } from "../shared/jsonUtils";
 
 // Helper function to get score level
 function getScoreLevel(score: number): string {
@@ -76,12 +77,13 @@ export const divinationRouter = router({
         await incrementQueryCount(contractAddress);
         queryCount = (cachedDivination.queryCount || 0) + 1;
 
-        // 解析JSON数据
+        // 解析JSON数据 (使用安全的JSON解析)
         divinationData = {
-          liuyao: cachedDivination.liuyaoData ? JSON.parse(cachedDivination.liuyaoData) : null,
-          meihua: cachedDivination.meihuaData ? JSON.parse(cachedDivination.meihuaData) : null,
+          liuyao: safeJsonParseOrNull(cachedDivination.liuyaoData),
+          meihua: safeJsonParseOrNull(cachedDivination.meihuaData),
           tarot: cachedDivination.tarotData ? (() => {
-            const parsed = JSON.parse(cachedDivination.tarotData);
+            const parsed = safeJsonParseOrNull<unknown[]>(cachedDivination.tarotData);
+            if (!parsed) return null;
             // 兼容旧格式：如果parsed是数组，说明是旧数据（只有cards）
             if (Array.isArray(parsed)) {
               return {
@@ -94,7 +96,7 @@ export const divinationRouter = router({
             // 新格式：已经是完整对象
             return parsed;
           })() : null,
-          dice: cachedDivination.diceData ? JSON.parse(cachedDivination.diceData) : null,
+          dice: safeJsonParseOrNull(cachedDivination.diceData),
           scores: {
             individual_scores: {
               liuyao: { 
@@ -412,7 +414,7 @@ export const divinationRouter = router({
         priceData = {
           currentPrice: cachedPrice.currentPrice,
           priceChange24h: cachedPrice.priceChange24h,
-          priceHistory: cachedPrice.priceHistory ? JSON.parse(cachedPrice.priceHistory) : null,
+          priceHistory: safeJsonParseOrNull(cachedPrice.priceHistory),
           volume24h: cachedPrice.volume24h,
           marketCap: cachedPrice.marketCap,
           liquidity: cachedPrice.liquidity,
@@ -458,7 +460,7 @@ export const divinationRouter = router({
             priceData = {
               currentPrice: cachedPrice.currentPrice,
               priceChange24h: cachedPrice.priceChange24h,
-              priceHistory: cachedPrice.priceHistory ? JSON.parse(cachedPrice.priceHistory) : null,
+              priceHistory: safeJsonParseOrNull(cachedPrice.priceHistory),
               volume24h: cachedPrice.volume24h,
               marketCap: cachedPrice.marketCap,
               liquidity: cachedPrice.liquidity,
@@ -561,7 +563,7 @@ export const divinationRouter = router({
             ? {
                 currentPrice,
                 priceChange24h,
-                priceHistory: priceHistory ? JSON.parse(priceHistory) : null,
+                priceHistory: safeJsonParseOrNull(priceHistory),
                 fromCache: true,
                 cachedAt: priceUpdatedAt?.getTime() || Date.now(),
                 dataAge: formatTimeAgo(priceUpdatedAt || new Date()),
@@ -676,12 +678,13 @@ export const divinationRouter = router({
         throw new Error("未找到占卜记录，请先查询该代币");
       }
 
-      // 解析JSON数据
+      // 解析JSON数据 (使用安全的JSON解析)
       const divinationData = {
-        liuyao: cachedDivination.liuyaoData ? JSON.parse(cachedDivination.liuyaoData) : null,
-        meihua: cachedDivination.meihuaData ? JSON.parse(cachedDivination.meihuaData) : null,
+        liuyao: safeJsonParseOrNull(cachedDivination.liuyaoData),
+        meihua: safeJsonParseOrNull(cachedDivination.meihuaData),
         tarot: cachedDivination.tarotData ? (() => {
-          const parsed = JSON.parse(cachedDivination.tarotData);
+          const parsed = safeJsonParseOrNull<unknown[]>(cachedDivination.tarotData);
+          if (!parsed) return null;
           // 兼容旧格式
           if (Array.isArray(parsed)) {
             return {
@@ -693,7 +696,7 @@ export const divinationRouter = router({
           }
           return parsed;
         })() : null,
-        dice: cachedDivination.diceData ? JSON.parse(cachedDivination.diceData) : null,
+        dice: safeJsonParseOrNull(cachedDivination.diceData),
         scores: {
           individual_scores: {
             liuyao: {
@@ -732,7 +735,7 @@ export const divinationRouter = router({
         priceData = {
           currentPrice: priceCache.currentPrice,
           priceChange24h: priceCache.priceChange24h,
-          priceHistory: priceCache.priceHistory ? JSON.parse(priceCache.priceHistory) : null,
+          priceHistory: safeJsonParseOrNull(priceCache.priceHistory),
           updatedAt: priceCache.updatedAt,
         };
       }

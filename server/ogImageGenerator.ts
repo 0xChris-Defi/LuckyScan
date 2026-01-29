@@ -4,6 +4,7 @@ import { getDivinationCache } from "./db";
 import path from "path";
 import fs from "fs/promises";
 import { fileURLToPath } from "url";
+import { safeJsonParseOrNull } from "../shared/jsonUtils";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -52,16 +53,15 @@ export async function generateOgImage(ca: string): Promise<Buffer> {
 
   console.log("[OG Image] reportData 类型:", typeof cache.reportData);
   
-  // 解析 JSON 字符串
-  let reportData: any;
+  // 解析 JSON 字符串 (使用安全的JSON解析)
+  let reportData: unknown;
   if (typeof cache.reportData === 'string') {
-    try {
-      reportData = JSON.parse(cache.reportData);
-      console.log("[OG Image] reportData 解析成功");
-    } catch (error) {
-      console.error("[OG Image] reportData 解析失败:", error);
+    reportData = safeJsonParseOrNull(cache.reportData);
+    if (!reportData) {
+      console.error("[OG Image] reportData 解析失败");
       throw new Error("数据解析失败");
     }
+    console.log("[OG Image] reportData 解析成功");
   } else {
     reportData = cache.reportData;
   }

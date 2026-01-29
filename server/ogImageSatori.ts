@@ -6,6 +6,7 @@ import { fileURLToPath } from "url";
 import { dirname } from "path";
 import OGImageTemplate from "./OGImageTemplate";
 import { getDivinationCache } from "./db";
+import { safeJsonParseOrNull } from "../shared/jsonUtils";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -20,10 +21,14 @@ export async function generateOGImage(ca: string): Promise<Buffer> {
     throw new Error("未找到该代币的占卜数据");
   }
 
-  // 解析 reportData
+  // 解析 reportData (使用安全的JSON解析)
   const reportData = typeof data.reportData === "string" 
-    ? JSON.parse(data.reportData) 
+    ? safeJsonParseOrNull(data.reportData) 
     : data.reportData;
+  
+  if (!reportData) {
+    throw new Error("无法解析占卜数据");
+  }
 
   // 准备组件 props
   const props = {
