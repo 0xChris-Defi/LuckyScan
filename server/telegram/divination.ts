@@ -10,6 +10,7 @@ import { generateTarot } from "../divination/tarot";
 import { generateAstroDice } from "../divination/dice";
 import { calculateTotalScore } from "../divination/scoring";
 import { createDivinationCache } from "../db";
+import { getScoreLevel } from "../../shared/scoreUtils";
 
 /**
  * 为指定代币生成占卜报告并保存到缓存
@@ -46,16 +47,7 @@ export async function generateDivinationReport(
     diceResult.score
   );
 
-  // 5. 获取评分等级
-  function getScoreLevel(score: number): string {
-    if (score >= 80) return "大吉";
-    if (score >= 60) return "吉";
-    if (score >= 40) return "中平";
-    if (score >= 20) return "凶";
-    return "大凶";
-  }
-
-  // 6. 保存到占卜缓存（使用小写地址）
+  // 5. 保存到占卜缓存（使用小写地址）
   await createDivinationCache({
     contractAddress: normalizedCA,
     tokenSymbol: tokenInfo.symbol,

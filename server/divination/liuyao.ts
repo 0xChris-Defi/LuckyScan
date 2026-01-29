@@ -4,6 +4,7 @@
  */
 
 import { Solar, Lunar } from 'lunar-typescript';
+import { getScoreLevel } from "../../shared/scoreUtils";
 
 // 八卦基础数据
 const TRIGRAMS: Record<number, { name: string; nature: string }> = {
@@ -749,15 +750,4 @@ function calculateGanzhi(timestamp: number): {
     },
     lunarDate: `${lunarMonth}${lunarDay}`,
   };
-}
-
-/**
- * 根据分数获取等级
- */
-function getScoreLevel(score: number): string {
-  if (score >= 80) return "大吉";
-  if (score >= 60) return "吉";
-  if (score >= 40) return "中平";
-  if (score >= 20) return "凶";
-  return "大凶";
 }

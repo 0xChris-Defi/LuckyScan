@@ -3,6 +3,8 @@
  * 根据时间生成卦象，输出本卦、互卦、变卦及体用关系
  */
 
+import { getScoreLevel } from "../../shared/scoreUtils";
+
 // 八卦基础数据
 const BAGUA: Record<number, { name: string; wuxing: string; symbol: string }> = {
   1: { name: "乾", wuxing: "金", symbol: "☰" },
@@ -270,15 +272,4 @@ function calculateMeihuaScore(ti: string, yong: string, relationship: string, be
   }
   
   return Math.max(0, Math.min(100, score));
-}
-
-/**
- * 根据分数获取等级
- */
-function getScoreLevel(score: number): string {
-  if (score >= 80) return "大吉";
-  if (score >= 60) return "吉";
-  if (score >= 40) return "中平";
-  if (score >= 20) return "凶";
-  return "大凶";
 }

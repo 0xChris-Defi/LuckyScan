@@ -3,6 +3,8 @@
  * 随机抽取三张牌（过去、现状、未来），包含正逆位判断
  */
 
+import { getScoreLevel } from "../../shared/scoreUtils";
+
 // 塔罗牌数据
 const TAROT_CARDS = [
   { id: 0, name_cn: "愚者", name_en: "The Fool", upright: "新开始，冒险，潜力", reversed: "鲁莽，风险，犹豫" },
@@ -168,15 +170,4 @@ function isPositiveCard(name: string): boolean {
 function isNegativeCard(name: string): boolean {
   const negativeCards = ["塔", "恶魔", "死神", "月亮", "倒吊人"];
   return negativeCards.includes(name);
-}
-
-/**
- * 根据分数获取等级
- */
-function getScoreLevel(score: number): string {
-  if (score >= 80) return "大吉";
-  if (score >= 60) return "吉";
-  if (score >= 40) return "中平";
-  if (score >= 20) return "凶";
-  return "大凶";
 }

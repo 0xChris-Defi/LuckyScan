@@ -3,6 +3,8 @@
  * 模拟掷出三颗骰子（行星、星座、宫位），给出占星解读
  */
 
+import { getScoreLevel } from "../../shared/scoreUtils";
+
 // 行星数据（加密货币场景）
 const PLANETS = [
   { id: 1, name_cn: "太阳", name_en: "Sun", meaning: "代币核心价值，项目生命力，市场地位" },
@@ -234,15 +236,4 @@ function checkExaltation(planet: string, zodiac: string): number {
   }
   
   return 0; // 普通关系
-}
-
-/**
- * 根据分数获取等级
- */
-function getScoreLevel(score: number): string {
-  if (score >= 80) return "大吉";
-  if (score >= 60) return "吉";
-  if (score >= 40) return "中平";
-  if (score >= 20) return "凶";
-  return "大凶";
 }

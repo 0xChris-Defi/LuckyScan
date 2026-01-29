@@ -12,15 +12,7 @@ import { generateMeihua } from "./divination/meihua";
 import { generateTarot } from "./divination/tarot";
 import { generateAstroDice } from "./divination/dice";
 import { calculateTotalScore } from "./divination/scoring";
-
-// Helper function to get score level
-function getScoreLevel(score: number): string {
-  if (score >= 80) return "大吉";
-  if (score >= 60) return "吉";
-  if (score >= 40) return "中平";
-  if (score >= 20) return "凶";
-  return "大凶";
-}
+import { getScoreLevel } from "../shared/scoreUtils";
 import {
   getDivinationCache,
   createDivinationCache,

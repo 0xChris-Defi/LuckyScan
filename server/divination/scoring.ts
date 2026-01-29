@@ -7,6 +7,8 @@
  * 3. 加权计算：六爻35% + 梅花25% + 塔罗20% + 骰子20%
  */
 
+import { getScoreLevel } from "../../shared/scoreUtils";
+
 interface IndividualScore {
   score: number;
   level: string;
@@ -155,17 +157,6 @@ export function calculateTotalScore(
       dice: Math.round(normalizedDice),
     },
   };
-}
-
-/**
- * 根据分数获取等级
- */
-function getScoreLevel(score: number): string {
-  if (score >= 80) return "大吉";
-  if (score >= 60) return "吉";
-  if (score >= 40) return "中平";
-  if (score >= 20) return "凶";
-  return "大凶";
 }
 
 /**
