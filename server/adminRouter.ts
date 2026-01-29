@@ -924,11 +924,11 @@ export const adminRouter = router({
         conditions.push(eq(webhookLogs.messageType, input.messageType));
       }
       
-      // 查询日志
+      // 查询日志 (使用安全的and()函数)
       const logs = await db
         .select()
         .from(webhookLogs)
-        .where(sql`${conditions.join(' AND ')}`)
+        .where(and(...conditions))
         .orderBy(desc(webhookLogs.createdAt))
         .limit(input.limit)
         .offset(input.offset);
@@ -937,7 +937,7 @@ export const adminRouter = router({
       const [{ count }] = await db
         .select({ count: sql<number>`count(*)` })
         .from(webhookLogs)
-        .where(sql`${conditions.join(' AND ')}`);
+        .where(and(...conditions));
       
       return {
         logs,
