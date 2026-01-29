@@ -6,6 +6,7 @@ import { getDb } from "./db";
 import { systemConfig, adminLogs, webhookStatus, webhookLogs, botRestartHistory, InsertSystemConfig, InsertAdminLog } from "../drizzle/schema";
 import { ALL_PRESET_TEMPLATES, getPresetTemplateById } from "../shared/presetTemplates";
 import { analyzeConfigImpact, estimateScoreImpact } from "../shared/configImpactAnalysis";
+import { getErrorMessage } from "../shared/errorUtils";
 
 /**
  * Admin专用procedure - 仅admin角色可访问
@@ -764,9 +765,9 @@ export const adminRouter = router({
       
       try {
         await startBot(webhookUrl);
-      } catch (error: any) {
+      } catch (error: unknown) {
         success = false;
-        errorMessage = error.message;
+        errorMessage = getErrorMessage(error);
         throw error;
       } finally {
         // 记录重启历史
@@ -833,13 +834,13 @@ export const adminRouter = router({
       // 启动Bot
       const { startBot } = await import('./telegram/bot');
       let success = true;
-      let errorMessage = null;
+      let errorMessage: string | null = null;
       
       try {
         await startBot(webhookUrl);
-      } catch (error: any) {
+      } catch (error: unknown) {
         success = false;
-        errorMessage = error.message;
+        errorMessage = getErrorMessage(error);
         throw error;
       } finally {
         // 记录重启历史
@@ -1206,11 +1207,11 @@ export const adminRouter = router({
           message: 'Webhook URL更新成功',
           webhookUrl: fullWebhookUrl,
         };
-      } catch (error: any) {
+      } catch (error: unknown) {
         console.error('[updateWebhook] Failed:', error);
         throw new TRPCError({
           code: 'INTERNAL_SERVER_ERROR',
-          message: error.message || 'Failed to update webhook',
+          message: getErrorMessage(error),
         });
       }
     }),
@@ -1250,10 +1251,10 @@ export const adminRouter = router({
           testUrl: fullWebhookUrl,
           responseTime,
         };
-      } catch (error: any) {
+      } catch (error: unknown) {
         throw new TRPCError({
           code: 'INTERNAL_SERVER_ERROR',
-          message: error.message || 'Connection test failed',
+          message: getErrorMessage(error),
         });
       }
     }),
@@ -1353,11 +1354,11 @@ export const adminRouter = router({
           successRate: parseFloat(successRate),
           avgResponseTime,
         };
-      } catch (error: any) {
+      } catch (error: unknown) {
         console.error('[getBotPerformance] Failed:', error);
         throw new TRPCError({
           code: 'INTERNAL_SERVER_ERROR',
-          message: error.message || 'Failed to get bot performance',
+          message: getErrorMessage(error),
         });
       }
     }),
@@ -1386,11 +1387,11 @@ export const adminRouter = router({
           .limit(10);
 
         return history;
-      } catch (error: any) {
+      } catch (error: unknown) {
         console.error('[getBotRestartHistory] Failed:', error);
         throw new TRPCError({
           code: 'INTERNAL_SERVER_ERROR',
-          message: error.message || 'Failed to get bot restart history',
+          message: getErrorMessage(error),
         });
       }
     }),
@@ -1450,11 +1451,11 @@ export const adminRouter = router({
           success: true,
           message: '配置已更新',
         };
-      } catch (error: any) {
+      } catch (error: unknown) {
         console.error('[updateAutoRestartConfig] Failed:', error);
         throw new TRPCError({
           code: 'INTERNAL_SERVER_ERROR',
-          message: error.message || 'Failed to update config',
+          message: getErrorMessage(error),
         });
       }
     }),
@@ -1482,11 +1483,11 @@ export const adminRouter = router({
         }
 
         return result;
-      } catch (error: any) {
+      } catch (error: unknown) {
         console.error('[testAutoRestart] Failed:', error);
         throw new TRPCError({
           code: 'INTERNAL_SERVER_ERROR',
-          message: error.message || 'Failed to test auto restart',
+          message: getErrorMessage(error),
         });
       }
     }),

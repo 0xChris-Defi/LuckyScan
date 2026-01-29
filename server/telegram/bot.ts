@@ -12,6 +12,7 @@ import { eq, desc, sql, gte } from 'drizzle-orm';
 import { webhookStatus, webhookLogs, InsertWebhookLog } from '../../drizzle/schema';
 import { notifyOwner } from '../_core/notification';
 import { recordUserInteraction, recordGroupInteraction } from './userStats';
+import { getErrorMessage } from '../../shared/errorUtils';
 
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 
@@ -1188,9 +1189,9 @@ function enableStartupCheck() {
           errorMessage = 'No webhook URL available';
           console.error('[Telegram Bot] No webhook URL available for startup check');
         }
-      } catch (error: any) {
+      } catch (error: unknown) {
         success = false;
-        errorMessage = error.message;
+        errorMessage = getErrorMessage(error);
         console.error('[Telegram Bot] Failed to start bot via startup check:', error);
         
         // 记录失败的重启尝试

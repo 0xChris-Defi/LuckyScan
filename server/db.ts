@@ -2,6 +2,7 @@ import { eq, sql, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { InsertUser, users, divinationCache, InsertDivinationCache, priceCache, InsertPriceCache, userFavorites, InsertUserFavorites, walletAccounts, InsertWalletAccount, systemConfig, InsertSystemConfig, adminLogs, InsertAdminLog, siteConfig } from "../drizzle/schema";
 import { ENV } from './_core/env';
+import { isErrorWithCode } from "../shared/errorUtils";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -143,7 +144,7 @@ export async function createDivinationCache(data: InsertDivinationCache) {
         rating: normalizedData.rating,
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[createDivinationCache] Upsert failed:', error);
     console.error('[createDivinationCache] Data:', JSON.stringify(normalizedData, null, 2));
     throw error;
@@ -255,9 +256,9 @@ export async function addFavorite(favorite: InsertUserFavorites): Promise<void> 
 
   try {
     await db.insert(userFavorites).values(favorite);
-  } catch (error: any) {
+  } catch (error: unknown) {
     // 如果是重复收藏错误，忽略
-    if (error.code === 'ER_DUP_ENTRY') {
+    if (isErrorWithCode(error, 'ER_DUP_ENTRY')) {
       return;
     }
     throw error;
