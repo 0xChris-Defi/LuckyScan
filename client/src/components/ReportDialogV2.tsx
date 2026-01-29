@@ -6,6 +6,7 @@ import { toPng } from "html-to-image";
 import type { DivinationReport, YaoLine, TarotCard, TokenInfo } from "@shared/divination-types";
 import { trpc } from "@/lib/trpc";
 import MiniPriceChart from "@/components/MiniPriceChart";
+import { getRatingTextColor, getRatingHexColor } from "@/constants/ratings";
 
 
 type DivinationData = DivinationReport;
@@ -770,22 +771,6 @@ function AstroDiceModule({ dice }: { dice: DivinationData["dice"] }) {
 }
 
 function ScoreSummary({ scores }: { scores: DivinationData["scores"] }) {
-  const getLevelColor = (level: string) => {
-    if (level === "大吉") return "text-green-400";
-    if (level === "吉") return "text-green-400";
-    if (level === "中平") return "text-yellow-400";
-    if (level === "凶") return "text-orange-400";
-    return "text-red-400";
-  };
-
-  const getCircleColor = (level: string) => {
-    if (level === "大吉") return "#4ade80"; // green-400
-    if (level === "吉") return "#22d3ee"; // cyan-400
-    if (level === "中平") return "#facc15"; // yellow-400
-    if (level === "凶") return "#fb923c"; // orange-400
-    return "#f87171"; // red-400
-  };
-
   const percentage = scores.total_score;
   const radius = 70;
   const circumference = 2 * Math.PI * radius;
@@ -815,7 +800,7 @@ function ScoreSummary({ scores }: { scores: DivinationData["scores"] }) {
               cx="90"
               cy="90"
               r={radius}
-              stroke={getCircleColor(scores.level)}
+              stroke={getRatingHexColor(scores.level)}
               strokeWidth="12"
               fill="none"
               strokeDasharray={circumference}
@@ -823,7 +808,7 @@ function ScoreSummary({ scores }: { scores: DivinationData["scores"] }) {
               strokeLinecap="round"
               className="transition-all duration-1000 ease-out"
               style={{
-                filter: `drop-shadow(0 0 8px ${getCircleColor(scores.level)})`,
+                filter: `drop-shadow(0 0 8px ${getRatingHexColor(scores.level)})`,
               }}
             />
           </svg>
@@ -833,7 +818,7 @@ function ScoreSummary({ scores }: { scores: DivinationData["scores"] }) {
               {scores.total_score}
             </div>
             <div
-              className={`text-2xl font-bold mt-1 ${getLevelColor(scores.level)}`}
+              className={`text-2xl font-bold mt-1 ${getRatingTextColor(scores.level)}`}
             >
               {scores.level}
             </div>
@@ -847,7 +832,7 @@ function ScoreSummary({ scores }: { scores: DivinationData["scores"] }) {
           <div className="text-white font-mono">
             {scores.individual_scores.liuyao.score}
           </div>
-          <div className={getLevelColor(scores.individual_scores.liuyao.level)}>
+          <div className={getRatingTextColor(scores.individual_scores.liuyao.level)}>
             ({scores.individual_scores.liuyao.level})
           </div>
         </div>
@@ -856,7 +841,7 @@ function ScoreSummary({ scores }: { scores: DivinationData["scores"] }) {
           <div className="text-white font-mono">
             {scores.individual_scores.tarot.score}
           </div>
-          <div className={getLevelColor(scores.individual_scores.tarot.level)}>
+          <div className={getRatingTextColor(scores.individual_scores.tarot.level)}>
             ({scores.individual_scores.tarot.level})
           </div>
         </div>
@@ -866,7 +851,7 @@ function ScoreSummary({ scores }: { scores: DivinationData["scores"] }) {
             {scores.individual_scores.meihua.score}
           </div>
           <div
-            className={getLevelColor(scores.individual_scores.meihua.level)}
+            className={getRatingTextColor(scores.individual_scores.meihua.level)}
           >
             ({scores.individual_scores.meihua.level})
           </div>
@@ -876,7 +861,7 @@ function ScoreSummary({ scores }: { scores: DivinationData["scores"] }) {
           <div className="text-white font-mono">
             {scores.individual_scores.dice.score}
           </div>
-          <div className={getLevelColor(scores.individual_scores.dice.level)}>
+          <div className={getRatingTextColor(scores.individual_scores.dice.level)}>
             ({scores.individual_scores.dice.level})
           </div>
         </div>

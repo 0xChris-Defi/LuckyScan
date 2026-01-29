@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import ReportDialogV2 from "@/components/ReportDialogV2";
 import TokenHistoryDialog from "@/components/TokenHistoryDialog";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { getRatingTextColor, getRatingBgColor } from "@/constants/ratings";
 
 import { useLocation } from "wouter";
 import type { DivinationReport } from "@shared/divination-types";
@@ -136,22 +137,6 @@ export default function History() {
 
   const deselectAll = () => {
     setBatchSelectedIds(new Set());
-  };
-
-  const getLevelColor = (level: string) => {
-    if (level === "大吉") return "text-green-400";
-    if (level === "吉") return "text-green-400";
-    if (level === "中平") return "text-yellow-400";
-    if (level === "凶") return "text-orange-400";
-    return "text-red-400";
-  };
-
-  const getLevelBgColor = (level: string) => {
-    if (level === "大吉") return "bg-green-500/20 border-green-500/30";
-    if (level === "吉") return "bg-green-500/20 border-green-500/30";
-    if (level === "中平") return "bg-yellow-500/20 border-yellow-500/30";
-    if (level === "凶") return "bg-orange-500/20 border-orange-500/30";
-    return "bg-red-500/20 border-red-500/30";
   };
 
   // 筛选和排序后的记录
@@ -597,7 +582,7 @@ export default function History() {
                               <td className="text-center text-white">{report.scores.individual_scores.meihua.score}</td>
                               <td className="text-center text-white">{report.scores.individual_scores.tarot.score}</td>
                               <td className="text-center text-white">{report.scores.individual_scores.dice.score}</td>
-                              <td className={`text-center font-bold ${getLevelColor(record.level)}`}>
+                              <td className={`text-center font-bold ${getRatingTextColor(record.level)}`}>
                                 {record.level}
                               </td>
                             </tr>
@@ -684,7 +669,7 @@ export default function History() {
                             </div>
                             <div className="flex items-center justify-between">
                               <span className="text-sm text-muted-foreground">评级</span>
-                              <span className={`font-bold ${getLevelColor(favorite.divinationData.rating || "")}`}>
+                              <span className={`font-bold ${getRatingTextColor(favorite.divinationData.rating || "")}`}>
                                 {favorite.divinationData.rating}
                               </span>
                             </div>
@@ -740,7 +725,7 @@ export default function History() {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.3, delay: index * 0.05 }}
-                    className={`card-glow rounded-lg p-4 backdrop-blur-sm border ${getLevelBgColor(record.level)} hover:shadow-lg hover:shadow-cyan-500/20 transition-all cursor-pointer relative ${
+                    className={`card-glow rounded-lg p-4 backdrop-blur-sm border ${getRatingBgColor(record.level)} hover:shadow-lg hover:shadow-cyan-500/20 transition-all cursor-pointer relative ${
                       isCompareSelected ? "ring-2 ring-cyan-500" : ""
                     } ${
                       isBatchSelected ? "ring-2 ring-purple-500" : ""
@@ -809,7 +794,7 @@ export default function History() {
                         <div className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-cyan-400">
                           {record.totalScore}
                         </div>
-                        <div className={`text-sm font-bold ${getLevelColor(record.level)}`}>
+                        <div className={`text-sm font-bold ${getRatingTextColor(record.level)}`}>
                           {record.level}
                         </div>
                       </div>

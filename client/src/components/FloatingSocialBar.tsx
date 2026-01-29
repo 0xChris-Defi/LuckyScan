@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { Twitter, Send, Github } from "lucide-react";
+import { SOCIAL_LINKS } from "@/constants/socials";
 
 interface SocialLink {
   icon: React.ReactNode;
@@ -12,19 +13,19 @@ const socialLinks: SocialLink[] = [
   {
     icon: <Twitter className="w-5 h-5" />,
     label: "X / Twitter",
-    href: "https://twitter.com/luckyscan",
+    href: SOCIAL_LINKS.twitter,
     color: "hover:text-[#1DA1F2]",
   },
   {
     icon: <Send className="w-5 h-5" />,
     label: "Telegram",
-    href: "https://t.me/luckyscan",
+    href: SOCIAL_LINKS.telegram,
     color: "hover:text-[#0088cc]",
   },
   {
     icon: <Github className="w-5 h-5" />,
     label: "GitHub",
-    href: "https://github.com/luckyscan",
+    href: SOCIAL_LINKS.github,
     color: "hover:text-[#00ff88]",
   },
 ];
